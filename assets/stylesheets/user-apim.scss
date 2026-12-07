@@ -57,3 +57,30 @@
   font-weight: 700;
   font-size: var(--font-up-1);
 }
+.reporting-subscriptions-values {
+  list-style: none;
+  margin: 0.5em 0;
+  padding: 0;
+}
+
+.reporting-subscriptions-value {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0;
+}
+
+.reporting-subscriptions-name {
+  flex: 1;
+  font-family: var(--d-font-family--monospace, monospace);
+}
+
+.reporting-subscriptions-add {
+  display: flex;
+  gap: 0.5em;
+
+  input {
+    flex: 1;
+    margin: 0;
+  }
+}

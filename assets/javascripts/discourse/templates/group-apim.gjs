@@ -1,7 +1,7 @@
 import { fn } from "@ember/helper";
 import RouteTemplate from "ember-route-template";
-import SimpleList from "discourse/admin/components/simple-list";
 import ApimCredential from "../components/apim-credential";
+import ReportingSubscriptionsList from "../components/reporting-subscriptions-list";
 
 export default RouteTemplate(
   <template>
@@ -19,7 +19,7 @@ export default RouteTemplate(
             Additional reporting subscriptions (RCPCH administrators only)
           </div>
           API usage through these subscriptions will be assigned to this group.
-          <SimpleList
+          <ReportingSubscriptionsList
             @values={{@model.reportingSubscriptions}}
             @onChange={{@controller.setReportingSubscriptions}}
           />
