@@ -1,6 +1,6 @@
 import { fn } from "@ember/helper";
 import RouteTemplate from "ember-route-template";
-import SimpleList from "select-kit/components/simple-list";
+import SimpleList from "discourse/admin/components/simple-list";
 import ApimCredential from "../components/apim-credential";
 
 export default RouteTemplate(
