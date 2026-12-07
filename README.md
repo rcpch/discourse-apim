@@ -12,7 +12,7 @@ RCPCH API access management within Discourse
 - Follow the [Discourse Docker development instructions](https://meta.discourse.org/t/install-discourse-for-development-using-docker/102009#step-2-start-container-6)
   - `d/boot_dev --init`
   - Run the Rails backend in one terminal: `d/rails s`
-  - Run the Ember frontend in another: `d/ember-cli`
+  - Run the Ember frontend in another: `d/dev --only ember`
 - Install the Azure CLI in the dev container so the plugin can authenticate against Azure APIM locally (there's no VM managed identity to fall back on outside of production - see below)
   - `d/exec /bin/bash` to get a shell
   - `curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash` (https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-linux?pivots=apt)
