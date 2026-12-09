@@ -1,5 +1,6 @@
 require 'net/http'
 require_relative '../../services/azure_apim'
+require_relative '../../services/subscription_year'
 
 class ApimController < ::ApplicationController
   def find_group(param_name, ensure_member: true)
@@ -212,5 +213,49 @@ class ApimController < ::ApplicationController
     )
 
     render json: ret
+  end
+
+  # Fetched on demand rather than with the list, as the Azure usage report can be slow
+  def usage_this_year_for_user
+    subscriptions = subscriptions_for_azure_user(azure_username_for_current_user)
+    render_usage_this_year(subscription_for_product_name(params[:product], subscriptions))
+  end
+
+  def usage_this_year_for_group
+    group = find_group(:id)
+    subscriptions = subscriptions_for_azure_user(azure_username_for_group(group))
+    render_usage_this_year(subscription_for_product_name(params[:product], subscriptions))
+  end
+
+  private
+
+  def render_usage_this_year(subscription)
+    return head 404 unless subscription
+
+    usage = usage_this_subscription_year(subscription)
+    return head 502 unless usage
+
+    render json: usage
+  end
+
+  # Successful calls since the most recent anniversary of the subscription being created
+  def usage_this_subscription_year(subscription)
+    created_date = subscription.dig("properties", "createdDate")
+    return nil unless created_date
+
+    start_time, period_end = SubscriptionYear.current_period(created_at: Time.parse(created_date))
+    subscription_name = subscription["name"]
+
+    rows = AzureAPIM.instance.usage_by_subscription_since(start_time: start_time)
+    row = rows.find { |r| r["subscriptionId"].to_s.split("/")[-1] == subscription_name }
+
+    {
+      "count" => row ? row["callCountSuccess"] : 0,
+      "periodStart" => start_time.iso8601,
+      "periodEnd" => period_end.iso8601
+    }
+  rescue AzureAPIMError, ArgumentError, TypeError => e
+    Rails.logger.warn("discourse-apim: failed to fetch subscription year usage for #{subscription["name"]}: #{e.message}")
+    nil
   end
 end

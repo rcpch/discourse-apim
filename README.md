@@ -23,6 +23,7 @@ RCPCH API access management within Discourse
 - Self service generate API credentials for individuals (ie our free tiers)
 - Admins can generate API credentials for groups (ie paying customers)
 - Show existing API credentials to individuals and members of customer groups
+- Show usage for the current subscription year on request (resets on the anniversary of the subscription being created, not 1st January)
 
 ## Roadmap
 
@@ -61,6 +62,10 @@ To generate the list of APIs we combine the following API calls:
 To display API keys we can use:
 
 - [Subscription - List Secrets](https://learn.microsoft.com/en-us/rest/api/apimanagement/subscription/list-secrets?view=rest-apimanagement-2022-08-01&tabs=HTTP)
+
+To show usage for the current subscription year (fetched when the user asks, as it can be slow) we work out the most recent anniversary of the subscription's `createdDate` and call:
+
+- [Reports - List By Subscription](https://learn.microsoft.com/en-us/rest/api/apimanagement/reports/list-by-subscription?view=rest-apimanagement-2022-08-01&tabs=HTTP) from that date until now
 
 To request a new API key is two API calls:
 

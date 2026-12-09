@@ -9,6 +9,7 @@ export default RouteTemplate(
         <ApimCredential
           @credential={{credential}}
           @showApiKey={{fn @controller.showApiKey credential.product}}
+          @showUsageThisYear={{fn @controller.showUsageThisYear credential.product}}
           @createApiKey={{fn @controller.createApiKey credential.product}}
         />
       {{/each}}

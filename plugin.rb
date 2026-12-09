@@ -53,6 +53,13 @@ after_initialize do
       }
 
     post "/apim/groups/:id/products/:product/showCredentials" => 'apim#show_for_group'
+
+    get "/apim/users/:username/products/:product/usageThisYear" => 'apim#usage_this_year_for_user',
+      :constraints => {
+        username: RouteFormat.username,
+      }
+
+    get "/apim/groups/:id/products/:product/usageThisYear" => 'apim#usage_this_year_for_group'
   end
 
   register_user_custom_field_type('apim', :json)

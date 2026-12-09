@@ -15,6 +15,30 @@ import { on } from "@ember/modifier";
       {{else}}
         <button {{on "click" @createApiKey}} class="btn">Sign up</button>
       {{/if}}
+      {{#if @credential.enabled}}
+        <div class="credential-usage-this-year">
+          {{#if @credential.usageThisYear}}
+            <strong>{{@credential.usageThisYear.count}}</strong>
+            calls since {{@credential.usageYearStart}}
+            <span class="credential-usage-this-year-note">(resets on {{@credential.usageYearEnd}})</span>
+          {{else}}
+            <button
+              {{on "click" @showUsageThisYear}}
+              class="btn"
+              disabled={{@credential.loadingUsageThisYear}}
+            >
+              {{#if @credential.loadingUsageThisYear}}
+                Loading usage…
+              {{else}}
+                Show usage this year
+              {{/if}}
+            </button>
+            {{#if @credential.usageThisYearFailed}}
+              <span class="credential-usage-this-year-note">Usage is unavailable right now, please try again later</span>
+            {{/if}}
+          {{/if}}
+        </div>
+      {{/if}}
     </div>
   </div>
 </template>

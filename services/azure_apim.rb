@@ -158,4 +158,12 @@ class AzureAPIM
   def show_api_keys(sid:)
     request(Net::HTTP::Post, "subscriptions/#{sid}/listSecrets")
   end
+
+  # Usage totals per subscription from start_time until now
+  # https://learn.microsoft.com/en-us/rest/api/apimanagement/reports/list-by-subscription?view=rest-apimanagement-2022-08-01&tabs=HTTP
+  def usage_by_subscription_since(start_time:)
+    request(Net::HTTP::Get, "reports/bySubscription", params: {
+      "$filter": "timestamp ge datetime'#{start_time.utc.strftime("%Y-%m-%dT%H:%M:%S")}'"
+    })
+  end
 end
