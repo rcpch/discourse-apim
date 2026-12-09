@@ -1,13 +1,19 @@
 import Controller from "@ember/controller";
 import { action } from '@ember/object';
 import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 
 export default class UserApimController extends Controller {
   @action
   async createApiKey(product) {
-    await ajax(`/apim/groups/${this.model.name}/products/${product}`, {
-      method: 'POST'
-    });
+    try {
+      await ajax(`/apim/groups/${this.model.name}/products/${product}`, {
+        method: 'POST'
+      });
+    } catch (error) {
+      popupAjaxError(error);
+      return;
+    }
 
     // apparently I have to send an action here rather than just getting the router and calling refresh
     // aren't javascript frameworks wonderful they really make life easy
@@ -16,11 +22,18 @@ export default class UserApimController extends Controller {
 
   @action
   async showApiKey(product) {
-    const { primaryKey } = await ajax(`/apim/groups/${this.model.name}/products/${product}/showCredentials`, {
-      method: 'POST'
-    });
+    let primaryKey;
 
-    const credential = this.model.credentials.find(credential => credential.product === product);
+    try {
+      ({ primaryKey } = await ajax(`/apim/groups/${this.model.name}/products/${product}/showCredentials`, {
+        method: 'POST'
+      }));
+    } catch (error) {
+      popupAjaxError(error);
+      return;
+    }
+
+    const credential = this.model.credentials.find(c => c.product === product);
     credential.apiKey = primaryKey;
   }
 }
