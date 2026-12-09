@@ -10,10 +10,6 @@ register_svg_icon "server"
 
 after_initialize do
   require_relative "app/controllers/apim_controller.rb"
-  require_relative "app/controllers/apim_usage_controller.rb"
-  require_relative "app/jobs/fetch_monthly_usage_data.rb"
-
-  add_admin_route "admin.apim", "apim"
 
   Discourse::Application.routes.append do
     # Pages
@@ -36,9 +32,6 @@ after_initialize do
         end
       end
     end
-
-    get "/admin/plugins/apim" => "admin/plugins#index",
-      :constraints => StaffConstraint.new
 
     # User API
     #  TODO: isolate this as a Rails engine
@@ -64,13 +57,6 @@ after_initialize do
       }
 
     post "/apim/groups/:id/products/:product/showCredentials" => 'apim#show_for_group'
-
-    put "/apim/groups/:id/reportingSubscriptions" => 'apim#set_reporting_subscriptions'
-    
-    # Admin API
-    get "/apim/usage/report" => 'apim_usage#report'
-    
-    post "/apim/usage/refresh" => 'apim_usage#refresh'
   end
 
   register_user_custom_field_type('apim', :json)

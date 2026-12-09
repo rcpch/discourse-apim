@@ -27,18 +27,6 @@ class AzureAPIM
     @@instance ||= AzureAPIM.new(**config)
   end
 
-  def self.additional_reporting_instance
-    config = {
-      subscription_id: SiteSetting.get('discourse_apim_azure_subscription_id'),
-      resource_group_name: SiteSetting.get('discourse_apim_azure_resource_group_name'),
-      service_name: SiteSetting.discourse_apim_azure_additional_reporting_service_name,
-    }
-
-    if config[:service_name].present?
-      @@additional_reporting_instance ||= AzureAPIM.new(**config)
-    end
-  end
-
   # The direct APIM management API (and its shared access signature keys) was retired in
   # March 2025, so we authenticate against the Azure Resource Manager API instead, using an
   # access token from the VM's managed identity:
@@ -116,18 +104,6 @@ class AzureAPIM
     request(Net::HTTP::Get, "products")
   end
 
-  def list_subscriptions
-    request(Net::HTTP::Get, "subscriptions", params: {
-      '$top': 1000
-    })
-  end
-
-  def list_users
-    request(Net::HTTP::Get, "users", params: {
-      '$top': 1000
-    })
-  end
-
   def list_subscriptions_for_user(user:)
     request(Net::HTTP::Get, "users/#{user}/subscriptions")
   end
@@ -162,20 +138,5 @@ class AzureAPIM
 
   def show_api_keys(sid:)
     request(Net::HTTP::Post, "subscriptions/#{sid}/listSecrets")
-  end
-
-  def get_usage(start_time:, end_time:)
-    fmt = "%Y-%m-%dT%H:%M:%S"
-
-    start_time_clause = "timestamp ge datetime'#{start_time.strftime(fmt)}'"
-
-    end_time_clause = ""
-    if end_time
-      end_time_clause = " and timestamp le datetime'#{end_time.strftime(fmt)}'"
-    end
-
-    request(Net::HTTP::Get, "reports/bySubscription", params: {
-      "$filter": "#{start_time_clause}#{end_time_clause}"
-    })
   end
 end
