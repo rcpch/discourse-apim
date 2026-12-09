@@ -69,12 +69,41 @@ class AzureAPIM
     JSON.parse(`az account get-access-token`)['accessToken']
   end
 
-  def request(method, endpoint, params: {}, body: nil)
+  # Set follow_pages for list endpoints that can return more than one page, to get every
+  # page's results. Otherwise a response with another page raises, so we notice.
+  def request(method, endpoint, params: {}, body: nil, follow_pages: false)
     params['api-version'] = '2022-08-01'
     param_string = params.map { |v| v.join("=") }.join("&")
 
     url = UrlHelper.encode_and_parse("#{@base_url}/#{endpoint}?#{param_string}")
 
+    results = []
+
+    loop do
+      json = perform(method, url, endpoint, body)
+
+      # Azure sends an empty nextLink, rather than none, on the last page of some endpoints
+      next_link = json['nextLink'].presence
+
+      unless follow_pages
+        raise AzureAPIMError.new "DEVELOPER ERROR: need to handle nextLink for #{endpoint}" if next_link
+
+        return json['value'] || json
+      end
+
+      results.concat(json['value'] || [])
+      return results unless next_link
+
+      url = URI.parse(next_link)
+
+      # Don't send our access token anywhere but Azure Resource Manager
+      if url.host != URI.parse(@base_url).host
+        raise AzureAPIMError.new "Unexpected nextLink host #{url.host} for #{endpoint}"
+      end
+    end
+  end
+
+  def perform(method, url, endpoint, body)
     request = method.new(url)
     request['Authorization'] = "Bearer #{self.get_access_token}"
 
@@ -88,10 +117,6 @@ class AzureAPIM
     end
 
     json = JSON.parse(response.body)
-
-    if json['nextLink']
-      raise AzureAPIMError.new "DEVELOPER ERROR: need to handle nextLink for #{endpoint}"
-    end
 
     if json['error']
       Rails.logger.error("AzureAPIM #{method::METHOD} #{endpoint} failed: #{response.body}")
@@ -107,9 +132,9 @@ class AzureAPIM
       message = "#{message} (#{details})" unless details.empty?
 
       raise AzureAPIMError.new message, json['error']['code']
-    else
-      json['value'] || json
     end
+
+    json
   end
 
   def list_products
@@ -159,10 +184,11 @@ class AzureAPIM
     request(Net::HTTP::Post, "subscriptions/#{sid}/listSecrets")
   end
 
-  # Usage totals per subscription from start_time until now
+  # Usage totals per subscription from start_time until now. There's a row for every
+  # subscription in the service, so this can span several pages.
   # https://learn.microsoft.com/en-us/rest/api/apimanagement/reports/list-by-subscription?view=rest-apimanagement-2022-08-01&tabs=HTTP
   def usage_by_subscription_since(start_time:)
-    request(Net::HTTP::Get, "reports/bySubscription", params: {
+    request(Net::HTTP::Get, "reports/bySubscription", follow_pages: true, params: {
       "$filter": "timestamp ge datetime'#{start_time.utc.strftime("%Y-%m-%dT%H:%M:%S")}'"
     })
   end
