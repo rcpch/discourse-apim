@@ -141,7 +141,12 @@ class AzureAPIM
         # plus a group's placeholder email can exceed that, so truncate.
         "displayName": "#{product} #{email}".truncate(100),
         "scope": "/products/#{product}",
-        "ownerId": "/users/#{user}"
+        "ownerId": "/users/#{user}",
+        # Products that require approval (the paid ones) create their
+        # subscriptions in the "submitted" state, which cannot call the
+        # product's APIs. The admin clicking "Sign up" is the approval,
+        # so create the subscription already active.
+        "state": "active"
       }
     }
 
