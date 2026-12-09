@@ -23,18 +23,5 @@ export default class UserApimController extends Controller {
     const credential = this.model.credentials.find(credential => credential.product === product);
     credential.apiKey = primaryKey;
   }
-
-  @action
-  async setReportingSubscriptions(subscriptionNames) {
-    await ajax(`/apim/groups/${this.model.name}/reportingSubscriptions`, {
-      method: 'PUT',
-      contentType: 'application/json',
-      data: JSON.stringify({
-        subscriptions: subscriptionNames.map(name => ({
-          name
-        }))
-      })
-    });
-  }
 }
 

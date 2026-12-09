@@ -1,7 +1,5 @@
 require 'net/http'
 require_relative '../../services/azure_apim'
-require_relative '../../services/usage_reporting'
-require_relative '../../services/apim_usage_db'
 
 class ApimController < ::ApplicationController
   def find_group(param_name, ensure_can_see: true)
@@ -59,26 +57,11 @@ class ApimController < ::ApplicationController
     }
   end
 
-  def usage_for_subscription(subscription)
-    subscription_name = subscription["id"].split('/')[-1]
-    usage = APIMUsageDB.get_all_monthly_usage_rows(subscription: subscription_name)
-
-    usage.map { |row|
-      {
-        :month => row["month"],
-        :count => row["callCountSuccess"]
-      }
-    }
-  end
-
   def build_product_data(product, subscription)
-    usage = usage_for_subscription(subscription) if subscription
-
     {
       "product" => product["name"],
       "displayName" => product["properties"]["displayName"] || product["name"],
-      "enabled" => subscription != nil,
-      "usage" => usage
+      "enabled" => subscription != nil
     }
   end
 
@@ -124,15 +107,8 @@ class ApimController < ::ApplicationController
       guardian.is_admin? || subscription != nil
     }
 
-    reporting_subscriptions = nil
-    if guardian.is_admin?
-      custom_apim_fields = group.custom_fields['apim'] ||= {}
-      reporting_subscriptions = custom_apim_fields['reporting_subscriptions'] ||= []
-    end
-
     ret = {
-      "api_keys": product_data,
-      "reporting_subscriptions": reporting_subscriptions
+      "api_keys": product_data
     }
 
     render json: ret
@@ -186,20 +162,11 @@ class ApimController < ::ApplicationController
       last_name: last_name
     )
 
-    subscription_name = apim.create_subscription_to_product(
+    apim.create_subscription_to_product(
       user: username,
       email: email,
       product: params[:product]
     )
-
-    custom_apim_fields = group.custom_fields['apim'] ||= {}
-    reporting_subscriptions = custom_apim_fields['reporting_subscriptions'] ||= []
-
-    reporting_subscriptions.append({
-      :name => subscription_name
-    })
-
-    group.save_custom_fields
 
     head 201
   end
@@ -232,21 +199,5 @@ class ApimController < ::ApplicationController
     )
 
     render json: ret
-  end
-
-  def set_reporting_subscriptions
-    return head 403 unless guardian.is_admin?
-
-    group = find_group(:id)
-
-    reporting_subscriptions = params[:subscriptions]
-
-    custom_apim_fields = group.custom_fields['apim'] ||= {}
-    custom_apim_fields['reporting_subscriptions'] = reporting_subscriptions
-
-    group.custom_fields['apim'] = custom_apim_fields
-    group.save_custom_fields
-
-    head 204
   end
 end
