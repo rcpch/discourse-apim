@@ -94,7 +94,19 @@ class AzureAPIM
     end
 
     if json['error']
-      raise AzureAPIMError.new json['error']['message'] || 'Unknown AzureAPIM error', json['error']['code']
+      Rails.logger.error("AzureAPIM #{method::METHOD} #{endpoint} failed: #{response.body}")
+
+      # Azure reports which field was wrong in error.details - without it
+      # the top level message is just "One or more fields contain incorrect values:"
+      details = (json['error']['details'] || [])
+        .map { |d| [d['target'], d['message']].compact.join(": ") }
+        .reject { |d| d.empty? }
+        .join("; ")
+
+      message = json['error']['message'] || 'Unknown AzureAPIM error'
+      message = "#{message} (#{details})" unless details.empty?
+
+      raise AzureAPIMError.new message, json['error']['code']
     else
       json['value'] || json
     end
@@ -125,7 +137,9 @@ class AzureAPIM
 
     body = {
       "properties": {
-        "displayName": "#{product} #{email}",
+        # Azure APIM rejects display names over 100 characters. Product names
+        # plus a group's placeholder email can exceed that, so truncate.
+        "displayName": "#{product} #{email}".truncate(100),
         "scope": "/products/#{product}",
         "ownerId": "/users/#{user}"
       }
