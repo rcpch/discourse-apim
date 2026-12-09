@@ -21,15 +21,11 @@ after_initialize do
     end
 
     %w[groups g].each do |root_path|
-      resources :groups,
-                only: %i[index show new edit update],
-                id: RouteFormat.username,
-                path: root_path do
-        member do
-          %w[
-            apim
-          ].each { |path| get path => "groups#show" }
-        end
+      # Declare this the same way core declares its nested group pages
+      # (activity, manage, etc): GroupsController#show looks the group up
+      # by params[:name], and treats params[:id] as a numeric id
+      scope path: "#{root_path}/:name", constraints: { name: RouteFormat.username } do
+        get "apim" => "groups#show"
       end
     end
 
