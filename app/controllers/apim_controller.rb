@@ -2,11 +2,24 @@ require 'net/http'
 require_relative '../../services/azure_apim'
 
 class ApimController < ::ApplicationController
-  def find_group(param_name, ensure_can_see: true)
+  def find_group(param_name, ensure_member: true)
     name = params.require(param_name)
     group = Group.find_by("LOWER(name) = ?", name.downcase)
-    raise Discourse::NotFound if ensure_can_see && !guardian.can_see_group?(group)
+
+    # Being able to see a group is not enough to access its API keys -
+    # you must be a member of the group, or an admin
+    raise Discourse::NotFound if ensure_member && !can_access_group_keys?(group)
+
     group
+  end
+
+  def can_access_group_keys?(group)
+    group &&
+      current_user &&
+      (
+        guardian.is_admin? ||
+        GroupUser.exists?(group_id: group.id, user_id: current_user.id)
+      )
   end
 
   def azure_username(object, default:)
