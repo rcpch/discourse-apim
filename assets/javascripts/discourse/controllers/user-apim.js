@@ -40,5 +40,21 @@ export default class UserApimController extends Controller {
     const credential = this.model.credentials.find(c => c.product === product);
     credential.apiKey = primaryKey;
   }
+
+  @action
+  async showUsageThisYear(product) {
+    const credential = this.model.credentials.find(credential => credential.product === product);
+
+    credential.loadingUsageThisYear = true;
+    credential.usageThisYearFailed = false;
+
+    try {
+      credential.usageThisYear = await ajax(`/apim/users/${this.model.user.username}/products/${product}/usageThisYear`);
+    } catch (e) {
+      credential.usageThisYearFailed = true;
+    } finally {
+      credential.loadingUsageThisYear = false;
+    }
+  }
 }
 

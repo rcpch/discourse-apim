@@ -22,3 +22,38 @@
   padding: 1em;
   border-bottom: 1px solid var(--primary-low);
 }
+
+.credential-usage-this-year {
+  margin-top: 0.5em;
+}
+
+.credential-usage-this-year-note {
+  color: var(--primary-medium);
+}
+
+.apim-username {
+  background-color: var(--primary-very-low);
+  border: 1px solid var(--primary-low);
+  padding: 1em;
+  margin-bottom: 1.5em;
+}
+
+.apim-username-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+
+  input {
+    flex: 1;
+  }
+}
+
+.apim-username-note {
+  color: var(--primary-medium);
+  margin: 0 0 1em;
+}
+
+.apim-username-error {
+  color: var(--danger);
+  margin: 1em 0 0;
+}

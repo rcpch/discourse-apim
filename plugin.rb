@@ -37,6 +37,8 @@ after_initialize do
     }
 
     get "/apim/groups/:id" => "apim#list_for_group"
+
+    put "/apim/groups/:id/username" => 'apim#update_username_for_group'
   
     post "/apim/users/:username/products/:product" => 'apim#create_for_user',
       :constraints => {
@@ -53,6 +55,13 @@ after_initialize do
       }
 
     post "/apim/groups/:id/products/:product/showCredentials" => 'apim#show_for_group'
+
+    get "/apim/users/:username/products/:product/usageThisYear" => 'apim#usage_this_year_for_user',
+      :constraints => {
+        username: RouteFormat.username,
+      }
+
+    get "/apim/groups/:id/products/:product/usageThisYear" => 'apim#usage_this_year_for_group'
   end
 
   register_user_custom_field_type('apim', :json)

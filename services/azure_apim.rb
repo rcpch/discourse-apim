@@ -12,6 +12,14 @@ class AzureAPIMError < StandardError
 end
 
 class AzureAPIM
+  # The ARM APIs we call are normally quick, but the usage reports aggregate a
+  # lot of analytics data and can be slow to respond. Net::HTTP's defaults are
+  # 60s for both, and we'd rather fail faster than that for everything except
+  # the usage report.
+  DEFAULT_OPEN_TIMEOUT = 10
+  DEFAULT_READ_TIMEOUT = 30
+  USAGE_READ_TIMEOUT = 180
+
   def initialize(service_name:, subscription_id:, resource_group_name:)
     @base_url = "https://management.azure.com/subscriptions/#{subscription_id}/resourceGroups/#{resource_group_name}/providers/Microsoft.ApiManagement/service/#{service_name}"
   end
@@ -69,12 +77,41 @@ class AzureAPIM
     JSON.parse(`az account get-access-token`)['accessToken']
   end
 
-  def request(method, endpoint, params: {}, body: nil)
+  # Set follow_pages for list endpoints that can return more than one page, to get every
+  # page's results. Otherwise a response with another page raises, so we notice.
+  def request(method, endpoint, params: {}, body: nil, follow_pages: false, read_timeout: DEFAULT_READ_TIMEOUT)
     params['api-version'] = '2022-08-01'
     param_string = params.map { |v| v.join("=") }.join("&")
 
     url = UrlHelper.encode_and_parse("#{@base_url}/#{endpoint}?#{param_string}")
 
+    results = []
+
+    loop do
+      json = perform(method, url, endpoint, body, read_timeout)
+
+      # Azure sends an empty nextLink, rather than none, on the last page of some endpoints
+      next_link = json['nextLink'].presence
+
+      unless follow_pages
+        raise AzureAPIMError.new "DEVELOPER ERROR: need to handle nextLink for #{endpoint}" if next_link
+
+        return json['value'] || json
+      end
+
+      results.concat(json['value'] || [])
+      return results unless next_link
+
+      url = URI.parse(next_link)
+
+      # Don't send our access token anywhere but Azure Resource Manager
+      if url.host != URI.parse(@base_url).host
+        raise AzureAPIMError.new "Unexpected nextLink host #{url.host} for #{endpoint}"
+      end
+    end
+  end
+
+  def perform(method, url, endpoint, body, read_timeout)
     request = method.new(url)
     request['Authorization'] = "Bearer #{self.get_access_token}"
 
@@ -83,15 +120,11 @@ class AzureAPIM
       request.body = body
     end
 
-    response = Net::HTTP.start(url.host, url.port, :use_ssl => true) do |http|
+    response = Net::HTTP.start(url.host, url.port, :use_ssl => true, :open_timeout => DEFAULT_OPEN_TIMEOUT, :read_timeout => read_timeout) do |http|
       http.request(request)
     end
 
     json = JSON.parse(response.body)
-
-    if json['nextLink']
-      raise AzureAPIMError.new "DEVELOPER ERROR: need to handle nextLink for #{endpoint}"
-    end
 
     if json['error']
       Rails.logger.error("AzureAPIM #{method::METHOD} #{endpoint} failed: #{response.body}")
@@ -107,9 +140,9 @@ class AzureAPIM
       message = "#{message} (#{details})" unless details.empty?
 
       raise AzureAPIMError.new message, json['error']['code']
-    else
-      json['value'] || json
     end
+
+    json
   end
 
   def list_products
@@ -157,5 +190,17 @@ class AzureAPIM
 
   def show_api_keys(sid:)
     request(Net::HTTP::Post, "subscriptions/#{sid}/listSecrets")
+  end
+
+  # Usage totals per subscription from start_time until now. There's a row for every
+  # subscription in the service, so this can span several pages.
+  # https://learn.microsoft.com/en-us/rest/api/apimanagement/reports/list-by-subscription?view=rest-apimanagement-2022-08-01&tabs=HTTP
+  #
+  # Aggregating a whole usage year is slow, so this gets a much longer
+  # timeout than the other calls.
+  def usage_by_subscription_since(start_time:)
+    request(Net::HTTP::Get, "reports/bySubscription", follow_pages: true, read_timeout: USAGE_READ_TIMEOUT, params: {
+      "$filter": "timestamp ge datetime'#{start_time.utc.strftime("%Y-%m-%dT%H:%M:%S")}'"
+    })
   end
 end
