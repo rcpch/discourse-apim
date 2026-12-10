@@ -25,17 +25,26 @@ class ApimController < ::ApplicationController
 
   def azure_username(object, default:)
     apim_fields = object.custom_fields['apim'] ||= {}
-    username = apim_fields[:username]
-    
+    username = apim_fields['username']
+
     if !username
       username = default.gsub(/[^A-Z,a-z]+/, "-")
-      apim_fields[:username] = username
-
-      object.custom_fields['apim'] = apim_fields
-      object.save_custom_fields
+      save_apim_username(object, username)
     end
 
     username
+  end
+
+  # Discourse deserializes :json custom fields with JSON.parse, so keys come
+  # back as strings after a reload. Use string keys here or a value set by
+  # hand (eg. through update_username_for_group) would read as nil and be
+  # silently overwritten with the generated default.
+  def save_apim_username(object, username)
+    apim_fields = object.custom_fields['apim'] ||= {}
+    apim_fields['username'] = username
+
+    object.custom_fields['apim'] = apim_fields
+    object.save_custom_fields
   end
 
   def azure_username_for_current_user()
@@ -125,6 +134,10 @@ class ApimController < ::ApplicationController
       "api_keys": product_data
     }
 
+    # Only admins need this - it gates the username editor on the group's
+    # API keys page
+    ret[:username] = username if guardian.is_admin?
+
     render json: ret
   end
 
@@ -183,6 +196,23 @@ class ApimController < ::ApplicationController
     )
 
     head 201
+  end
+
+  # Admins can point a group at an existing APIM user (eg. one created by
+  # hand in the Azure portal) to adopt its subscriptions - see the README
+  def update_username_for_group
+    return head 403 unless guardian.is_admin?
+
+    group = find_group(:id)
+    username = params.require(:username).strip
+
+    # The username gets interpolated into Azure request paths, so keep it to
+    # characters that are safe there
+    return head 422 unless username.match?(/\A[\w.\-@]+\z/)
+
+    save_apim_username(group, username)
+
+    render json: { "username": username }
   end
 
   def show_for_user
@@ -246,7 +276,15 @@ class ApimController < ::ApplicationController
     start_time, period_end = SubscriptionYear.current_period(created_at: Time.parse(created_date))
     subscription_name = subscription["name"]
 
-    rows = AzureAPIM.instance.usage_by_subscription_since(start_time: start_time)
+    # The report covers every subscription, not just this one, so it can be
+    # shared by anyone whose usage year started at the same time - and APIM's
+    # analytics lag behind reality anyway
+    rows = Discourse.cache.fetch(
+      "discourse-apim:usage-by-subscription:#{start_time.utc.iso8601}",
+      expires_in: 15.minutes
+    ) do
+      AzureAPIM.instance.usage_by_subscription_since(start_time: start_time)
+    end
     row = rows.find { |r| r["subscriptionId"].to_s.split("/")[-1] == subscription_name }
 
     {
@@ -254,7 +292,7 @@ class ApimController < ::ApplicationController
       "periodStart" => start_time.iso8601,
       "periodEnd" => period_end.iso8601
     }
-  rescue AzureAPIMError, ArgumentError, TypeError => e
+  rescue AzureAPIMError, ArgumentError, TypeError, Net::OpenTimeout, Net::ReadTimeout => e
     Rails.logger.warn("discourse-apim: failed to fetch subscription year usage for #{subscription["name"]}: #{e.message}")
     nil
   end

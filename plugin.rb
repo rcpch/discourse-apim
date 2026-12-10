@@ -37,6 +37,8 @@ after_initialize do
     }
 
     get "/apim/groups/:id" => "apim#list_for_group"
+
+    put "/apim/groups/:id/username" => 'apim#update_username_for_group'
   
     post "/apim/users/:username/products/:product" => 'apim#create_for_user',
       :constraints => {
