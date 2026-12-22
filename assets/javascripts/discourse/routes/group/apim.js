@@ -1,8 +1,8 @@
 import Route from "@ember/routing/route";
 import { action } from '@ember/object';
 import { ajax } from "discourse/lib/ajax";
-import { ApimCredential } from "../lib/apim-credential";
-import { ApimUsername } from "../lib/apim-username";
+import { ApimCredential } from "../../lib/apim-credential";
+import { ApimUsername } from "../../lib/apim-username";
 
 export default class GroupApimRoute extends Route {
   async model() {
