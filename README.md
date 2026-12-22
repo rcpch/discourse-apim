@@ -18,6 +18,74 @@ RCPCH API access management within Discourse
   - `curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash` (https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-linux?pivots=apt)
 - Log in so the container can access the Azure APIs: `az login --use-device-code` and follow the instructions
 
+## APISIX (Local Development)
+
+- Start APISIX + etcd:
+  - `s/apisix up -d`
+- The APISIX config is mounted from `apisix.conf` to `/usr/local/apisix/conf/config.yaml` in the container.
+- Create a test route:
+
+```bash
+curl -i -X PUT \
+  "http://127.0.0.1:9180/apisix/admin/routes/getting-started-ip" \
+  -H "X-API-KEY: arandomapikeyfordevelopment" \
+  -H "Content-Type: application/json" \
+  --data-raw '{
+    "uri": "/ip",
+    "upstream": {
+      "type": "roundrobin",
+      "nodes": {
+        "httpbin.org:80": 1
+      }
+    }
+  }'
+```
+
+- Verify proxying:
+  - `curl -i "http://127.0.0.1:9080/ip"`
+- Useful commands:
+  - `s/apisix logs -f apisix`
+  - `s/apisix up -d --force-recreate` (reload after config changes)
+  - `s/apisix down`
+
+## Testing against Azure
+
+Development points at whichever APIM instance the site settings name, so pointing it at production means a stray click on "Sign up" creates a real user and subscription. [docs/test-apim-runbook.md](docs/test-apim-runbook.md) walks through standing up a disposable APIM instance with a mock Digital Growth Charts API and its own RBAC, and covers verifying that a role assignment is actually sufficient.
+
+## Checking Azure connectivity and permissions
+
+`s/azure-smoke-test.rb` exercises every read the plugin makes through Azure Resource Manager and reports, per call, whether the identity you're authenticating as is allowed to make it. It creates and changes nothing, so it can't check sign up. Run it from the Discourse root with the plugin's site settings configured:
+
+```bash
+d/exec bundle exec rails runner plugins/discourse-apim/s/azure-smoke-test.rb
+```
+
+Locally this authenticates as your own `az login`, which confirms the ARM calls work but tells you nothing about the production VM's managed identity. Run it *on the production VM* to check the managed identity itself.
+
+Note that `listSecrets` - which the plugin needs in order to show anyone an API key - is not included in Reader or most other built-in roles. To check the role assignment from the Azure side without deploying anything:
+
+```bash
+# The principal ID of the VM's managed identity
+az vm identity show --resource-group <rg> --name <vm> --query principalId -o tsv
+
+# What that identity can do to the APIM service
+az role assignment list --assignee <principalId> --include-inherited --include-groups \
+  --scope /subscriptions/<subId>/resourceGroups/<rg>/providers/Microsoft.ApiManagement/service/<serviceName> \
+  -o table
+```
+
+## Monthly usage emails
+
+Until the plugin sends them itself (R40 in the [roadmap](roadmap.md)), `s/monthly-usage-email.py` emails API key owners a summary of last month's usage. It runs from cron and does not need Discourse. See [docs/monthly-usage-email.md](docs/monthly-usage-email.md).
+
+## Running the tests
+
+```bash
+s/test
+```
+
+This needs the Discourse dev container to be running. The tests make no calls to Azure.
+
 ## Implemented
 
 - Self service generate API credentials for individuals (ie our free tiers)
@@ -27,8 +95,7 @@ RCPCH API access management within Discourse
 
 ## Roadmap
 
-- Regenerate new API credentials (internally saving old API keys for reference where appropriate)
-- Support APIs using OAuth credentials
+See [roadmap.md](roadmap.md).
 
 ## Data Model
 

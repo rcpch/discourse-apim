@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs the usage email tests, then the plugin's specs inside Discourse's dev
+# container. Arguments are passed to rspec.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONTAINER="${DISCOURSE_DEV_CONTAINER:-discourse_dev}"
+
+python3 -B "$ROOT/spec/monthly-usage-email-test.py"
+
+if [[ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" != "true" ]]; then
+  echo "The $CONTAINER container isn't running. Start it with d/boot_dev in your Discourse checkout, then retry." >&2
+  exit 1
+fi
+
+if [[ $# -eq 0 ]]; then
+  set -- plugins/discourse-apim/spec
+fi
+
+exec docker exec -u discourse:discourse -w /src -e RAILS_ENV=test -e LOAD_PLUGINS=1 \
+  "$CONTAINER" bundle exec rspec "$@"
