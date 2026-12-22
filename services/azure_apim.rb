@@ -81,9 +81,9 @@ class AzureAPIM
   # page's results. Otherwise a response with another page raises, so we notice.
   def request(method, endpoint, params: {}, body: nil, follow_pages: false, read_timeout: DEFAULT_READ_TIMEOUT)
     params['api-version'] = '2022-08-01'
-    param_string = params.map { |v| v.join("=") }.join("&")
 
-    url = UrlHelper.encode_and_parse("#{@base_url}/#{endpoint}?#{param_string}")
+    url = UrlHelper.encode_and_parse("#{@base_url}/#{endpoint}")
+    url.query = params.map { |k, v| "#{k}=#{ERB::Util.url_encode(v)}" }.join("&")
 
     results = []
 
@@ -147,6 +147,21 @@ class AzureAPIM
 
   def list_products
     request(Net::HTTP::Get, "products")
+  end
+
+  # nil if there's no such user
+  def find_user(user:)
+    request(Net::HTTP::Get, "users/#{user}")
+  rescue AzureAPIMError => e
+    raise if e.code != "ResourceNotFound"
+  end
+
+  # nil if there's no such user. Azure allows only one user per email address.
+  def find_user_by_email(email:)
+    quoted = email.gsub("'", "''")
+
+    request(Net::HTTP::Get, "users", params: { "$filter": "email eq '#{quoted}'" })
+      .find { |user| user.dig("properties", "email").to_s.casecmp?(email) }
   end
 
   def list_subscriptions_for_user(user:)

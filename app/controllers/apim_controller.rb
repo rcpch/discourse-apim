@@ -1,5 +1,6 @@
 require 'net/http'
 require_relative '../../services/azure_apim'
+require_relative '../../services/azure_user_id'
 require_relative '../../services/subscription_year'
 
 class ApimController < ::ApplicationController
@@ -23,39 +24,9 @@ class ApimController < ::ApplicationController
       )
   end
 
-  def azure_username(object, default:)
-    apim_fields = object.custom_fields['apim'] ||= {}
-    username = apim_fields['username']
-
-    if !username
-      username = default.gsub(/[^A-Z,a-z]+/, "-")
-      save_apim_username(object, username)
-    end
-
-    username
-  end
-
-  # Discourse deserializes :json custom fields with JSON.parse, so keys come
-  # back as strings after a reload. Use string keys here or a value set by
-  # hand (eg. through update_username_for_group) would read as nil and be
-  # silently overwritten with the generated default.
-  def save_apim_username(object, username)
-    apim_fields = object.custom_fields['apim'] ||= {}
-    apim_fields['username'] = username
-
-    object.custom_fields['apim'] = apim_fields
-    object.save_custom_fields
-  end
-
-  def azure_username_for_current_user()
-    azure_username(current_user, default: current_user.email)
-  end
-
-  def azure_username_for_group(group)
-    azure_username(group, default: group.name)
-  end
-
   def subscriptions_for_azure_user(username)
+    return [] unless username
+
     begin
       AzureAPIM.instance.list_subscriptions_for_user(user: username)
     rescue AzureAPIMError => e
@@ -92,6 +63,11 @@ class ApimController < ::ApplicationController
     ["starter", "unlimited"].include?(product["name"])
   end
 
+  # Everything else needs an admin to sign you up
+  def self_service?(product)
+    product["properties"]["approvalRequired"] == false && !is_weird_azure_default_product(product)
+  end
+
   def list(azure_username, &include_product)
     # Everything you could have credentials for
     products = AzureAPIM.instance.list_products
@@ -110,9 +86,7 @@ class ApimController < ::ApplicationController
   end
 
   def list_for_user
-    product_data = list(azure_username_for_current_user) { |product|
-      product["properties"]["approvalRequired"] == false
-    }
+    product_data = list(AzureUserId.find(current_user)) { |product| self_service?(product) }
 
     ret = {
       "api_keys": product_data
@@ -124,7 +98,7 @@ class ApimController < ::ApplicationController
   def list_for_group
     # checks we are a member or can admin this group
     group = find_group(:id)
-    username = azure_username_for_group(group)
+    username = AzureUserId.find(group)
 
     product_data = list(username) { |product, subscription|
       guardian.is_admin? || subscription != nil
@@ -136,16 +110,23 @@ class ApimController < ::ApplicationController
 
     # Only admins need this - it gates the username editor on the group's
     # API keys page
-    ret[:username] = username if guardian.is_admin?
+    ret[:username] = username.to_s if guardian.is_admin?
 
     render json: ret
   end
 
   def create_for_user
     user = current_user
-    username = azure_username_for_current_user
-
     apim = AzureAPIM.instance
+
+    product = apim.list_products.find { |p| p["name"] == params[:product] }
+    return head 404 unless product && self_service?(product)
+
+    username = AzureUserId.find_or_create(user)
+    existing = subscription_for_product(product, subscriptions_for_azure_user(username))
+
+    # Signing up again would reactivate a key that an admin has suspended
+    return head(existing["properties"]["state"] == "active" ? 201 : 403) if existing
 
     # Required by Azure but we don't need them
     # Fill them in with data that doesn't look bad in their UI
@@ -161,7 +142,7 @@ class ApimController < ::ApplicationController
     apim.create_subscription_to_product(
       user: username,
       email: user.email,
-      product: params[:product]
+      product: product["name"]
     )
 
     head 201
@@ -172,12 +153,12 @@ class ApimController < ::ApplicationController
     return head 403 unless guardian.is_admin?
 
     group = find_group(:id)
-    username = azure_username_for_group(group)
+    username = AzureUserId.find_or_create(group)
 
     # Required by Azure but we don't need them
     # Fill them in with data that doesn't look bad in their UI
     first_name = group.name
-    last_name = "discourse group"
+    last_name = AzureUserId::GROUP_LAST_NAME
     email = "#{username}@discourse-group-placeholders.rcpch.ac.uk"
 
     apim = AzureAPIM.instance
@@ -210,13 +191,13 @@ class ApimController < ::ApplicationController
     # characters that are safe there
     return head 422 unless username.match?(/\A[\w.\-@]+\z/)
 
-    save_apim_username(group, username)
+    AzureUserId.confirm(group, username)
 
     render json: { "username": username }
   end
 
   def show_for_user
-    subscriptions = subscriptions_for_azure_user(azure_username_for_current_user)
+    subscriptions = subscriptions_for_azure_user(AzureUserId.find(current_user))
     subscription = subscription_for_product_name(params[:product], subscriptions)
 
     return head 404 unless subscription
@@ -230,9 +211,7 @@ class ApimController < ::ApplicationController
 
   def show_for_group
     group = find_group(:id)
-    username = azure_username_for_group(group)
-
-    subscriptions = subscriptions_for_azure_user(username)
+    subscriptions = subscriptions_for_azure_user(AzureUserId.find(group))
 
     subscription = subscription_for_product_name(params[:product], subscriptions)
 
@@ -247,13 +226,13 @@ class ApimController < ::ApplicationController
 
   # Fetched on demand rather than with the list, as the Azure usage report can be slow
   def usage_this_year_for_user
-    subscriptions = subscriptions_for_azure_user(azure_username_for_current_user)
+    subscriptions = subscriptions_for_azure_user(AzureUserId.find(current_user))
     render_usage_this_year(subscription_for_product_name(params[:product], subscriptions))
   end
 
   def usage_this_year_for_group
     group = find_group(:id)
-    subscriptions = subscriptions_for_azure_user(azure_username_for_group(group))
+    subscriptions = subscriptions_for_azure_user(AzureUserId.find(group))
     render_usage_this_year(subscription_for_product_name(params[:product], subscriptions))
   end
 

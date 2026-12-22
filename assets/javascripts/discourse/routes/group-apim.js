@@ -14,8 +14,9 @@ export default class GroupApimRoute extends Route {
     return {
       name,
       credentials,
-      // Only returned for admins - gates the username editor
-      username: username ? new ApimUsername(username) : null
+      // Only returned for admins - gates the username editor. It's empty if the
+      // group isn't linked to an APIM user yet
+      username: username === undefined ? null : new ApimUsername(username)
     };
   }
 
