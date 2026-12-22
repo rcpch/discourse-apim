@@ -3,6 +3,8 @@ require_relative '../../services/azure_apim'
 require_relative '../../services/subscription_year'
 
 class ApimController < ::ApplicationController
+  before_action :ensure_logged_in
+
   def find_group(param_name, ensure_member: true)
     name = params.require(param_name)
     group = Group.find_by("LOWER(name) = ?", name.downcase)
