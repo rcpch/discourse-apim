@@ -302,7 +302,7 @@ Someone who keeps reaching a free plan's limit could sign up again with another 
 - email address in Azure, ignoring dots and anything after a `+`
 - first and last name
 - work email domain, which means any that isn't in `discourse_apim_shared_email_domains`. Add ones that people from different organisations use, such as a health service's.
-- places that their calls come from, as explained below
+- places that their calls come from, if you [turn that on](#comparing-where-calls-come-from)
 
 Colleagues often have a key each, and that's fine. Linked keys are only listed if they made more successful calls between them than one key allows, with at least two of them making a tenth of that or more. That has to be within the time the plan's limit covers, such as 30 days, at any point in the last year.
 
@@ -310,11 +310,11 @@ The first four don't count for your own team, who might have made keys for lots 
 
 ### Comparing where calls come from
 
+This is off until you turn on `discourse_apim_compare_callers`. IP addresses can be personal data, so first check that your privacy notice says you use them to spot misuse.
+
 Once a day, the plugin asks Azure to compare the IP addresses in the service's logs over the last year. Two keys match if at least half of each one's calls came from the same addresses. It ignores addresses that more than three keys use, as those are usually a cloud provider's or a large network's, and keys that made fewer than 10 calls.
 
-Azure sends back which keys match, and what share of their calls did. The addresses never leave Azure. This only works if your logs [include them](azure-setup.md#2-keep-the-services-logs), and `discourse_apim_compare_callers` turns it off.
-
-IP addresses can be personal data, so check that your privacy notice says you use them to spot misuse.
+Azure sends back which keys match, and what share of their calls did. The addresses never leave Azure. This only works if your logs [include them](azure-setup.md#2-keep-the-services-logs). If you turn it off again, the plugin deletes what it was told.
 
 ### Keeping track
 

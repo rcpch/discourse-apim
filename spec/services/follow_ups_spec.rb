@@ -257,6 +257,7 @@ RSpec.describe DiscourseApim::FollowUps do
     end
 
     it "are listed once, with why we think so" do
+      SiteSetting.discourse_apim_compare_callers = true
       add_blocked("free-clinic", 20, 7) # the 2nd
       DiscourseApim::Match.create!(
         key_id: key("free-nurse").id,

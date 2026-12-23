@@ -32,10 +32,11 @@ RSpec.describe DiscourseApim::Lookalikes do
     customers.map { |customer| customer.keys.map(&:azure_id) }
   end
 
-  it "links keys whose calls come from the same places, unless that's turned off" do
+  it "links keys whose calls come from the same places, if that's turned on" do
+    match("free-b", "free-a", 0.6)
     expect(customers).to be_empty
 
-    match("free-b", "free-a", 0.6)
+    SiteSetting.discourse_apim_compare_callers = true
     expect(customers.sole).to have_attributes(
       keys: [key("free-a"), key("free-b")],
       calls: 380,
@@ -44,9 +45,6 @@ RSpec.describe DiscourseApim::Lookalikes do
       email: nil,
       domain: nil,
     )
-
-    SiteSetting.discourse_apim_compare_callers = false
-    expect(customers).to be_empty
   end
 
   it "links keys with the same mailbox, however it's written" do
@@ -78,6 +76,7 @@ RSpec.describe DiscourseApim::Lookalikes do
     have_keys("c" => "cat@hospital.example")
     add_calls("free-c", 0..19, 8)
     match("free-a", "free-b", 0.9)
+    SiteSetting.discourse_apim_compare_callers = true
 
     expect(customers.sole).to have_attributes(
       keys: [key("free-a"), key("free-b"), key("free-c")],
@@ -125,6 +124,7 @@ RSpec.describe DiscourseApim::Lookalikes do
 
     # Unless their calls show they're for the same one
     match("free-a", "free-b", 0.9)
+    SiteSetting.discourse_apim_compare_callers = true
     expect(linked).to eq([%w[free-a free-b]])
   end
 

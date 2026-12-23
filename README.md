@@ -101,7 +101,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 | `discourse_apim_ask_purpose` | Ask people what a key is for before they get one | On |
 | `discourse_apim_confirm_before_showing_keys` | Ask people to confirm it's them before showing a key | On |
 | `discourse_apim_remove_posted_keys` | Take keys out of posts, messages and chat | On |
-| `discourse_apim_compare_callers` | Look for customers with several keys by comparing where their calls come from | On |
+| `discourse_apim_compare_callers` | Look for customers with several keys by comparing where their calls come from | Off |
 | `discourse_apim_shared_email_domains` | Email domains that people from different organisations use | Gmail, Outlook and others like them |
 | `discourse_apim_reports_enabled` | Send usage reports, and your team's summary | Off |
 | `discourse_apim_alerts_enabled` | Send alerts | Off |
@@ -113,7 +113,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Keys aren't stored in Discourse, or put in emails or logs. They're fetched from Azure each time they're needed. Creating, showing, replacing and reassigning keys is recorded in the staff action log.
 - The dashboard never shows keys. Admins can see a group's key on the group's page, but never a person's.
 - Azure decides what's blocked. If a plan has a quota in Azure, people see that limit. Guide limits set here are only ever shown.
-- IP addresses never reach Discourse. To notice one customer using several keys, Azure compares the addresses in its own logs and says which keys match.
+- IP addresses never reach Discourse. If you choose to use them to notice one customer with several keys, Azure compares the addresses in its own logs and says which keys match.
 - Figures are a few minutes old. They're updated every 10 minutes, and days are in UTC. History starts where your logs do, and is then kept even after Azure deletes the logs.
 - It's in English only for now.
 

@@ -61,7 +61,7 @@ discourse_apim:
   discourse_apim_remove_posted_keys:
     default: true
   discourse_apim_compare_callers:
-    default: true
+    default: false
   discourse_apim_shared_email_domains:
     type: list
     list_type: simple

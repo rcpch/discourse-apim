@@ -41,16 +41,20 @@ RSpec.describe DiscourseApim::Match do
     expect(matches.size).to eq(1)
   end
 
-  it "is part of the regular update, until a site turns it off" do
-    Jobs::DiscourseApimSync.new.execute({})
-    expect(matches.size).to eq(1)
-
-    SiteSetting.discourse_apim_compare_callers = false
+  it "is only part of the regular update while a site has it turned on" do
     azure.expects(:matching_keys).never
     Jobs::DiscourseApimSync.new.execute({})
     expect(matches).to be_empty
 
     azure.unstub(:matching_keys)
+    SiteSetting.discourse_apim_compare_callers = true
+    Jobs::DiscourseApimSync.new.execute({})
+    expect(matches.size).to eq(1)
+
+    SiteSetting.discourse_apim_compare_callers = false
+    Jobs::DiscourseApimSync.new.execute({})
+    expect(matches).to be_empty
+
     SiteSetting.discourse_apim_compare_callers = true
     Jobs::DiscourseApimSync.new.execute({})
     expect(matches.size).to eq(1)
