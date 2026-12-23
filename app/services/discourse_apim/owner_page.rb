@@ -69,15 +69,24 @@ module DiscourseApim
 
     def keys
       stats = Health.for(owned)
-      days = DailyUsage.by_key(owned, (CHART_DAYS - 1).days.ago.utc)
+      from = (CHART_DAYS - 1).days.ago.utc
+      days = DailyUsage.by_key(owned, from)
+      summary = ErrorSummary.new(from)
+      problems = summary.by_key(owned)
       apis = Api.all.index_by(&:azure_id)
 
       owned
-        .map { |key| key_json(key, stats[key.id], days[key.id], apis) }
+        .map do |key|
+          key_json(key, stats[key.id], apis).merge(
+            days: days[key.id],
+            problems: problems[key.id] || [],
+            problems_known_from: summary.known_from,
+          )
+        end
         .sort_by { |key| [key[:status] == "suspended" ? 1 : 0, -key[:calls], key[:name].downcase] }
     end
 
-    def key_json(key, stats, days, apis)
+    def key_json(key, stats, apis)
       {
         id: key.id,
         name: key.name,
@@ -96,7 +105,6 @@ module DiscourseApim
         needs_attention: Health::NEEDS_ATTENTION.include?(stats.status),
         **other_limits(key.plan),
         apis: apis_for(key, apis),
-        days: days,
         replacing_since: key.replacing_since,
         can_reveal: key.active? && @guardian.can_reveal_apim_key?(key),
       }

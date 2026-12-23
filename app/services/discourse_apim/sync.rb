@@ -29,6 +29,12 @@ module DiscourseApim
       stored_time("known_from")
     end
 
+    # How far back we know why calls went wrong. That's later than known_from if the plugin
+    # couldn't do this when it was first installed, and the logs have moved on since.
+    def self.errors_known_from
+      stored_time("errors_known_from")
+    end
+
     def self.known?(time)
       from = known_from
       from.present? && from <= time
@@ -67,7 +73,6 @@ module DiscourseApim
     def self.stored_time(name)
       PluginStore.get(STORE, name)&.then { |time| Time.zone.parse(time) }
     end
-    private_class_method :stored_time
 
     def self.policy_limits(xml)
       return {} if xml.blank?
@@ -125,8 +130,7 @@ module DiscourseApim
       customers = subscriptions.reject { |subscription| subscription["name"] == BUILT_IN_KEY }
       rows = customers.map { |subscription| key_attributes(subscription, users) }
       replace(Key, rows, known: Key.where(id: known))
-      Usage.where.not(key_id: Key.select(:id)).delete_all
-      Alert.where.not(key_id: Key.select(:id)).delete_all
+      [Usage, CallError, Alert].each { |model| model.where.not(key_id: Key.select(:id)).delete_all }
       Owners.new(users.values).update
     end
 
@@ -139,18 +143,30 @@ module DiscourseApim
 
     private
 
+    def usage
+      read_logs("last_synced_at", "known_from") do |since|
+        fetch_usage(since.beginning_of_day, hourly: false)
+        fetch_usage([since, @now - Usage::HOURLY_RETENTION].max.beginning_of_hour, hourly: true)
+      end
+
+      read_logs("errors_synced_at", "errors_known_from") do |since|
+        in_batches(
+          [since, @now - CallError::RETENTION].max.beginning_of_day,
+          DAYS_AT_ONCE,
+        ) { |range| store_call_errors(@azure.call_errors(**range)) }
+      end
+    end
+
     # Everything in the logs the first time, then back to the last update each time after,
     # so an outage doesn't leave a gap
-    def usage
-      last = self.class.last_synced_at
-      known_from = last ? self.class.known_from : @azure.first_logged_call
-      since = last ? last - OVERLAP : known_from
+    def read_logs(synced_at, known_from)
+      last = self.class.stored_time(synced_at)
+      first = (@first_logged_call ||= @azure.first_logged_call) if !last
 
-      fetch_usage(since.beginning_of_day, hourly: false)
-      fetch_usage([since, @now - Usage::HOURLY_RETENTION].max.beginning_of_hour, hourly: true)
+      yield last ? last - OVERLAP : first
 
-      PluginStore.set(STORE, "known_from", known_from.iso8601)
-      PluginStore.set(STORE, "last_synced_at", @now.iso8601)
+      PluginStore.set(STORE, known_from, first.iso8601) if first
+      PluginStore.set(STORE, synced_at, @now.iso8601)
     end
 
     def catalogue_stale?
@@ -159,10 +175,39 @@ module DiscourseApim
     end
 
     def fetch_usage(from, hourly:)
+      in_batches(from, hourly ? HOURS_AT_ONCE : DAYS_AT_ONCE) do |range|
+        store_usage(@azure.usage(**range, hourly: hourly), hourly: hourly)
+      end
+    end
+
+    def in_batches(from, length)
       while from < @now
-        to = [from + (hourly ? HOURS_AT_ONCE : DAYS_AT_ONCE), @now].min
-        store_usage(@azure.usage(from: from, to: to, hourly: hourly), hourly: hourly)
+        to = [from + length, @now].min
+        yield from: from, to: to
         from = to
+      end
+    end
+
+    def store_call_errors(rows)
+      ids = Key.pluck(:azure_id, :id).to_h
+      rows = rows.select { |row| ids.key?(row["key"]) }
+
+      rows.each_slice(5000) do |slice|
+        CallError.upsert_all(
+          slice.map do |row|
+            {
+              key_id: ids[row["key"]],
+              starts_at: row["starts_at"],
+              api_azure_id: row["api"].to_s,
+              operation_azure_id: row["operation"].to_s,
+              code: row["code"],
+              reason: row["reason"].to_s,
+              calls: row["calls"],
+              last_at: row["last_at"],
+            }
+          end,
+          unique_by: "idx_discourse_apim_call_errors_unique",
+        )
       end
     end
 

@@ -21,8 +21,7 @@ import ApimUsage from "../apim/usage.gjs";
 
 export default class ApimCustomer extends Component {
   @tracked savedKey = null;
-  @tracked days = null;
-  @tracked canMessage = false;
+  @tracked details = null;
   @tracked owner = this.ownerNames;
   @tracked guide = this.apiKey.guide_calls_per_month ?? "";
   @tracked saving = false;
@@ -79,12 +78,9 @@ export default class ApimCustomer extends Component {
 
   async load() {
     try {
-      const { days, can_message } = await ajax(
-        `/apim/keys/${this.apiKey.id}.json`,
-        { data: { days: 30 } }
-      );
-      this.days = days;
-      this.canMessage = can_message;
+      this.details = await ajax(`/apim/keys/${this.apiKey.id}.json`, {
+        data: { days: 30 },
+      });
     } catch (error) {
       popupAjaxError(error);
     }
@@ -225,10 +221,12 @@ export default class ApimCustomer extends Component {
           {{/if}}
 
           {{#if @model.usageKnown}}
-            <DConditionalLoadingSpinner @condition={{not this.days}}>
+            <DConditionalLoadingSpinner @condition={{not this.details}}>
               <ApimUsage
-                @days={{this.days}}
+                @days={{this.details.days}}
                 @inWindow={{true}}
+                @problems={{this.details.problems}}
+                @problemsKnownFrom={{this.details.problems_known_from}}
                 @usageKey={{this.apiKey}}
               />
             </DConditionalLoadingSpinner>
@@ -252,7 +250,7 @@ export default class ApimCustomer extends Component {
             @label="discourse_apim.dashboard.details.page"
           />
         {{/if}}
-        {{#if this.canMessage}}
+        {{#if this.details.can_message}}
           <DButton
             class="btn-default"
             @href={{this.messageUrl}}

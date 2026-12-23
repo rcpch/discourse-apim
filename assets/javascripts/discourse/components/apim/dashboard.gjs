@@ -22,6 +22,7 @@ import ApimAttentionList from "./attention-list.gjs";
 import ApimCustomerTable from "./customer-table.gjs";
 import ApimFigure from "./figure.gjs";
 import ApimPlanTable from "./plan-table.gjs";
+import ApimProblems from "./problems.gjs";
 import ApimUsageChart from "./usage-chart.gjs";
 
 const CHANNEL = "/apim/dashboard";
@@ -270,6 +271,17 @@ export default class ApimDashboard extends Component {
           @plans={{this.data.plans}}
           @usageKnown={{this.data.synced_at}}
         />
+
+        {{#if this.data.problems}}
+          <section>
+            <h2>{{t "problems.title_all"}}</h2>
+            <ApimProblems
+              @forStaff={{true}}
+              @id="apim-problems"
+              @problems={{this.data.problems}}
+            />
+          </section>
+        {{/if}}
 
         <ApimPlanTable
           @canManage={{this.data.can_manage}}

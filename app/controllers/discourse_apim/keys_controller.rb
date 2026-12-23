@@ -31,9 +31,12 @@ module DiscourseApim
         raise Discourse::NotFound
       end
 
-      days = params[:days].to_i.clamp(7, 400)
+      from = (params[:days].to_i.clamp(7, 366) - 1).days.ago
+      problems = ErrorSummary.new(from)
       render json: {
-               days: DailyUsage.new(@key).since((days - 1).days.ago),
+               days: DailyUsage.new(@key).since(from),
+               problems: problems.by_key([@key])[@key.id] || [],
+               problems_known_from: problems.known_from,
                can_message: @key.owner.present? && guardian.can_send_private_message?(@key.owner),
              }
     end

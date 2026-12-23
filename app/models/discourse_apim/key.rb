@@ -21,6 +21,8 @@ module DiscourseApim
                optional: true
     has_many :usages, class_name: "DiscourseApim::Usage", dependent: :delete_all
     has_many :alerts, class_name: "DiscourseApim::Alert", dependent: :delete_all
+    # "errors" is taken, as Rails uses it for validation
+    has_many :call_errors, class_name: "DiscourseApim::CallError", dependent: :delete_all
 
     validates :guide_calls_per_month,
               numericality: {

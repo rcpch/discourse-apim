@@ -298,6 +298,20 @@ RSpec.describe AzureAPIM do
       ).to have_been_requested.twice
     end
 
+    it "asks why calls went wrong, but not who for" do
+      row = { "key" => "free-jane", "code" => 422, "calls" => 3 }
+      logs = stub_logs(**table([row]))
+
+      from, to = Time.utc(2026, 12, 1), Time.utc(2026, 12, 2)
+      expect(apim.call_errors(from: from, to: to)).to eq([row])
+      expect(
+        logs.with do |request|
+          request.body.include?("datetime(2026-12-01T00:00:00Z)") && request.body.exclude?("Url") &&
+            request.body.exclude?("CallerIpAddress") && request.body.exclude?("LastErrorMessage")
+        end,
+      ).to have_been_requested.once
+    end
+
     it "finds where they start" do
       stub_logs(**table([{ "first_call" => "2025-12-23T01:05:42.4992235Z" }]))
 

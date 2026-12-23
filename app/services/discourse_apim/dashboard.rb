@@ -26,7 +26,8 @@ module DiscourseApim
         widespread: AlertCheck.widespread,
         can_manage: @guardian.is_admin?,
         totals: totals,
-        days: DailyUsage.new(Key.select(:id)).since((CHART_DAYS - 1).days.ago),
+        days: DailyUsage.new(Key.select(:id)).since(from),
+        problems: ErrorSummary.new(from).all,
         keys: rows,
         plans: plans,
       }
@@ -75,6 +76,10 @@ module DiscourseApim
     end
 
     private
+
+    def from
+      (CHART_DAYS - 1).days.ago
+    end
 
     def keys
       @keys ||= Key.includes(:plan, :api, :user, :group).to_a

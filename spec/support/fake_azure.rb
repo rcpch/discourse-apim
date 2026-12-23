@@ -10,6 +10,7 @@ class FakeAzure
     @users = {}
     @subscriptions = {}
     @calls = Hash.new { |hash, sid| hash[sid] = [] }
+    @errors = []
     @replaced = []
     @products = []
     @apis = []
@@ -91,6 +92,21 @@ class FakeAzure
     @calls[sid] << [time, { success: success, blocked: blocked, failed: failed, other: other }]
   end
 
+  # Calls that went wrong, which count as usage too
+  def record_error(sid, time, code, operation: "", reason: "", api: "growth", calls: 1)
+    kind =
+      if code.zero?
+        :success
+      elsif [401, 403, 429].include?(code)
+        :blocked
+      else
+        code >= 500 ? :failed : :other
+      end
+
+    record(sid, time, kind => calls)
+    @errors << { key: sid, time:, code:, operation:, reason:, api:, calls: }
+  end
+
   def list_apis = @apis
   def api_definition(api:) = @definitions[api] || raise(AzureAPIMError.new("Can't export #{api}"))
   def list_products = @products
@@ -150,6 +166,26 @@ class FakeAzure
   end
 
   def replace_key(sid:, slot:) = @replaced << [sid, slot]
+
+  def call_errors(from:, to:)
+    @errors
+      .select { |error| error[:time] >= from && error[:time] < to }
+      .group_by do |error|
+        [error[:time].beginning_of_day, *error.values_at(:key, :api, :operation, :code, :reason)]
+      end
+      .map do |(starts_at, key, api, operation, code, reason), group|
+        {
+          "key" => key,
+          "starts_at" => starts_at.utc.iso8601,
+          "api" => api,
+          "operation" => operation,
+          "code" => code,
+          "reason" => reason,
+          "calls" => group.sum { |error| error[:calls] },
+          "last_at" => group.map { |error| error[:time] }.max.utc.iso8601(7),
+        }
+      end
+  end
 
   def usage(from:, to:, hourly:)
     @calls.flat_map do |sid, calls|

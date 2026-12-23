@@ -21,6 +21,9 @@ module ::Jobs
         .hourly
         .where(starts_at: ...DiscourseApim::Usage::HOURLY_RETENTION.ago.beginning_of_hour)
         .delete_all
+      DiscourseApim::CallError.where(
+        starts_at: ...DiscourseApim::CallError::RETENTION.ago.beginning_of_day,
+      ).delete_all
     end
   end
 end

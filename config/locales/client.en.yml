@@ -25,8 +25,8 @@ en:
       advice:
         limit_reached: "Calls are being blocked until your limit resets on %{date}. If you can't wait until then, contact us about another plan."
         near_limit: "If you reach your limit, calls will be blocked until it resets on %{date}. If you're likely to need more, contact us about another plan."
-        failing: "%{percent}% of your calls in the last 24 hours weren't successful. Check whether anything changed in your system, and look at the error messages in the API's responses."
-        failing_before: "%{percent}% of your calls weren't successful in the 6 hours before %{time}. Check whether anything changed in your system, and look at the error messages in the API's responses."
+        failing: "%{percent}% of your calls in the last 24 hours weren't successful. See what went wrong below, and check whether anything changed in your system."
+        failing_before: "%{percent}% of your calls weren't successful in the 6 hours before %{time}. See what went wrong below, and check whether anything changed in your system."
         gone_quiet: "There have been no calls since %{time}, which is unusual for this key. If you haven't stopped using it on purpose, check that your system can still reach the API."
         never_used: "Your first call can take a few minutes to appear here."
         suspended: "This key has been turned off, so calls made with it are rejected. Contact us if you think that's wrong."
@@ -100,6 +100,20 @@ en:
         chart_weekly: "%{calls} calls between %{from} and %{to}, shown by week. Download the CSV for the figures."
         week_of: "Week of %{date}"
         known_from: "Calls before %{date} aren't included, as our records don't go back that far."
+      problems:
+        title: "What went wrong"
+        title_all: "Why calls go wrong"
+        calls:
+          one: "%{number} call"
+          other: "%{number} calls"
+        keys:
+          one: "%{number} key"
+          other: "%{number} keys"
+        last: "last %{ago}"
+        show_more:
+          one: "Show %{count} more"
+          other: "Show %{count} more"
+        known_from: "Causes from before %{date} aren't known."
       plans:
         no_keys: "You don't have an API key yet"
         no_keys_group: "This group doesn't have an API key yet"

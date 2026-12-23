@@ -196,6 +196,50 @@ RSpec.describe DiscourseApim::Sync do
     expect(usage(hourly: true).values).to eq([2])
   end
 
+  describe "what went wrong" do
+    def errors
+      DiscourseApim::CallError.order(:starts_at, :code).pluck(
+        :starts_at,
+        :operation_azure_id,
+        :code,
+        :reason,
+        :calls,
+      )
+    end
+
+    it "is added up by day, endpoint and cause, without counting twice" do
+      azure.record_error(sid, Time.utc(2026, 12, 21, 9), 422, operation: "calculate", calls: 2)
+      azure.record_error(sid, Time.utc(2026, 12, 21, 11), 422, operation: "calculate")
+      azure.record_error(sid, Time.utc(2026, 12, 22, 14), 403, reason: "QuotaExceeded")
+      azure.record_error("deleted-key", Time.utc(2026, 12, 22, 14), 500)
+      2.times { sync }
+
+      expect(errors).to eq(
+        [
+          [Time.utc(2026, 12, 21), "calculate", 422, "", 3],
+          [Time.utc(2026, 12, 22), "", 403, "QuotaExceeded", 1],
+        ],
+      )
+      expect(DiscourseApim::CallError.first.last_at).to eq_time(Time.utc(2026, 12, 21, 11))
+    end
+
+    it "is found for sites that were only counting calls before" do
+      azure.record_error(sid, Time.utc(2026, 12, 2), 422)
+      sync
+      DiscourseApim::CallError.delete_all
+      %w[errors_synced_at errors_known_from].each do |name|
+        PluginStore.remove("discourse-apim", name)
+      end
+      azure.first_logged_call = Time.utc(2026, 12, 10)
+      azure.record_error(sid, Time.utc(2026, 12, 12), 422)
+      sync
+
+      expect(errors.map(&:first)).to include(Time.utc(2026, 12, 12))
+      expect(described_class.errors_known_from).to eq_time(Time.utc(2026, 12, 10))
+      expect(described_class.known_from).to eq_time(Time.utc(2025, 12, 1))
+    end
+  end
+
   it "starts again if the first time fails part way" do
     azure.record(sid, Time.utc(2025, 12, 5), success: 1)
     azure.record(sid, Time.utc(2026, 12, 20), success: 2)

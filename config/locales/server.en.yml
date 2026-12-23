@@ -34,6 +34,55 @@ en:
       never_used: "Not used yet"
       suspended: "Suspended"
       unknown: "No usage figures"
+    causes:
+      invalid:
+        title: "Values not accepted"
+        advice: "These were in the right format, but at least one value wasn't valid. The API's response usually says which."
+      bad_request:
+        title: "Not understood"
+        advice: "Something was missing or in the wrong format. The API's response usually says what."
+      not_found:
+        title: "Not found"
+        advice: "There was nothing matching what was asked for. That's normal if your system looks up things that might not exist, such as a code someone typed in."
+      address:
+        title: "Wrong address"
+        advice: "No endpoint has this address, or it doesn't take this kind of request. Check both against the API reference."
+      limit:
+        title: "Limit reached"
+        advice: "These were blocked because all the calls in your plan had been used. Calls work again once the limit resets."
+      rate:
+        title: "Too many at once"
+        advice: "Wait for the number of seconds in the response's Retry-After header, then try again. Spreading calls out stops this happening."
+      not_allowed:
+        title: "Not allowed"
+        advice: "Your key is working, but the API didn't allow this. Its response might say why."
+      token:
+        title: "Access token not accepted"
+        advice: "This API needs an access token as well as a key. The one sent was missing, out of date or not valid."
+      ip:
+        title: "Not allowed from this IP address"
+        advice: "This API only takes calls from certain addresses. If yours has changed, contact us."
+      gone:
+        title: "No longer available"
+        advice: "What was asked for has been withdrawn. The API reference might say what to use instead."
+      too_large:
+        title: "Too much data"
+        advice: "Send less in each call."
+      format:
+        title: "Wrong content type"
+        advice: "The API doesn't take this kind of data. Check the Content-Type header, which is usually application/json."
+      unavailable:
+        title: "No answer from the API"
+        advice: "This is a fault at our end. It's usually safe to try again after a short wait. If it carries on, contact us."
+      fault:
+        title: "Fault at our end"
+        advice: "Something went wrong in the API. If it carries on, contact us."
+      hung_up:
+        title: "Stopped waiting"
+        advice: "Your system hung up before the API had answered. That's normal for maps and searches that cancel old requests. If it isn't meant to, give it longer to wait. These don't count as rejected."
+      other:
+        title: "Other errors"
+        advice: "The API's response might say why."
     frequency:
       weekly: "Weekly"
       monthly: "Monthly"

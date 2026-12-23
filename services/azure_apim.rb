@@ -441,6 +441,19 @@ class AzureAPIM
     KQL
   end
 
+  # Calls that went wrong between two times, by UTC day, endpoint, response code and, if
+  # Azure turned them away itself, the reason. A code of 0 means the caller hung up first.
+  def call_errors(from:, to:)
+    query_logs(<<~KQL)
+      ApiManagementGatewayLogs
+      | where TimeGenerated >= datetime(#{from.utc.iso8601}) and TimeGenerated < datetime(#{to.utc.iso8601})
+      | where isnotempty(ApimSubscriptionId) and (ResponseCode >= 400 or ResponseCode == 0)
+      | distinct CorrelationId, TimeGenerated, ApimSubscriptionId, ApiId, OperationId, ResponseCode, LastErrorReason
+      | summarize calls = count(), last_at = max(TimeGenerated)
+        by key = ApimSubscriptionId, starts_at = bin(TimeGenerated, 1d), api = ApiId, operation = OperationId, code = ResponseCode, reason = LastErrorReason
+    KQL
+  end
+
   # Rows from a query over this service's own logs. They get there through a diagnostic
   # setting on the service, and reading them needs a role that nothing else here does.
   # https://learn.microsoft.com/en-us/azure/azure-monitor/logs/api/azure-resource-queries

@@ -16,6 +16,7 @@ import {
   t,
 } from "../../lib/apim.js";
 import ApimFigure from "./figure.gjs";
+import ApimProblems from "./problems.gjs";
 import ApimUsageChart from "./usage-chart.gjs";
 
 const RANGES = [30, 90, 365];
@@ -25,12 +26,27 @@ const rangeLabel = (range) => t(`usage.days_${range}`);
 export default class ApimUsage extends Component {
   @tracked range = 30;
 
-  @tracked otherDays = null;
+  // For any range but the first, which came with the page
+  @tracked other = null;
   @tracked loading = false;
   ranges = RANGES;
 
   get days() {
-    return this.otherDays ?? this.args.days;
+    return this.other?.days ?? this.args.days;
+  }
+
+  get problems() {
+    return this.other?.problems ?? this.args.problems;
+  }
+
+  get problemsId() {
+    return `apim-problems-${this.args.usageKey.id}`;
+  }
+
+  get problemsKnownFrom() {
+    return this.other
+      ? this.other.problems_known_from
+      : this.args.problemsKnownFrom;
   }
 
   get totals() {
@@ -84,14 +100,12 @@ export default class ApimUsage extends Component {
     this.loading = true;
 
     try {
-      this.otherDays =
+      this.other =
         range === 30
           ? null
-          : (
-              await ajax(`/apim/keys/${this.args.usageKey.id}.json`, {
-                data: { days: range },
-              })
-            ).days;
+          : await ajax(`/apim/keys/${this.args.usageKey.id}.json`, {
+              data: { days: range },
+            });
       this.range = range;
     } catch (error) {
       popupAjaxError(error);
@@ -161,6 +175,18 @@ export default class ApimUsage extends Component {
         {{dIcon "download"}}
         {{t "usage.csv"}}
       </a>
+
+      <ApimProblems
+        @id={{this.problemsId}}
+        @knownFrom={{this.problemsKnownFrom}}
+        @problems={{this.problems}}
+      >
+        {{#if @inWindow}}
+          <h2>{{t "problems.title"}}</h2>
+        {{else}}
+          <h4>{{t "problems.title"}}</h4>
+        {{/if}}
+      </ApimProblems>
     </div>
   </template>
 }
