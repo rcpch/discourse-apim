@@ -56,6 +56,8 @@ en:
         title: "How to connect"
         address: "Address"
         header: "Header for your key"
+        version_query: "Add to every address"
+        version_header: "Header for the version"
       replace:
         start: "Replace key"
         confirm_title: "Replace this key without downtime?"

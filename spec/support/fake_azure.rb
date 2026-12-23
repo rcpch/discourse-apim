@@ -12,8 +12,26 @@ class FakeAzure
     @calls = Hash.new { |hash, sid| hash[sid] = [] }
     @replaced = []
     @products = []
+    @apis = []
+    add_api("growth", path: "growth/v1")
+    @apis << { "name" => "growth;rev=2", "properties" => { "displayName" => "Growth API" } }
     add_product("free", approval: false, quota: [250, 2_592_000])
     add_product("paid", approval: true)
+  end
+
+  def add_api(name, path:, version: nil, versioning: nil)
+    @apis << {
+      "name" => name,
+      "properties" => {
+        "displayName" => "#{name.capitalize} API",
+        "path" => path,
+        "apiVersion" => version,
+        "apiVersionSet" => versioning,
+        "subscriptionKeyParameterNames" => {
+          "header" => "Subscription-Key",
+        },
+      },
+    }
   end
 
   def add_product(name, approval:, quota: nil, rate: nil, published: true)
@@ -57,22 +75,7 @@ class FakeAzure
     @calls[sid] << [time, { success: success, blocked: blocked, failed: failed, other: other }]
   end
 
-  def list_apis
-    [
-      {
-        "name" => "growth",
-        "properties" => {
-          "displayName" => "Growth API",
-          "path" => "growth/v1",
-          "subscriptionKeyParameterNames" => {
-            "header" => "Subscription-Key",
-          },
-        },
-      },
-      { "name" => "growth;rev=2", "properties" => { "displayName" => "Growth API" } },
-    ]
-  end
-
+  def list_apis = @apis
   def list_products = @products
   def list_apis_for_product(product:) = list_apis.first(1)
   def product_policy(product:) = @products.find { |p| p["name"] == product }["policy"]

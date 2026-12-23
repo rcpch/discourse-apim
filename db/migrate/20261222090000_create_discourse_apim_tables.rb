@@ -24,6 +24,8 @@ class CreateDiscourseApimTables < ActiveRecord::Migration[8.0]
       t.text :description
       t.string :base_url
       t.string :key_header
+      t.string :version_header
+      t.string :version_query
       t.timestamps
     end
 

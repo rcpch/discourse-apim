@@ -125,7 +125,7 @@ module DiscourseApim
       apis
         .values_at(*ids)
         .compact
-        .map { |api| { name: api.name, base_url: api.base_url, key_header: api.key_header } }
+        .map { |api| api.slice(:name, :base_url, :key_header, :version_header, :version_query) }
     end
 
     def plans

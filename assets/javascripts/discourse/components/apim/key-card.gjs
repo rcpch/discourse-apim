@@ -99,9 +99,17 @@ export default class ApimKeyCard extends Component {
                   <dd>
                     <span>{{t "connect.address"}}</span>
                     <code>{{api.base_url}}</code>
+                    {{#if api.version_query}}
+                      <span>{{t "connect.version_query"}}</span>
+                      <code>?{{api.version_query}}</code>
+                    {{/if}}
                     {{#if api.key_header}}
                       <span>{{t "connect.header"}}</span>
                       <code>{{api.key_header}}</code>
+                    {{/if}}
+                    {{#if api.version_header}}
+                      <span>{{t "connect.version_header"}}</span>
+                      <code>{{api.version_header}}</code>
                     {{/if}}
                   </dd>
                 </dl>

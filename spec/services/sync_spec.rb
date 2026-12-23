@@ -40,6 +40,38 @@ RSpec.describe DiscourseApim::Sync do
     expect(DiscourseApim::Api.sole.base_url).to eq("https://api.example.com/growth/v1")
   end
 
+  it "says where an API's version goes, however it's done" do
+    {
+      "a" => ["Segment", {}],
+      "b" => ["Query", { "versionQueryName" => "api-version" }],
+      "c" => ["Header", { "versionHeaderName" => "Api-Version" }],
+    }.each do |name, (scheme, details)|
+      azure.add_api(
+        name,
+        path: name,
+        version: "v2",
+        versioning: details.merge("versioningScheme" => scheme),
+      )
+    end
+    # The original, from before there were versions
+    azure.add_api("d", path: "d", versioning: { "versioningScheme" => "Segment" })
+    sync
+
+    details =
+      DiscourseApim::Api
+        .where(azure_id: %w[a b c d])
+        .order(:azure_id)
+        .pluck(:name, :base_url, :version_query, :version_header)
+    expect(details).to eq(
+      [
+        ["A API v2", "https://example.azure-api.net/a/v2", nil, nil],
+        ["B API v2", "https://example.azure-api.net/b", "api-version=v2", nil],
+        ["C API v2", "https://example.azure-api.net/c", nil, "Api-Version: v2"],
+        ["D API", "https://example.azure-api.net/d", nil, nil],
+      ],
+    )
+  end
+
   it "ignores limits it can't read" do
     limits = ->(policy) do
       xml = "<policies><inbound>#{policy}</inbound></policies>"

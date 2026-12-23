@@ -318,7 +318,8 @@ class AzureAPIM
   end
 
   def list_apis
-    request(Net::HTTP::Get, "apis", follow_pages: true)
+    # Without this we'd know an API's version, but not where it goes in a call
+    request(Net::HTTP::Get, "apis", params: { expandApiVersionSet: true }, follow_pages: true)
   end
 
   def list_apis_for_product(product:)

@@ -208,13 +208,20 @@ module DiscourseApim
 
     def api_attributes(api)
       properties = api["properties"]
+      name = properties["displayName"].presence || api["name"]
+      version = properties["apiVersion"].presence
+      versioning = (properties["apiVersionSet"] if version) || {}
+      scheme = versioning["versioningScheme"]
+      path = [gateway_url, properties["path"].presence, (version if scheme == "Segment")]
 
       {
         azure_id: api["name"],
-        name: properties["displayName"].presence || api["name"],
+        name: version && name.exclude?(version) ? "#{name} #{version}" : name,
         description: properties["description"],
         key_header: properties.dig("subscriptionKeyParameterNames", "header"),
-        base_url: [gateway_url, properties["path"].presence].compact.join("/"),
+        base_url: path.compact.join("/"),
+        version_header: ("#{versioning["versionHeaderName"]}: #{version}" if scheme == "Header"),
+        version_query: ("#{versioning["versionQueryName"]}=#{version}" if scheme == "Query"),
       }
     end
 
