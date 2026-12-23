@@ -21,9 +21,9 @@ run() {
   docker exec -u discourse:discourse -w /src -e RAILS_ENV=test -e LOAD_PLUGINS=1 "$CONTAINER" "$@"
 }
 
-# Browser tests use whatever was last built, so build the plugin's JavaScript and
-# styles first
-run bash -c 'rm -f tmp/stylesheet-cache/test_*/discourse-apim*'
+# Browser tests use whatever was last built, so build the plugin's JavaScript first.
+# Discourse builds the styles, but only notices they've changed without this file.
+run bash -c 'rm -f tmp/cache/assets/test/stylesheet-manifest-test_*'
 run bundle exec rails runner 'Plugin::JsManager.new.compile!' > /dev/null
 
 run bundle exec rspec "$@"
