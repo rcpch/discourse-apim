@@ -35,6 +35,8 @@ s/lint       # Discourse's own linters, or s/lint --fix
 
 They run in Discourse's container, so it needs to be up. None of them contact Azure: `spec/support/fake_azure.rb` stands in for it. If you add a call to Azure, add it there too.
 
+Rebuilding a forum upgrades Discourse as well, and its changes can break a plugin without warning. Before you deploy, run the tests on the newest version. To run them in a different container, put its name in `DISCOURSE_DEV_CONTAINER`.
+
 To check that what you're signed in as can read everything the plugin needs from a real service, run this from your copy of Discourse. It changes nothing:
 
 ```bash
