@@ -312,6 +312,20 @@ RSpec.describe AzureAPIM do
       ).to have_been_requested.once
     end
 
+    it "compares where calls come from without asking where that is" do
+      row = { "key" => "free-jane", "other" => "free-john", "share" => 0.9 }
+      logs = stub_logs(**table([row]))
+
+      expect(apim.matching_keys(from: Time.utc(2025, 12, 1))).to eq([row])
+      expect(
+        logs.with do |request|
+          query = JSON.parse(request.body)["query"]
+          query.include?("datetime(2025-12-01T00:00:00Z)") &&
+            query.lines.grep(/summarize/).last.strip.end_with?("by key, other = key1")
+        end,
+      ).to have_been_requested.once
+    end
+
     it "finds where they start" do
       stub_logs(**table([{ "first_call" => "2025-12-23T01:05:42.4992235Z" }]))
 

@@ -60,6 +60,12 @@ discourse_apim:
     default: true
   discourse_apim_remove_posted_keys:
     default: true
+  discourse_apim_compare_callers:
+    default: true
+  discourse_apim_shared_email_domains:
+    type: list
+    list_type: simple
+    default: "gmail.com|googlemail.com|outlook.com|hotmail.com|hotmail.co.uk|live.com|live.co.uk|msn.com|icloud.com|me.com|mac.com|yahoo.com|yahoo.co.uk|aol.com|proton.me|protonmail.com|gmx.com|gmx.net|gmx.de|web.de|mail.com|zoho.com|fastmail.com|btinternet.com|qq.com|163.com|yandex.ru"
   discourse_apim_reports_enabled:
     default: false
     client: true

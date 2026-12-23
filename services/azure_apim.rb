@@ -466,6 +466,30 @@ class AzureAPIM
     KQL
   end
 
+  # Pairs of keys that mostly call from the same IP addresses, and the share of their calls
+  # that do. Lots of unrelated keys can use the same address, such as a cloud provider's or a
+  # hospital network's, so it leaves out any that more than three do. The comparing is done in
+  # Azure, so that we never see the addresses.
+  def matching_keys(from:)
+    query_logs(<<~KQL)
+      let calls = ApiManagementGatewayLogs
+      | where TimeGenerated >= datetime(#{from.utc.iso8601})
+      | where isnotempty(ApimSubscriptionId) and CallerIpAddress !in ("", "0.0.0.0")
+      | summarize calls = count() by key = ApimSubscriptionId, place = CallerIpAddress;
+      let totals = calls | summarize total = sum(calls) by key | where total >= 10;
+      let few_keys = calls | summarize keys = count() by place | where keys between (2 .. 3) | project place;
+      let shares = calls
+      | where place in (few_keys)
+      | join kind=inner totals on key
+      | project key, place, share = todouble(calls) / total;
+      shares
+      | join kind=inner (shares) on place
+      | where strcmp(key, key1) < 0
+      | summarize share = sum(min_of(share, share1)) by key, other = key1
+      | where share >= 0.5
+    KQL
+  end
+
   # Rows from a query over this service's own logs. They get there through a diagnostic
   # setting on the service, and reading them needs a role that nothing else here does.
   # https://learn.microsoft.com/en-us/azure/azure-monitor/logs/api/azure-resource-queries

@@ -11,6 +11,7 @@ class FakeAzure
     @subscriptions = {}
     @calls = Hash.new { |hash, sid| hash[sid] = [] }
     @errors = []
+    @matching_keys = []
     @replaced = []
     @products = []
     @apis = []
@@ -170,6 +171,13 @@ class FakeAzure
 
   def replace_key(sid:, slot:) = @replaced << [sid, slot]
 
+  # Two keys whose calls come from the same places
+  def match(key, other, share: 1.0)
+    @matching_keys << { "key" => key, "other" => other, "share" => share }
+  end
+
+  def matching_keys(from:) = @matching_keys
+
   def call_errors(from:, to:)
     @errors
       .select { |error| error[:time] >= from && error[:time] < to }
@@ -244,6 +252,28 @@ module ApimHelpers
   # Straight into our tables, for tests that don't need Azure
   def add_usage(key, time, hourly:, **counts)
     DiscourseApim::Usage.create!(key: key, hourly: hourly, starts_at: time, **counts)
+  end
+
+  # Successful calls on each of these days, counting back from today
+  def add_calls(sid, days_ago, calls)
+    Array(days_ago).each do |days|
+      add_usage(key(sid), days.days.ago.utc.beginning_of_day, hourly: false, success: calls)
+    end
+  end
+
+  # Calls that were turned away because its limit had been reached
+  def add_blocked(sid, days_ago, calls)
+    Array(days_ago).each do |days|
+      day = days.days.ago.utc.beginning_of_day
+      DiscourseApim::CallError.create!(
+        key: key(sid),
+        starts_at: day,
+        last_at: day,
+        code: 403,
+        reason: "QuotaExceeded",
+        calls: calls,
+      )
+    end
   end
 
   # In a browser, on someone's own page

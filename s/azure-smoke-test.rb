@@ -102,6 +102,9 @@ if since
   check("Read which endpoints were used", logs) do
     apim.endpoint_calls(from: 1.day.ago, to: Time.now)
   end
+  if SiteSetting.discourse_apim_compare_callers
+    check("Compare where calls come from", logs) { apim.matching_keys(from: 1.year.ago) }
+  end
 end
 
 exit 1 if @failed

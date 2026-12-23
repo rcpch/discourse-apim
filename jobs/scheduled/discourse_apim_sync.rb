@@ -14,6 +14,12 @@ module ::Jobs
       DiscourseApim::Fingerprints.new.update if SiteSetting.discourse_apim_remove_posted_keys
       DiscourseApim::AlertCheck.new.run.each(&:deliver)
 
+      if SiteSetting.discourse_apim_compare_callers
+        DiscourseApim::Match.update_from_azure
+      else
+        DiscourseApim::Match.forget
+      end
+
       DiscourseApim::Usage
         .hourly
         .where(starts_at: ...DiscourseApim::Usage::HOURLY_RETENTION.ago.beginning_of_hour)
