@@ -25,6 +25,7 @@ module DiscourseApim
         keys: keys,
         plans: plans,
         reports: reports,
+        help_group: help_group,
       }
     end
 
@@ -38,7 +39,7 @@ module DiscourseApim
         frequency: recipient.current_choice,
         go_live_until: recipient.go_live_watch? ? recipient.go_live_until : nil,
         email: @guardian.user.email,
-        is_member: !group? || GroupUser.exists?(group_id: @owner.id, user_id: @guardian.user.id),
+        is_member: member?,
         mailboxes:
           group? ? Recipient.for_owner(@owner).mailboxes.order(:email).map { |m| mailbox(m) } : [],
       }
@@ -52,6 +53,19 @@ module DiscourseApim
 
     def own?
       @owner == @guardian.user
+    end
+
+    # Rather than an admin looking at somebody else's
+    def member?
+      return own? if !group?
+      return @member if defined?(@member)
+      @member = @owner.group_users.exists?(user_id: @guardian.user.id)
+    end
+
+    # nil unless there's a team to ask, and its settings let this person message it
+    def help_group
+      team = DiscourseApim.team
+      team.name if team && member? && @guardian.can_send_private_message?(team)
     end
 
     def mailbox(recipient)

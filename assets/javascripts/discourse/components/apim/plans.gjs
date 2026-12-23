@@ -6,6 +6,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import { formatNumber, t } from "../../lib/apim.js";
+import ApimAskForHelp from "./ask-for-help.gjs";
 
 const PERIODS = Object.entries({
   days: 86400,
@@ -124,6 +125,10 @@ export default class ApimPlans extends Component {
           </li>
         {{/each}}
       </ul>
+
+      {{#unless @plans.length}}
+        <ApimAskForHelp @helpGroup={{@helpGroup}} @owner={{@owner}} />
+      {{/unless}}
     </section>
   </template>
 }

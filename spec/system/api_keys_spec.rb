@@ -67,6 +67,32 @@ RSpec.describe "API keys pages" do
     expect(page).to have_css(".apim-allowance", text: /Resets \w+day \d+:\d\d/)
   end
 
+  it "helps someone new ask about their key" do
+    team = Fabricate(:group, name: "api-team", messageable_level: Group::ALIAS_LEVELS[:everyone])
+    SiteSetting.discourse_apim_team_group = team.id
+    jane.update!(trust_level: TrustLevel[0])
+    give_hospital_a_key
+    azure.record_error("paid-northshire", 2.hours.ago, 422, calls: 3)
+    sync
+    sign_in(jane)
+
+    visit("/g/hospital/apim")
+    find(".apim-ask").click
+    composer = PageObjects::Components::Composer.new
+    expect(composer).to have_input_title("Help with my API key (Paid)")
+    composer.type_content("We changed nothing")
+    find("#reply-control .save-or-cancel .create").click
+
+    expect(page).to have_css(".topic-post .cooked", text: "We changed nothing")
+    message = Topic.private_messages.last
+    expect(message.allowed_groups).to eq([team])
+    expect(message.first_post.raw).to include(
+      "* Reference: paid-northshire\n* Group: Northshire Hospital",
+      "* 422 Values not accepted: Growth API, 3 calls",
+      "**What I need help with**\n\nWe changed nothing",
+    )
+  end
+
   it "replaces a group's key without downtime" do
     SiteSetting.discourse_apim_confirm_before_showing_keys = false
     give_hospital_a_key

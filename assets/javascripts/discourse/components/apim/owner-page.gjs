@@ -75,6 +75,7 @@ export default class ApimOwnerPage extends Component {
       {{#each this.data.keys key="id" as |apiKey|}}
         <ApimKeyCard
           @apiKey={{apiKey}}
+          @helpGroup={{this.data.help_group}}
           @onReload={{this.reload}}
           @owner={{this.data.owner}}
           @usageKnown={{this.data.synced_at}}
@@ -84,6 +85,7 @@ export default class ApimOwnerPage extends Component {
       {{#if this.showPlans}}
         <ApimPlans
           @hasKeys={{this.data.keys.length}}
+          @helpGroup={{this.data.help_group}}
           @onCreate={{this.showNewKey}}
           @owner={{this.data.owner}}
           @plans={{this.data.plans}}

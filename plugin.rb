@@ -46,6 +46,11 @@ module ::DiscourseApim
       SERVICE_SETTINGS.all? { |name| SiteSetting.get(name).present? }
   end
 
+  # Whoever looks after the APIs
+  def self.team
+    Group.find_by(id: SiteSetting.discourse_apim_team_group)
+  end
+
   def self.owner_name(owner)
     owner.try(:full_name).presence || owner.name.presence || owner.username
   end

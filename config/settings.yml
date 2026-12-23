@@ -31,6 +31,9 @@ discourse_apim:
     allow_any: false
     refresh: true
     disallowed_groups: "0|4|5"
+  discourse_apim_team_group:
+    type: group
+    default: ""
   discourse_apim_reference_groups:
     type: group_list
     list_type: compact

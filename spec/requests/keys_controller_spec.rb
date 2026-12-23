@@ -199,6 +199,23 @@ RSpec.describe DiscourseApim::KeysController do
       expect(show_tab.call(admin, Group[:trust_level_0])).to eq(false)
     end
 
+    it "offers a message to the team, if they're allowed to send one" do
+      team = Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone])
+      member.update!(trust_level: TrustLevel[0])
+      sign_in(member)
+      expect(page(group_name: group.name)["help_group"]).to be_nil
+
+      SiteSetting.discourse_apim_team_group = team.id
+      expect(page(group_name: group.name)["help_group"]).to eq(team.name)
+
+      team.update!(messageable_level: Group::ALIAS_LEVELS[:members_mods_and_admins])
+      expect(page(group_name: group.name)["help_group"]).to be_nil
+
+      # They'd be asking themselves
+      sign_in(admin)
+      expect(page(group_name: group.name)["help_group"]).to be_nil
+    end
+
     it "is never for one of Discourse's automatic groups" do
       sign_in(admin)
       page(group_name: "trust_level_0")

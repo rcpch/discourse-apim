@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import getURL from "discourse/lib/get-url";
 import { ago, explainStatus, formatDate, t } from "../../lib/apim.js";
 import ApimAllowance from "./allowance.gjs";
+import ApimAskForHelp from "./ask-for-help.gjs";
 import ApimConnection from "./connection.gjs";
 import ApimFirstCall from "./first-call.gjs";
 import ApimKeySecret from "./key-secret.gjs";
@@ -128,6 +129,13 @@ export default class ApimKeyCard extends Component {
           @usageKey={{@apiKey}}
         />
       {{/if}}
+
+      <ApimAskForHelp
+        @apiKey={{@apiKey}}
+        @helpGroup={{@helpGroup}}
+        @owner={{@owner}}
+        @usageKnown={{@usageKnown}}
+      />
     </section>
   </template>
 }
