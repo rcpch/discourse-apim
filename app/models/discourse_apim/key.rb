@@ -72,6 +72,32 @@ module DiscourseApim
       (SLOTS - [active_slot]).first
     end
 
+    # Takes what Azure gives us when we ask for a key
+    def remember(secrets)
+      latest = SLOTS.map { |slot| Fingerprints.of(secrets["#{slot}Key"]) }
+      update!(fingerprints: latest, fingerprinted_at: Time.now)
+    end
+
+    # For when the one they were using has been turned off
+    def finish_replacing
+      update!(
+        active_slot: spare_slot,
+        replacing_since: nil,
+        fingerprints: fingerprints - [fingerprints[SLOTS.index(active_slot)]],
+        # So that the next update looks at its replacement
+        fingerprinted_at: nil,
+      )
+      resolve_leaks
+    end
+
+    # It doesn't matter who's seen a key once it's been turned off
+    def resolve_leaks
+      leaks = alerts.open.where(kind: "leaked")
+      leaks
+        .where.not("details->>'fingerprint' IN (?)", fingerprints)
+        .update_all(resolved_at: Time.now)
+    end
+
     def rejected_share(from, to = Time.now.utc)
       total, rejected =
         usages

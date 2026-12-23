@@ -17,9 +17,17 @@ module DiscourseApim
 
     scope :open, -> { where(resolved_at: nil) }
 
-    # Which wording to use. Passing a guide limit needs different words, as nothing is blocked.
+    # Which wording to use. Passing a guide limit needs different words, as nothing is blocked,
+    # and so does a key that people could already have seen.
     def wording
-      details["enforced"] == false ? "#{kind}_guide" : kind
+      return "#{kind}_guide" if details["enforced"] == false
+      details["seen"] ? "#{kind}_seen" : kind
+    end
+
+    # To whoever the key belongs to, if this site sends alerts
+    def deliver
+      return if !SiteSetting.discourse_apim_alerts_enabled || !key.owner
+      ::Jobs.enqueue(:discourse_apim_send_alert, alert_id: id)
     end
 
     # nil if this alert has already been raised for the same period

@@ -101,7 +101,7 @@ module DiscourseApim
 
       old = @key.active_slot
       AzureAPIM.instance.replace_key(sid: @key.azure_id, slot: old)
-      @key.update!(active_slot: @key.spare_slot, replacing_since: nil)
+      @key.finish_replacing
       audit("key_replaced", @key, turned_off: old)
 
       render json: success_json
@@ -149,6 +149,7 @@ module DiscourseApim
 
     def show_secrets(action)
       secrets = AzureAPIM.instance.show_api_keys(sid: @key.azure_id)
+      @key.remember(secrets)
       audit(action, @key)
 
       response.headers["Cache-Control"] = "no-store"

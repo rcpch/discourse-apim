@@ -1,0 +1,120 @@
+# frozen_string_literal: true
+
+module DiscourseApim
+  # Takes API keys out of what people write before it's saved, so that nobody else sees them
+  class KeyGuard
+    # Azure's keys are 32 letters and numbers, but people can choose their own. Anything short
+    # is more likely to be a word. Addresses have some of the same punctuation in them, so
+    # this looks for keys both with and without it.
+    CANDIDATES = [/[A-Za-z0-9]{16,}/, /[\w-]{16,}/, %r{[\w+/-]{16,}=*}]
+
+    def self.on?
+      DiscourseApim.configured? && SiteSetting.discourse_apim_remove_posted_keys
+    end
+
+    # Yields the text without its keys, if there were any. "before" is what it used to say, as
+    # people could already have seen a key that was in there.
+    def self.check(record, text, before: nil, &)
+      new(record, text.to_s, before.to_s).check(&) if on?
+    end
+
+    # For a post's history, which has its own copy of what it says now and what it used to say
+    def self.clean(value)
+      case value
+      when String
+        remove(value, find(value))
+      when Array
+        value.map { |item| clean(item) }
+      when Hash
+        value.transform_values { |item| clean(item) }
+      else
+        value
+      end
+    end
+
+    # { key itself => our record of it }
+    def self.find(text)
+      candidates =
+        CANDIDATES
+          .flat_map { |pattern| text.scan(pattern) }
+          .uniq
+          .index_by { |candidate| Fingerprints.of(candidate) }
+      return {} if candidates.empty?
+
+      Key
+        .where("fingerprints && ARRAY[?]::varchar[]", candidates.keys)
+        .each_with_object({}) do |key, found|
+          candidates.slice(*key.fingerprints).each_value { |secret| found[secret] = key }
+        end
+    end
+
+    def self.remove(text, found)
+      return text if found.empty?
+
+      removed = I18n.t("discourse_apim.key_removed", locale: SiteSetting.default_locale)
+      text.gsub(Regexp.union(found.keys), removed)
+    end
+
+    def initialize(record, text, before)
+      @record = record
+      @text = text
+      @before = before
+    end
+
+    def check
+      found = self.class.find(@text)
+      return if found.empty?
+
+      yield self.class.remove(@text, found)
+
+      # Until then it doesn't have an address, and might not be saved at all
+      DB.after_commit { found.each { |secret, key| report(key, secret) } }
+    end
+
+    private
+
+    # Whoever posted it always hears, as we've changed what they wrote
+    def report(key, secret)
+      seen = @before.include?(secret)
+      poster = find_poster(seen)
+      tell(poster, key) if poster&.human? && !poster.staged?
+
+      fingerprint = Fingerprints.of(secret)
+      details = {
+        "at" => Time.now.utc.iso8601,
+        "fingerprint" => fingerprint,
+        "seen" => seen,
+        "user_id" => poster&.id,
+      }
+      # Its owner doesn't need telling more than once a day
+      Alert.raise_once(key, "leaked", "#{Date.current.iso8601} #{fingerprint}", details)&.deliver
+    end
+
+    # If it was already there, whoever has just edited it might not be who posted it. For posts
+    # waiting to be approved, it's who wrote them.
+    def find_poster(seen)
+      id = @record.try(:last_editor_id) if !seen
+      id ||= @record.try(:user_id) || @record.try(:target_created_by_id)
+      User.find_by(id: id)
+    end
+
+    def tell(poster, key)
+      theirs = poster.guardian.can_see_apim_owner?(key.owner)
+
+      Notification.create!(
+        notification_type: Notification.types[:discourse_apim_alert],
+        user_id: poster.id,
+        high_priority: true,
+        data: {
+          kind: "leaked_by_you",
+          key_name: key.name,
+          path: theirs ? DiscourseApim.owner_path(key.owner) : path,
+        }.to_json,
+      )
+    end
+
+    def path
+      @record.try(:relative_url) || @record.try(:url) || "/my/activity/pending"
+    end
+  end
+end

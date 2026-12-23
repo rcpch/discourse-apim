@@ -23,27 +23,29 @@ module ::Jobs
     private
 
     def notify_everyone(alert, owner)
-      DiscourseApim::Recipient
-        .everyone_for(owner)
-        .select(&:wants_alerts?)
-        .each do |recipient|
-          recipient.save! if recipient.new_record?
+      recipients = DiscourseApim::Recipient.everyone_for(owner).select(&:wants_alerts?)
+      # Someone who posts a key is told straight away
+      told = alert.details["user_id"]
+      recipients.reject! { |recipient| told && recipient.user_id == told }
 
-          if recipient.user
-            Notification.create!(
-              notification_type: Notification.types[:discourse_apim_alert],
-              user_id: recipient.user_id,
-              high_priority: true,
-              data: {
-                kind: alert.wording,
-                key_name: alert.key.name,
-                path: DiscourseApim.owner_path(owner),
-              }.to_json,
-            )
-          end
+      recipients.each do |recipient|
+        recipient.save! if recipient.new_record?
 
-          ::Jobs.enqueue(:discourse_apim_send_alert, alert_id: alert.id, recipient_id: recipient.id)
+        if recipient.user
+          Notification.create!(
+            notification_type: Notification.types[:discourse_apim_alert],
+            user_id: recipient.user_id,
+            high_priority: true,
+            data: {
+              kind: alert.wording,
+              key_name: alert.key.name,
+              path: DiscourseApim.owner_path(owner),
+            }.to_json,
+          )
         end
+
+        ::Jobs.enqueue(:discourse_apim_send_alert, alert_id: alert.id, recipient_id: recipient.id)
+      end
     end
   end
 end

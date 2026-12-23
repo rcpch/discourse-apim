@@ -35,12 +35,10 @@ RSpec.describe "API keys pages" do
     find(".dialog-container #password").fill_in(with: "correct horse 9")
     find(".dialog-container .btn-primary").click
 
-    expect(page).to have_css(
-      "code",
-      text: "#{key("free-#{azure.users.keys.sole}").azure_id} primary",
-    )
+    secret = azure.secret("free-#{azure.users.keys.sole}")
+    expect(page).to have_css("code", text: secret)
     find(".apim-show-key").click
-    expect(page).to have_no_css("code", text: "primary")
+    expect(page).to have_no_css("code", text: secret)
   end
 
   it "asks people to log in again if there's no other way to confirm it's them" do
@@ -54,7 +52,7 @@ RSpec.describe "API keys pages" do
     find(".apim-show-key").click
     expect(dialog).to have_content(I18n.t("js.user.confirm_access.external_login_required"))
     dialog.click_ok
-    expect(page).to have_no_css("code", text: "primary")
+    expect(page).to have_no_css("code", text: azure.secret("paid-northshire"))
   end
 
   it "gives the time a limit resets on the day it does" do
@@ -104,8 +102,14 @@ RSpec.describe "API keys pages" do
 
     find(".apim-replace-key").click
     dialog.click_yes
-    expect(page).to have_css(".apim-replacing code", text: "paid-northshire primary 0")
-    expect(page).to have_css(".apim-replacing code", text: "paid-northshire secondary 0")
+    expect(page).to have_css(
+      ".apim-replacing code",
+      text: azure.secret("paid-northshire", "primary", 0),
+    )
+    expect(page).to have_css(
+      ".apim-replacing code",
+      text: azure.secret("paid-northshire", "secondary", 0),
+    )
     expect(azure.replaced).to be_empty
 
     find(".apim-finish-replacing").click
@@ -114,7 +118,7 @@ RSpec.describe "API keys pages" do
     expect(azure.replaced).to eq([%w[paid-northshire primary]])
 
     find(".apim-show-key").click
-    expect(page).to have_css("code", text: "paid-northshire secondary 0")
+    expect(page).to have_css("code", text: azure.secret("paid-northshire", "secondary", 0))
   end
 
   it "lets each person choose how often they get reports" do
@@ -143,7 +147,7 @@ RSpec.describe "API keys pages" do
     expect(page).to have_css(".apim-key h3:focus")
 
     find(".apim-show-key").send_keys(:enter)
-    expect(page).to have_css("code", text: "primary")
+    expect(page).to have_css("code", text: azure.secret("free-#{azure.users.keys.sole}"))
     expect(page).to have_css(".apim-show-key:focus")
 
     find(".apim-replace-key").send_keys(:enter)

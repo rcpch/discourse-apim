@@ -61,7 +61,10 @@ RSpec.describe "API reference" do
     expect(page).to have_css(".apim-request pre", text: "Subscription-Key: YOUR_KEY")
     find(".apim-request__key").click
     azure_key = DiscourseApim::Key.sole
-    expect(page).to have_css(".apim-request pre", text: "Subscription-Key: #{azure_key.azure_id}")
+    expect(page).to have_css(
+      ".apim-request pre",
+      text: "Subscription-Key: #{azure.secret(azure_key.azure_id)}",
+    )
 
     find(".apim-request__try").click
     fill_in("postcode", with: "M1 1AE")

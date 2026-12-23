@@ -98,6 +98,7 @@ export default class ApimKeySecret extends Component {
             duration: "long",
             data: { message: t("replace.finished") },
           });
+          this.args.onReplace();
         }
       },
     });

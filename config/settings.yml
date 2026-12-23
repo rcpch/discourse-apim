@@ -46,6 +46,8 @@ discourse_apim:
     client: true
   discourse_apim_confirm_before_showing_keys:
     default: true
+  discourse_apim_remove_posted_keys:
+    default: true
   discourse_apim_reports_enabled:
     default: false
     client: true

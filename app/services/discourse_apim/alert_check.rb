@@ -171,6 +171,8 @@ module DiscourseApim
             Usage.hourly.exists?(key_id: alert.key_id, starts_at: Time.zone.parse(alert.period)..)
           alert.update!(resolved_at: @now) if back
         end
+
+      Key.where(id: Alert.open.where(kind: "leaked").select(:key_id)).each(&:resolve_leaks)
     end
 
     # { key id => [calls, rejected] } for the last few hours

@@ -49,6 +49,15 @@ export default class ApimKeyCard extends Component {
       : null;
   }
 
+  get leaked() {
+    const { leaked } = this.args.apiKey;
+    return leaked
+      ? t(leaked.seen ? "key.leaked_seen" : "key.leaked", {
+          date: formatDate(leaked.at),
+        })
+      : null;
+  }
+
   get private() {
     return t("key.private", { name: this.args.owner.title });
   }
@@ -88,10 +97,16 @@ export default class ApimKeyCard extends Component {
 
       {{#if @apiKey.active}}
         <div class="apim-key__secret">
+          {{#if this.leaked}}
+            <p
+              class="apim-advice {{if @apiKey.leaked.seen '--needs-attention'}}"
+            >{{this.leaked}}</p>
+          {{/if}}
           {{#if @apiKey.can_reveal}}
             <ApimKeySecret
               @apiKey={{@apiKey}}
               @canManage={{@owner.can_manage}}
+              @onReplace={{@onReload}}
             />
           {{else}}
             <p class="apim-note">{{this.private}}</p>

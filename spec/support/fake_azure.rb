@@ -158,11 +158,12 @@ class FakeAzure
   end
 
   def show_api_keys(sid:)
-    version = ->(slot) { @replaced.count([sid, slot]) }
-    {
-      "primaryKey" => "#{sid} primary #{version["primary"]}",
-      "secondaryKey" => "#{sid} secondary #{version["secondary"]}",
-    }
+    { "primaryKey" => secret(sid, "primary"), "secondaryKey" => secret(sid, "secondary") }
+  end
+
+  # Like Azure's own, these are 32 letters and numbers
+  def secret(sid, slot = "primary", version = @replaced.count([sid, slot]))
+    Digest::MD5.hexdigest("#{sid} #{slot} #{version}")
   end
 
   def replace_key(sid:, slot:) = @replaced << [sid, slot]

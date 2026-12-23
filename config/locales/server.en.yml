@@ -13,8 +13,9 @@ en:
     discourse_apim_reference_groups: "Groups that can read the API reference, for the APIs in plans you offer. To let people read it without logging in, add anonymous_users, or everyone if that isn't there. Anyone with a key can always read about its APIs."
     discourse_apim_questions_category: "Category to suggest when someone asks a question from the API reference. Leave blank to let them choose."
     discourse_apim_confirm_before_showing_keys: "Ask people to confirm it's them before showing an API key, such as with their password or a passkey, if they haven't recently. Doesn't apply on sites where people only log in through another service."
+    discourse_apim_remove_posted_keys: "Take API keys out of posts, messages and chat before they're saved, and tell whoever wrote them. That includes keys your team tries to send people, so choose who owns the key on the dashboard instead, and they'll see it on their own page. To recognise keys, this reads each one from Azure every day, but only keeps a fingerprint of it."
     discourse_apim_reports_enabled: "Email people reports about their API usage. Each person chooses how often. Reports for periods that finished more than a few days ago aren't sent."
-    discourse_apim_alerts_enabled: "Tell people when they're close to a limit, most of their calls are being rejected, or a key goes unusually quiet"
+    discourse_apim_alerts_enabled: "Tell people when they're close to a limit, most of their calls are being rejected, a key goes unusually quiet, or someone else posts their key here"
     discourse_apim_default_report_frequency: "How often people get usage reports until they choose for themselves. Anyone who has turned off all email from this site gets none."
     discourse_apim_timezone: "Timezone for report dates and times, such as Europe/London. Reports are sent from 8am."
   discourse_apim:
@@ -37,6 +38,7 @@ en:
       never_used: "Not used yet"
       suspended: "Suspended"
       unknown: "No usage figures"
+    key_removed: "[API key removed]"
     causes:
       invalid:
         title: "Values not accepted"
@@ -143,6 +145,7 @@ en:
       button: "See the details"
     alert:
       button: "See your keys"
+      someone: "someone"
       limit_75: &limit
         subject: "%{percent}% of your API limit used"
         heading: "You've used %{percent}% of your limit"
@@ -164,6 +167,16 @@ en:
         heading: "Most of your calls are being rejected"
         text: "In the last few hours, %{rejected} of %{calls} calls (%{percent}%) weren't successful. That's a lot more than usual for this key."
         action: "Check whether anything changed in your system recently, and look at the error messages in the API's responses."
+      leaked:
+        subject: "Your API key was posted, and we removed it"
+        heading: "Someone posted your API key on %{site}"
+        text: "It was in something %{person} wrote. We took it out before it was saved, so nobody saw it there."
+        action: "If it might have been shared anywhere else, replace it. You'll get a new key, and both work until you turn the old one off."
+      leaked_seen:
+        subject: "Your API key was in a post, so please replace it"
+        heading: "Your API key was in a post on %{site}"
+        text: "It was in something %{person} wrote. We've taken it out, but other people may have seen it."
+        action: "Replace it as soon as you can. You'll get a new key, and both work until you turn the old one off."
       quiet:
         subject: "Your API key has gone quiet"
         heading: "We've had no calls since %{since}"

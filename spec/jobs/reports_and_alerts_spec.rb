@@ -50,7 +50,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
     )
     expect(email.html_part.decoded).to include("1,234 calls", "/apim/preferences/")
     expect(email.header["List-Unsubscribe"].value).to include("/apim/preferences/")
-    expect(email.to_s).not_to include("#{sid} primary", "#{sid} secondary")
+    expect(email.to_s).not_to include(azure.secret(sid), azure.secret(sid, "secondary"))
 
     expect(run_reports).to be_empty
   end

@@ -52,6 +52,8 @@ en:
         copied: "Copied"
         private: "Only %{name} can see this key."
         reference: "Reference: %{reference}"
+        leaked: "This key was in something posted here on %{date}. We took it out before anyone saw it. If it might have been shared anywhere else, replace it."
+        leaked_seen: "This key was in a post here that other people could read. We took it out on %{date}, but please replace the key in case anyone copied it."
       connect:
         title: "How to connect"
         address: "Address"
@@ -273,6 +275,9 @@ en:
         limit_100_guide: "has passed its guide limit. Nothing is blocked"
         errors: "is having many calls rejected"
         quiet: "has gone unusually quiet"
+        leaked: "API key posted by someone else. We took it out before anyone saw it"
+        leaked_seen: "API key found in a post that people could read. Please replace it"
+        leaked_by_you: "API key found in something you posted, so we took it out"
       dashboard:
         title: "API dashboard"
         refresh: "Refresh"

@@ -180,7 +180,7 @@ RSpec.describe DiscourseApim::KeysController do
         sign_in(user)
         expect(page(group_name: group.name)["keys"].sole["can_reveal"]).to eq(true)
         post "/apim/keys/#{key("free-customer").id}/reveal.json"
-        expect(response.parsed_body["current"]).to eq("free-customer primary 0")
+        expect(response.parsed_body["current"]).to eq(azure.secret("free-customer"))
       end
     end
 
@@ -313,7 +313,7 @@ RSpec.describe DiscourseApim::KeysController do
 
       post "/u/confirm-session.json", params: { password: "correct horse battery" }
       post path
-      expect(response.parsed_body["current"]).to eq("free-#{old_id} primary 0")
+      expect(response.parsed_body["current"]).to eq(azure.secret("free-#{old_id}"))
       expect(response.headers["Cache-Control"]).to include("no-store")
     end
 
@@ -338,8 +338,8 @@ RSpec.describe DiscourseApim::KeysController do
     it "keeps the old key working until it's turned off" do
       post "#{path}/replacement.json"
       expect(response.parsed_body).to eq(
-        "current" => "#{sid} primary 0",
-        "replacement" => "#{sid} secondary 0",
+        "current" => azure.secret(sid, "primary", 0),
+        "replacement" => azure.secret(sid, "secondary", 0),
       )
       expect(azure.replaced).to be_empty
 
@@ -347,11 +347,35 @@ RSpec.describe DiscourseApim::KeysController do
       expect(azure.replaced).to eq([[sid, "primary"]])
 
       post "#{path}/reveal.json"
-      expect(response.parsed_body).to eq("current" => "#{sid} secondary 0", "replacement" => nil)
+      expect(response.parsed_body).to eq(
+        "current" => azure.secret(sid, "secondary", 0),
+        "replacement" => nil,
+      )
 
       # and round again
       post "#{path}/replacement.json"
-      expect(response.parsed_body["replacement"]).to eq("#{sid} primary 1")
+      expect(response.parsed_body["replacement"]).to eq(azure.secret(sid, "primary", 1))
+    end
+
+    it "ends the warning about a key that was posted" do
+      leaked = -> do
+        get "/apim/keys.json", params: { username: jane.username }
+        response.parsed_body["keys"].sole["leaked"]
+      end
+
+      # Once they've seen it, they could post it
+      post "#{path}/reveal.json"
+      create_post(user: admin, raw: "This is their key: #{azure.secret(sid)}")
+      expect(leaked.call).to include("seen" => false)
+
+      post "#{path}/replacement.json"
+      expect(leaked.call).to be_present
+      put "#{path}/replacement.json"
+      expect(leaked.call).to be_nil
+
+      # It isn't about the new one, unless that's posted too
+      create_post(user: admin, raw: "Is it #{azure.secret(sid, "secondary")} now?")
+      expect(leaked.call).to be_present
     end
 
     it "can't turn a key off without handing out the new one first" do

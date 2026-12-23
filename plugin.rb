@@ -95,6 +95,41 @@ after_initialize do
     DiscourseApim::Sync.start_afresh if DiscourseApim::SERVICE_SETTINGS.include?(name.to_sym)
   end
 
+  # Wherever people can write something that others will read. Emails, edits and anything
+  # that comes through the API all end up here too.
+  add_model_callback(:post, :before_save, prepend: true) do
+    if raw_changed?
+      DiscourseApim::KeyGuard.check(self, raw, before: raw_was) { |text| self.raw = text }
+    end
+  end
+  add_model_callback(:topic, :before_save, prepend: true) do
+    if title_changed?
+      DiscourseApim::KeyGuard.check(self, title, before: title_was) { |text| self.title = text }
+    end
+  end
+  add_model_callback(:reviewable_queued_post, :before_save, prepend: true) do
+    if payload_changed?
+      %w[title raw].each do |name|
+        DiscourseApim::KeyGuard.check(self, payload[name]) { |text| payload[name] = text }
+      end
+    end
+  end
+  add_model_callback(:post_revision, :before_save, prepend: true) do
+    self.modifications = DiscourseApim::KeyGuard.clean(modifications) if DiscourseApim::KeyGuard.on?
+  end
+  if defined?(::Chat::Message)
+    add_model_callback("Chat::Message", :before_save, prepend: true) do
+      if message_changed?
+        DiscourseApim::KeyGuard.check(self, message, before: message_was) do |text|
+          self.message = text
+          # Chat has already made these from what they wrote
+          cook
+          self.excerpt = build_excerpt
+        end
+      end
+    end
+  end
+
   add_to_serializer(:site, :apim_configured) { DiscourseApim.configured? }
   add_to_serializer(:site, :can_see_apim_reference) do
     scope.can_see_apim_reference? && DiscourseApim::Api.listed.exists?

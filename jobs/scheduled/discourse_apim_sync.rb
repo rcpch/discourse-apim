@@ -11,11 +11,8 @@ module ::Jobs
       DiscourseApim::Recipient.delete_orphans
       return if !DiscourseApim::Sync.run
 
-      DiscourseApim::AlertCheck.new.run.each do |alert|
-        if SiteSetting.discourse_apim_alerts_enabled && alert.key.owner
-          ::Jobs.enqueue(:discourse_apim_send_alert, alert_id: alert.id)
-        end
-      end
+      DiscourseApim::Fingerprints.new.update if SiteSetting.discourse_apim_remove_posted_keys
+      DiscourseApim::AlertCheck.new.run.each(&:deliver)
 
       DiscourseApim::Usage
         .hourly

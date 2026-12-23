@@ -56,7 +56,7 @@ RSpec.describe "Trying an endpoint" do
       stub_request(:post, "#{address}?year=2019").with(
         body: '{"a": 1}',
         headers: {
-          "Subscription-Key" => "free-jane primary 0",
+          "Subscription-Key" => azure.secret("free-jane"),
           "Content-Type" => "application/json",
           "X-Note" => "hello",
         },
@@ -65,7 +65,7 @@ RSpec.describe "Trying an endpoint" do
         headers: {
           "Content-Type" => "application/json",
         },
-        body: { score: 3, sent: { key: "free-jane primary 0" } }.to_json,
+        body: { score: 3, sent: { key: azure.secret("free-jane") } }.to_json,
       )
     parameters = {
       "postcode" => "SW1A 1AA",

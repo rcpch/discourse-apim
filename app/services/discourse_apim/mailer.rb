@@ -240,6 +240,8 @@ module DiscourseApim
         usual_calls: number_to_delimited(details["usual_calls"]),
         calls: number_to_delimited(details["calls"]),
         rejected: number_to_delimited(details["rejected"]),
+        person: User.find_by(id: details["user_id"])&.username || t("alert.someone"),
+        site: SiteSetting.title,
       }
     end
   end
