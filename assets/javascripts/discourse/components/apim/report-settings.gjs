@@ -167,7 +167,7 @@ export default class ApimReportSettings extends Component {
     <section class="apim-reports">
       <div class="apim-reports__header">
         <h3>{{t "reports.title"}}</h3>
-        <span class="apim-reports__saved" role="status">
+        <span class="apim-saved" role="status">
           {{#if this.saved}}{{dIcon "check"}} {{t "reports.saved"}}{{/if}}
         </span>
       </div>

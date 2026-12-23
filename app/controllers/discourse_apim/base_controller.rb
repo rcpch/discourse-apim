@@ -18,6 +18,10 @@ module DiscourseApim
       raise Discourse::NotFound if !DiscourseApim.configured?
     end
 
+    def ensure_can_see_dashboard
+      raise Discourse::NotFound if !guardian.can_see_apim_dashboard?
+    end
+
     def find_owner
       owner =
         if params[:group_name].present?

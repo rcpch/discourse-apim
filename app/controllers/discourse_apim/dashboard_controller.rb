@@ -53,7 +53,7 @@ module DiscourseApim
       end
       audit("arrangement_changed", key, arrangement: key.arrangement) if changes.key?("arrangement")
 
-      render json: Dashboard.new(guardian).row_for(key)
+      render json: Dashboard.new(guardian).rows_for([key]).sole
     end
 
     def update_plan
@@ -85,10 +85,6 @@ module DiscourseApim
       return false if group&.automatic
 
       group || User.real.find_by_username(name) || false
-    end
-
-    def ensure_can_see_dashboard
-      raise Discourse::NotFound if !guardian.can_see_apim_dashboard?
     end
 
     def ensure_can_manage

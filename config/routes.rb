@@ -7,6 +7,7 @@ DiscourseApim::Engine.routes.draw do
   post "/dashboard/refresh" => "dashboard#refresh"
   put "/dashboard/keys/:id" => "dashboard#update_key"
   put "/dashboard/plans/:id" => "dashboard#update_plan"
+  get "/follow-up" => "follow_ups#page"
 
   # Azure's IDs can have dots in them
   get "/reference(/:api(/:endpoint))" => "reference#page",
@@ -20,6 +21,11 @@ DiscourseApim::Engine.routes.draw do
     get "/apis" => "reference#show"
     put "/apis" => "reference#update"
     get "/openapi" => "reference#document"
+
+    get "/follow-ups" => "follow_ups#index"
+    put "/follow-ups/:id/restore" => "follow_ups#restore"
+    post "/follow-ups/:id/notes" => "follow_ups#add_note"
+    delete "/follow-ups/:id/notes/:note_id" => "follow_ups#remove_note"
 
     get "/keys" => "keys#index"
     post "/keys" => "keys#create"

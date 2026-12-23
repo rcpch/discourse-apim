@@ -31,12 +31,14 @@ module DiscourseApim
         problems: ErrorSummary.new(@guardian, from).all,
         keys: rows,
         plans: plans,
+        to_contact: FollowUps.new(@guardian).to_contact.size,
       }
     end
 
-    def row_for(key)
-      key = Key.includes(:plan, :api, :user, :group).find(key.id)
-      row(key, Health.for([key])[key.id])
+    def rows_for(keys)
+      keys = Key.where(id: keys).includes(:plan, :api, :user, :group).to_a
+      stats = Health.for(keys)
+      keys.map { |key| row(key, stats[key.id]) }
     end
 
     def csv_rows

@@ -49,6 +49,52 @@ en:
       free: "Free"
       ours: "Our own"
       unknown: "Not known"
+    follow_up:
+      days:
+        one: "%{count} day"
+        other: "%{count} days"
+      blocked:
+        one: "%{calls} call was blocked on %{date}, because its limit had been reached. It needs about %{needs} calls a month."
+        other: "%{calls} calls were blocked on %{days} of the last 90, because its limit had been reached. The latest was on %{date}. It needs about %{needs} calls a month."
+      over_guide: "Made %{calls} successful calls in %{month}. Its guide is %{limit} a month."
+      over_guide_months: "It's been over in %{months} of the last %{of_months} months."
+      repeat: "Looks like the same customer as %{others}. Between them they made %{calls} successful calls in the %{period} to %{date}. One key on %{plan} allows %{limit}."
+      repeat_owner: "They belong to the same person or group here."
+      repeat_email: "They have the same email address, apart from any dots or +tags."
+      repeat_domain: "Their email addresses are all at %{domain}."
+      repeat_name: "They have the same person's name in Azure."
+      repeat_places: "At least %{percent}% of each one's calls come from the same places."
+      repeat_mixed: "Each is linked to another by its name, its email address or where its calls come from."
+      repeat_after: "The key for %{later} was made %{days} after the one for %{earlier} reached its limit."
+      repeat_after_same_day: "The key for %{later} was made the day the one for %{earlier} reached its limit."
+      used: "Made %{calls} successful calls in the last 30 days."
+      off_plan: "It was made for %{plan}, but it's been taken off that plan, so has no limit."
+      off_plan_limit: "It was made for %{plan}, which allows %{limit} a month, but it's been taken off that plan, so has no limit."
+      unlimited_plan: "Its plan, %{plan}, has no monthly limit or guide."
+      busier: "Made %{calls} calls in the last 7 days. In the %{weeks} weeks to %{date}, the most it made in a week was %{most}."
+      busier_new: "Made %{calls} calls in the last 7 days, after none in the %{weeks} weeks to %{date}."
+      suggest: "%{plan} would be enough, as it allows %{limit} a month."
+      draft:
+        offer: "You seem to need about %{needs} calls a month. Can we talk about a plan that would suit you?"
+        offer_plan: "You seem to need about %{needs} calls a month. Our %{plan} plan allows %{limit}. Would you like to move to it?"
+        offer_any: "If you need more than one key allows, can we talk about a plan that would suit you?"
+        blocked:
+          title: "Your API key reached its limit"
+          body:
+            one: "Hello,\n\nIn the last 90 days, %{calls} of your calls to our API was blocked because your key had reached its limit.\n\n%{offer}\n"
+            other: "Hello,\n\nIn the last 90 days, %{calls} of your calls to our API were blocked because your key had reached its limit.\n\n%{offer}\n"
+        over_guide:
+          title: "Your API usage"
+          body: "Hello,\n\nYou made %{calls} calls to our API in %{month}. The guide for your key is %{limit} a month. Nothing has been blocked.\n\n%{offer}\n"
+        repeat:
+          title: "Your API keys"
+          body: "Hello,\n\nIt looks as if you have more than one key on our %{plan} plan. Are they for different things?\n\n%{offer}\n"
+        off_plan:
+          title: "Your API usage"
+          body: "Hello,\n\nYou made %{calls} calls to our API in the last 30 days. Your key was made for our %{plan} plan, but it isn't on a plan at the moment.\n\n%{offer}\n"
+        busier:
+          title: "Your API usage has gone up"
+          body: "Hello,\n\nYou made %{calls} calls to our API in the last 7 days, which is a lot more than usual.\n\nHave you gone live with something new, or is this unexpected?\n"
     key_removed: "[API key removed]"
     causes:
       invalid:

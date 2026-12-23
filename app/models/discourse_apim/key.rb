@@ -27,6 +27,7 @@ module DiscourseApim
     # "errors" is taken, as Rails uses it for validation
     has_many :call_errors, class_name: "DiscourseApim::CallError", dependent: :delete_all
     has_many :endpoint_usages, class_name: "DiscourseApim::EndpointUsage", dependent: :delete_all
+    has_many :notes, class_name: "DiscourseApim::Note", dependent: :delete_all
 
     validates :guide_calls_per_month,
               numericality: {
@@ -74,6 +75,12 @@ module DiscourseApim
     # What's been agreed for this key, or else for everyone on its plan. nil if nobody's said.
     def agreed
       arrangement || plan&.agreed
+    end
+
+    # What it's expected to stay under, whether or not Azure enforces it. Compare Allowance.
+    def monthly_calls
+      return plan.monthly_calls if plan&.quota_tracked?
+      guide_calls_per_month || plan&.guide_calls_per_month
     end
 
     # What it can call

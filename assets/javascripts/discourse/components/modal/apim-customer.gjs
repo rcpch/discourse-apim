@@ -22,6 +22,7 @@ import {
 } from "../../lib/apim.js";
 import ApimAgreedSelect from "../apim/agreed-select.gjs";
 import ApimAllowance from "../apim/allowance.gjs";
+import ApimNotes from "../apim/notes.gjs";
 import ApimStatus from "../apim/status.gjs";
 import ApimUsage from "../apim/usage.gjs";
 
@@ -323,16 +324,22 @@ export default class ApimCustomer extends Component {
             <p class="apim-note">{{t "dashboard.no_owner"}}</p>
           {{/if}}
 
-          {{#if this.apiKey.allowance}}
-            <ApimAllowance
-              @allowance={{this.apiKey.allowance}}
-              @forStaff={{true}}
-              @knownFrom={{this.apiKey.known_from}}
+          <DConditionalLoadingSpinner @condition={{not this.details}}>
+            <ApimNotes
+              @keyId={{this.apiKey.id}}
+              @notes={{this.details.notes}}
+              @onChange={{@model.onNote}}
             />
-          {{/if}}
 
-          {{#if @model.usageKnown}}
-            <DConditionalLoadingSpinner @condition={{not this.details}}>
+            {{#if this.apiKey.allowance}}
+              <ApimAllowance
+                @allowance={{this.apiKey.allowance}}
+                @forStaff={{true}}
+                @knownFrom={{this.apiKey.known_from}}
+              />
+            {{/if}}
+
+            {{#if @model.usageKnown}}
               <ApimUsage
                 @days={{this.details.days}}
                 @endpoints={{this.details.endpoints}}
@@ -341,8 +348,8 @@ export default class ApimCustomer extends Component {
                 @problemsKnownFrom={{this.details.problems_known_from}}
                 @usageKey={{this.apiKey}}
               />
-            </DConditionalLoadingSpinner>
-          {{/if}}
+            {{/if}}
+          </DConditionalLoadingSpinner>
         </div>
       </:body>
       <:footer>

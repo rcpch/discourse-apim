@@ -131,7 +131,7 @@ RSpec.describe "API keys pages" do
     visit("/g/hospital/apim")
     expect(page).to have_checked_field("apim-report-frequency", with: "monthly")
     choose("apim-report-frequency", option: "weekly")
-    expect(page).to have_css(".apim-reports__saved .d-icon")
+    expect(page).to have_css(".apim-saved .d-icon")
 
     recipient = DiscourseApim::Recipient.find_by!(user: jane, owner_group: hospital)
     expect(recipient.frequency).to eq("weekly")

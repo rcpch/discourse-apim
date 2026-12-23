@@ -42,13 +42,19 @@ module DiscourseApim
 
       from = (params[:days].to_i.clamp(7, 366) - 1).days.ago
       problems = ErrorSummary.new(guardian, from)
-      render json: {
-               days: DailyUsage.new(@key).since(from),
-               endpoints: EndpointSummary.new(guardian, from).by_key([@key])[@key.id] || [],
-               problems: problems.by_key([@key])[@key.id] || [],
-               problems_known_from: problems.known_from,
-               can_message: @key.owner.present? && guardian.can_send_private_message?(@key.owner),
-             }
+      details = {
+        days: DailyUsage.new(@key).since(from),
+        endpoints: EndpointSummary.new(guardian, from).by_key([@key])[@key.id] || [],
+        problems: problems.by_key([@key])[@key.id] || [],
+        problems_known_from: problems.known_from,
+      }
+
+      if guardian.can_see_apim_dashboard?
+        details[:notes] = Note.for_staff(@key, guardian)
+        details[:can_message] = @key.owner.present? &&
+          guardian.can_send_private_message?(@key.owner)
+      end
+      render json: details
     end
 
     # What it's for, which customers can say for themselves

@@ -15,6 +15,11 @@ module DiscourseApim
 
     scope :offered, -> { where(published: true, hidden: false) }
 
+    # Ones a customer could move to
+    def self.for_customers
+      offered.reject { |plan| plan.agreed == "ours" }
+    end
+
     # Quotas can also reset every few minutes, or never. We only know how many calls were
     # made each hour, and only for as far back as the logs go, so we don't keep track of
     # those.
@@ -26,6 +31,11 @@ module DiscourseApim
     # asked them to pay.
     def agreed
       arrangement || ("free" if self_service && published)
+    end
+
+    # Calls it allows in 30 days or a month, whether that's a limit or a guide
+    def monthly_calls
+      quota_tracked? ? (quota_calls * 30.days.to_f / quota_seconds).round : guide_calls_per_month
     end
 
     def api_names

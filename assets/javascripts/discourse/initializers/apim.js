@@ -2,29 +2,46 @@ import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
 import { t } from "../lib/apim.js";
 
+// Unlike the simpler way to add one, this highlights it on all of the pages it's for
+const sidebarLink = (details) => (BaseLink) =>
+  class extends BaseLink {
+    name = details.name;
+    route = details.routes[0];
+    currentWhen = details.routes.join(" ");
+    title = details.text;
+    text = details.text;
+    defaultPrefixValue = details.icon;
+  };
+
 export default {
   name: "apim",
 
   initialize() {
     withPluginApi((api) => {
       if (api.getCurrentUser()?.can_see_apim_dashboard) {
-        api.addCommunitySectionLink({
-          name: "apim-dashboard",
-          route: "apim",
-          title: t("dashboard.title"),
-          text: t("dashboard.title"),
-          icon: "gauge-high",
-        });
+        api.addCommunitySectionLink(
+          sidebarLink({
+            name: "apim-dashboard",
+            routes: ["apim", "apim-follow-up"],
+            text: t("dashboard.title"),
+            icon: "gauge-high",
+          })
+        );
       }
 
       if (api.container.lookup("service:site").can_see_apim_reference) {
-        api.addCommunitySectionLink({
-          name: "apim-reference",
-          route: "apim-reference",
-          title: t("reference.title"),
-          text: t("reference.title"),
-          icon: "book",
-        });
+        api.addCommunitySectionLink(
+          sidebarLink({
+            name: "apim-reference",
+            routes: [
+              "apim-reference",
+              "apim-reference-api",
+              "apim-reference-endpoint",
+            ],
+            text: t("reference.title"),
+            icon: "book",
+          })
+        );
       }
 
       api.registerNotificationTypeRenderer(

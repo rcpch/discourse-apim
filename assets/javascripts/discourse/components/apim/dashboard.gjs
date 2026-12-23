@@ -26,6 +26,7 @@ import ApimCustomerTable from "./customer-table.gjs";
 import ApimFigure from "./figure.gjs";
 import ApimPlanTable from "./plan-table.gjs";
 import ApimProblems from "./problems.gjs";
+import ApimStaffHeader from "./staff-header.gjs";
 import ApimUsageChart from "./usage-chart.gjs";
 
 const CHANNEL = "/apim/dashboard";
@@ -171,6 +172,7 @@ export default class ApimDashboard extends Component {
         canManage: this.data.can_manage,
         usageKnown: Boolean(this.data.synced_at),
         onUpdate: this.updateKey,
+        onNote: this.reload,
       },
     });
   }
@@ -201,8 +203,7 @@ export default class ApimDashboard extends Component {
       {{didInsert this.openLinked}}
       {{didUpdate this.openLinked @linkedKey}}
     >
-      <header class="apim-dashboard__header">
-        <h1>{{t "dashboard.title"}}</h1>
+      <ApimStaffHeader @toContact={{this.data.to_contact}}>
         {{#if this.data.ready}}
           {{#if this.updated}}
             <span class="apim-note">{{this.updated}}</span>
@@ -233,7 +234,7 @@ export default class ApimDashboard extends Component {
             {{/if}}
           </div>
         {{/if}}
-      </header>
+      </ApimStaffHeader>
 
       <DFlashMessage role="alert" @flash={{this.error}} @type="error" />
       <DFlashMessage

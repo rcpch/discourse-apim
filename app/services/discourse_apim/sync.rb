@@ -131,7 +131,7 @@ module DiscourseApim
       rows = customers.map { |subscription| key_attributes(subscription, users) }
       before = keys_by_azure_id
       replace(Key, rows, known: Key.where(id: known))
-      [Usage, CallError, EndpointUsage, Alert].each do |model|
+      [Usage, CallError, EndpointUsage, Alert, Note].each do |model|
         model.where.not(key_id: Key.select(:id)).delete_all
       end
       Owners.new(users.values).update
