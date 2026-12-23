@@ -37,9 +37,10 @@ function formatRecent(value) {
   }).format(new Date(value));
 }
 
-// A date isn't enough for limits that reset every day
-export function formatReset({ ends_at, resets_often }) {
-  return resets_often ? formatRecent(ends_at) : formatDate(ends_at);
+// A date isn't enough for limits that reset every day, or for the last day of any other
+export function formatReset({ ends_at, resets_often, enforced }) {
+  const today = enforced && moment(ends_at).diff(moment(), "hours") < 24;
+  return resets_often || today ? formatRecent(ends_at) : formatDate(ends_at);
 }
 
 // Why a key has the status it does. The scope chooses who it's worded for.

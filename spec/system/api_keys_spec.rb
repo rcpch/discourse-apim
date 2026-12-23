@@ -57,6 +57,16 @@ RSpec.describe "API keys pages" do
     expect(page).to have_no_css("code", text: "primary")
   end
 
+  it "gives the time a limit resets on the day it does" do
+    azure.add_account("jane", email: jane.email, created: (30.days.ago + 3.hours).iso8601)
+    azure.record("free-jane", 1.hour.ago, success: 250)
+    sync
+    sign_in(jane)
+
+    visit("/u/jane/apim")
+    expect(page).to have_css(".apim-allowance", text: /Resets \w+day \d+:\d\d/)
+  end
+
   it "replaces a group's key without downtime" do
     SiteSetting.discourse_apim_confirm_before_showing_keys = false
     give_hospital_a_key
