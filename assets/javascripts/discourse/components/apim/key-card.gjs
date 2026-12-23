@@ -1,6 +1,12 @@
 import Component from "@glimmer/component";
 import getURL from "discourse/lib/get-url";
-import { ago, explainStatus, formatDate, t } from "../../lib/apim.js";
+import {
+  ago,
+  explainLeak,
+  explainStatus,
+  formatDate,
+  t,
+} from "../../lib/apim.js";
 import ApimAllowance from "./allowance.gjs";
 import ApimAskForHelp from "./ask-for-help.gjs";
 import ApimConnection from "./connection.gjs";
@@ -50,12 +56,7 @@ export default class ApimKeyCard extends Component {
   }
 
   get leaked() {
-    const { leaked } = this.args.apiKey;
-    return leaked
-      ? t(leaked.seen ? "key.leaked_seen" : "key.leaked", {
-          date: formatDate(leaked.at),
-        })
-      : null;
+    return explainLeak("key", this.args.apiKey);
   }
 
   get private() {

@@ -11,6 +11,7 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DModal from "discourse/ui-kit/d-modal";
 import {
   describeLastCall,
+  explainLeak,
   explainStatus,
   formatDate,
   t,
@@ -45,6 +46,10 @@ export default class ApimCustomer extends Component {
     return this.apiKey.needs_attention
       ? explainStatus("dashboard.reasons", this.apiKey)
       : null;
+  }
+
+  get leaked() {
+    return explainLeak("dashboard.details", this.apiKey);
   }
 
   get created() {
@@ -137,6 +142,9 @@ export default class ApimCustomer extends Component {
             <ApimStatus @status={{this.apiKey.status}} />
             {{#if this.reason}}
               <p>{{this.reason}}</p>
+            {{/if}}
+            {{#if this.leaked}}
+              <p>{{this.leaked}}</p>
             {{/if}}
           </div>
 

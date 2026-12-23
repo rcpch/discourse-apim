@@ -65,8 +65,17 @@ RSpec.describe "API dashboard" do
     notice.call("<b>Clinic</b>").click
     expect(modal).to have_content("<b>Clinic</b>")
 
+    key("free-clinic").alerts.create!(
+      kind: "leaked",
+      period: "today",
+      details: {
+        "at" => 1.hour.ago.iso8601,
+        "seen" => true,
+      },
+    )
     visit("/apim?key=#{key("free-clinic").id}")
     expect(modal).to have_content("<b>Clinic</b>")
+    expect(modal).to have_content("It hasn't been replaced yet.")
     expect(page).to have_css(".apim-customer-modal .apim-chart canvas")
   end
 

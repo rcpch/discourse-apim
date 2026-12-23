@@ -50,6 +50,11 @@ module DiscourseApim
               { "percent" => (day_rejected * 100.0 / day_calls).round, "calls" => day_calls }
           end
         end
+
+        # Set if it's been posted here, and hasn't been replaced since
+        def leaked
+          alerts["leaked"]&.slice("at", "seen")
+        end
       end
 
     def self.failing?(calls, rejected)

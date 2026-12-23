@@ -56,6 +56,15 @@ export function explainStatus(scope, { status, allowance, problem }) {
   });
 }
 
+// For a key that was posted here and hasn't been replaced since
+export function explainLeak(scope, { leaked }) {
+  return leaked
+    ? t(`${scope}.leaked${leaked.seen ? "_seen" : ""}`, {
+        date: formatDate(leaked.at),
+      })
+    : null;
+}
+
 export function ago(value) {
   return moment(value).fromNow();
 }

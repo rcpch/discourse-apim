@@ -53,7 +53,26 @@ RSpec.describe DiscourseApim::DashboardController do
       "status" => "working",
       "calls" => 100,
     )
-    expect(response.body).not_to include("primary")
+    %w[primary secondary].each do |slot|
+      expect(response.body).not_to include(azure.secret("free-customer", slot))
+    end
+  end
+
+  it "says when a key has been posted, until it's replaced" do
+    leaked = -> do
+      get "/apim/dashboard.json"
+      response.parsed_body["keys"].sole["leaked"]
+    end
+    apim_key = key("free-customer")
+    apim_key.remember(azure.show_api_keys(sid: "free-customer"))
+    sign_in(staff)
+    expect(leaked.call).to be_nil
+
+    create_post(user: admin, raw: "Is this theirs? #{azure.secret("free-customer")}")
+    expect(leaked.call).to include("seen" => false)
+
+    apim_key.reload.finish_replacing
+    expect(leaked.call).to be_nil
   end
 
   it "lets only admins choose who owns a key" do

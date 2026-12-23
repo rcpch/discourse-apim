@@ -106,6 +106,7 @@ module DiscourseApim
         status: stats.status,
         needs_attention: Health::NEEDS_ATTENTION.include?(stats.status),
         problem: stats.problem,
+        leaked: stats.leaked,
         guide_calls_per_month: key.guide_calls_per_month,
         plan_id: key.plan&.id,
         calls: stats.calls,

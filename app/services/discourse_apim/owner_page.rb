@@ -121,8 +121,7 @@ module DiscourseApim
         **other_limits(key.plan),
         apis: apis_for(key, apis),
         replacing_since: key.replacing_since,
-        # If it's been posted here and hasn't been replaced since
-        leaked: stats.alerts["leaked"]&.slice("at", "seen"),
+        leaked: stats.leaked,
         can_reveal: key.active? && @guardian.can_reveal_apim_key?(key),
       }
     end
