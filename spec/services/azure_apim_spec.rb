@@ -31,11 +31,11 @@ RSpec.describe AzureAPIM do
         body: { access_token: "imds-token", expires_in: "86399" }.to_json,
       )
 
-      # If we shell out to the CLI when a managed identity is available, that's a bug:
-      # in production the CLI isn't installed and this would be a hard failure.
-      expect(apim).not_to receive(:access_token_from_cli)
+      allow(apim).to receive(:access_token_from_cli)
 
       expect(apim.get_access_token).to eq("imds-token")
+      # In production the CLI isn't installed, so using it would be a hard failure
+      expect(apim).not_to have_received(:access_token_from_cli)
     end
 
     it "falls back to the Azure CLI when there is no metadata service (eg. local dev)" do
@@ -256,7 +256,11 @@ RSpec.describe AzureAPIM do
 
     def table(rows)
       columns = rows.first.keys.map { |name| { name: name } }
-      { body: { tables: [{ name: "PrimaryResult", columns: columns, rows: rows.map(&:values) }] }.to_json }
+      {
+        body: {
+          tables: [{ name: "PrimaryResult", columns: columns, rows: rows.map(&:values) }],
+        }.to_json,
+      }
     end
 
     it "uses a token of its own, without mixing up the two" do

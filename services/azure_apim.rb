@@ -1,11 +1,12 @@
+# frozen_string_literal: true
+
 require "net/http"
 require "json"
-
 
 class AzureAPIMError < StandardError
   attr_reader :code
 
-  def initialize(msg, code=nil)
+  def initialize(msg, code = nil)
     @code = code
     super(msg)
   end
@@ -30,28 +31,43 @@ class AzureAPIM
   # Azure and the CLI both hand out tokens with at least 5 minutes left
   TOKEN_CACHE_TIME = 4.minutes
 
-  CONNECTION_ERRORS = [SystemCallError, SocketError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, Net::HTTPBadResponse]
+  CONNECTION_ERRORS = [
+    SystemCallError,
+    SocketError,
+    IOError,
+    Timeout::Error,
+    OpenSSL::SSL::SSLError,
+    Net::HTTPBadResponse,
+  ]
 
   @@config = nil
   @@instance = nil
 
-  def initialize(service_name:, subscription_id:, resource_group_name:, tenant_id: nil, client_id: nil, client_secret: nil)
+  def initialize(
+    service_name:,
+    subscription_id:,
+    resource_group_name:,
+    tenant_id: nil,
+    client_id: nil,
+    client_secret: nil
+  )
     @tenant_id = tenant_id
     @client_id = client_id
     @client_secret = client_secret
-    @resource_id = "/subscriptions/#{subscription_id}/resourceGroups/#{resource_group_name}/providers/Microsoft.ApiManagement/service/#{service_name}"
+    @resource_id =
+      "/subscriptions/#{subscription_id}/resourceGroups/#{resource_group_name}/providers/Microsoft.ApiManagement/service/#{service_name}"
     @base_url = "#{MANAGEMENT_URL}#{@resource_id}"
   end
 
   def self.instance
     config = {
       # Use SiteSetting.get to raise an error if the setting isn't set
-      service_name: SiteSetting.get('discourse_apim_azure_service_name'),
-      subscription_id: SiteSetting.get('discourse_apim_azure_subscription_id'),
-      resource_group_name: SiteSetting.get('discourse_apim_azure_resource_group_name'),
-      tenant_id: SiteSetting.get('discourse_apim_azure_tenant_id'),
-      client_id: SiteSetting.get('discourse_apim_azure_client_id'),
-      client_secret: SiteSetting.get('discourse_apim_azure_client_secret'),
+      service_name: SiteSetting.get("discourse_apim_azure_service_name"),
+      subscription_id: SiteSetting.get("discourse_apim_azure_subscription_id"),
+      resource_group_name: SiteSetting.get("discourse_apim_azure_resource_group_name"),
+      tenant_id: SiteSetting.get("discourse_apim_azure_tenant_id"),
+      client_id: SiteSetting.get("discourse_apim_azure_client_id"),
+      client_secret: SiteSetting.get("discourse_apim_azure_client_secret"),
     }
 
     # Pick up changes to the settings without a restart
@@ -76,12 +92,13 @@ class AzureAPIM
     return access_token_from_client_secret(audience) if @client_secret.present?
     return access_token_from_cli(audience) if @use_cli
 
-    token = begin
-      access_token_from_managed_identity(audience)
-    rescue *CONNECTION_ERRORS
-      # There's no metadata service to talk to outside of an Azure VM (eg. local dev).
-      nil
-    end
+    token =
+      begin
+        access_token_from_managed_identity(audience)
+      rescue *CONNECTION_ERRORS
+        # There's no metadata service to talk to outside of an Azure VM (eg. local dev).
+        nil
+      end
 
     return token if token
 
@@ -106,7 +123,10 @@ class AzureAPIM
 
   # https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow
   def access_token_from_client_secret(audience)
-    url = UrlHelper.encode_and_parse("https://login.microsoftonline.com/#{@tenant_id}/oauth2/v2.0/token")
+    url =
+      UrlHelper.encode_and_parse(
+        "https://login.microsoftonline.com/#{@tenant_id}/oauth2/v2.0/token",
+      )
 
     request = Net::HTTP::Post.new(url)
     request.set_form_data(
@@ -118,60 +138,68 @@ class AzureAPIM
 
     response = send_to_azure(url, request, DEFAULT_READ_TIMEOUT)
 
-    json = begin
-      JSON.parse(response.body)
-    rescue JSON::ParserError
-      {}
-    end
+    json =
+      begin
+        JSON.parse(response.body)
+      rescue JSON::ParserError
+        {}
+      end
 
-    json['access_token'].presence || raise(
-      AzureAPIMError.new(
-        "Azure didn't accept the tenant ID, client ID and client secret: " \
-        "#{json['error_description'].to_s.lines.first.to_s.strip.presence || "status #{response.code}"}"
+    json["access_token"].presence ||
+      raise(
+        AzureAPIMError.new(
+          "Azure didn't accept the tenant ID, client ID and client secret: " \
+            "#{json["error_description"].to_s.lines.first.to_s.strip.presence || "status #{response.code}"}",
+        ),
       )
-    )
   end
 
   # Returns nil rather than raising if this doesn't look like a VM with a managed identity,
   # so the caller can fall back to the CLI.
   def access_token_from_managed_identity(audience = MANAGEMENT_AUDIENCE)
-    url = UrlHelper.encode_and_parse("http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=#{audience}")
+    url =
+      UrlHelper.encode_and_parse(
+        "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=#{audience}",
+      )
 
     request = Net::HTTP::Get.new(url)
-    request['Metadata'] = 'true'
+    request["Metadata"] = "true"
 
-    response = Net::HTTP.start(url.host, url.port, :open_timeout => 1, :read_timeout => 5) do |http|
-      http.request(request)
-    end
+    response =
+      Net::HTTP.start(url.host, url.port, open_timeout: 1, read_timeout: 5) do |http|
+        http.request(request)
+      end
 
     return nil unless response.is_a?(Net::HTTPSuccess)
 
-    JSON.parse(response.body)['access_token'].presence
+    JSON.parse(response.body)["access_token"].presence
   rescue JSON::ParserError
     nil
   end
 
   def access_token_from_cli(audience)
     # Not running on a VM with a managed identity - fall back to the Azure CLI, eg. for local dev
-    output = begin
-      `az account get-access-token --resource #{audience} 2>/dev/null`
-    rescue Errno::ENOENT
-      ""
-    end
+    output =
+      begin
+        `az account get-access-token --resource #{audience} 2>/dev/null`
+      rescue Errno::ENOENT
+        ""
+      end
 
-    token = begin
-      JSON.parse(output)['accessToken'].presence
-    rescue JSON::ParserError
-      nil
-    end
+    token =
+      begin
+        JSON.parse(output)["accessToken"].presence
+      rescue JSON::ParserError
+        nil
+      end
 
     if token.nil?
       raise AzureAPIMError.new(
-        "Could not get an Azure access token for #{audience}. On an Azure VM this comes from the managed " \
-        "identity, which needs an RBAC role assignment (eg. API Management Service " \
-        "Contributor) on the resource group. Elsewhere (eg. local development) install the " \
-        "Azure CLI and run `az login`."
-      )
+              "Could not get an Azure access token for #{audience}. On an Azure VM this comes from the managed " \
+                "identity, which needs an RBAC role assignment (eg. API Management Service " \
+                "Contributor) on the resource group. Elsewhere (eg. local development) install the " \
+                "Azure CLI and run `az login`.",
+            )
     end
 
     token
@@ -179,8 +207,15 @@ class AzureAPIM
 
   # Set follow_pages for list endpoints that can return more than one page, to get every
   # page's results. Otherwise a response with another page raises, so we notice.
-  def request(method, endpoint, params: {}, body: nil, follow_pages: false, read_timeout: DEFAULT_READ_TIMEOUT)
-    params['api-version'] = '2022-08-01'
+  def request(
+    method,
+    endpoint,
+    params: {},
+    body: nil,
+    follow_pages: false,
+    read_timeout: DEFAULT_READ_TIMEOUT
+  )
+    params["api-version"] = "2022-08-01"
 
     url = UrlHelper.encode_and_parse("#{@base_url}/#{endpoint}")
     url.query = params.map { |k, v| "#{k}=#{ERB::Util.url_encode(v)}" }.join("&")
@@ -191,16 +226,21 @@ class AzureAPIM
       json = perform(method, url, endpoint, body, read_timeout)
 
       # Azure sends an empty nextLink, rather than none, on the last page of some endpoints
-      next_link = json['nextLink'].presence
+      next_link = json["nextLink"].presence
 
       unless follow_pages
-        raise AzureAPIMError.new "DEVELOPER ERROR: need to handle nextLink for #{endpoint}" if next_link
+        if next_link
+          raise AzureAPIMError.new "DEVELOPER ERROR: need to handle nextLink for #{endpoint}"
+        end
 
-        return json['value'] || json
+        return json["value"] || json
       end
 
       # An empty list is fine, but no list at all doesn't mean there's nothing there
-      results.concat(json['value'] || raise(AzureAPIMError.new("Azure's response for #{endpoint} had no list in it")))
+      results.concat(
+        json["value"] ||
+          raise(AzureAPIMError.new("Azure's response for #{endpoint} had no list in it")),
+      )
       return results unless next_link
 
       url = URI.parse(next_link)
@@ -214,53 +254,61 @@ class AzureAPIM
 
   def perform(method, url, endpoint, body, read_timeout, audience: MANAGEMENT_AUDIENCE)
     request = method.new(url)
-    request['Authorization'] = "Bearer #{cached_access_token(audience)}"
+    request["Authorization"] = "Bearer #{cached_access_token(audience)}"
     # Without this, policies come back as bare XML
-    request['Accept'] = "application/json"
+    request["Accept"] = "application/json"
 
     if body
-      request['Content-Type'] = "application/json"
+      request["Content-Type"] = "application/json"
       request.body = body
     end
 
     response = send_to_azure(url, request, read_timeout)
 
-    json = begin
-      # Some actions, like replacing a key, succeed without returning anything
-      response.body.present? ? JSON.parse(response.body) : {}
-    rescue JSON::ParserError
-      # Such as a web page from a proxy
-      { 'error' => {} }
-    end
+    json =
+      begin
+        # Some actions, like replacing a key, succeed without returning anything
+        response.body.present? ? JSON.parse(response.body) : {}
+      rescue JSON::ParserError
+        # Such as a web page from a proxy
+        { "error" => {} }
+      end
 
-    if json['error'] || !response.is_a?(Net::HTTPSuccess)
-      error = json['error'] || {}
-      Rails.logger.error("AzureAPIM #{method::METHOD} #{endpoint} failed: #{response.code} #{response.body}")
+    if json["error"] || !response.is_a?(Net::HTTPSuccess)
+      error = json["error"] || {}
+      Rails.logger.error(
+        "AzureAPIM #{method::METHOD} #{endpoint} failed: #{response.code} #{response.body}",
+      )
 
       # Azure reports which field was wrong in error.details - without it
       # the top level message is just "One or more fields contain incorrect values:"
-      details = (error['details'] || [])
-        .map { |d| [d['target'], d['message']].compact.join(": ") }
+      details = (error["details"] || []).map { |d| [d["target"], d["message"]].compact.join(": ") }
 
       # For the logs, the actual reason is inside one or more layers of general ones
-      inner = error['innererror']
-      inner = inner['innererror'] while inner&.key?('innererror')
-      details << inner['message'].to_s if inner
+      inner = error["innererror"]
+      inner = inner["innererror"] while inner&.key?("innererror")
+      details << inner["message"].to_s if inner
 
       details = details.reject { |d| d.empty? }.join("; ")
-      message = error['message'] || "Azure returned an error without an explanation (status #{response.code})"
+      message =
+        error["message"] ||
+          "Azure returned an error without an explanation (status #{response.code})"
       message = "#{message} (#{details})" unless details.empty?
 
-      raise AzureAPIMError.new(message, error['code'])
+      raise AzureAPIMError.new(message, error["code"])
     end
 
     json
   end
 
   def send_to_azure(url, request, read_timeout)
-    Net::HTTP.start(url.host, url.port, :use_ssl => true, :open_timeout => DEFAULT_OPEN_TIMEOUT, :read_timeout => read_timeout) do |http|
-      http.request(request)
-    end
+    Net::HTTP.start(
+      url.host,
+      url.port,
+      use_ssl: true,
+      open_timeout: DEFAULT_OPEN_TIMEOUT,
+      read_timeout: read_timeout,
+    ) { |http| http.request(request) }
   rescue *CONNECTION_ERRORS => e
     raise AzureAPIMError.new "Could not connect to Azure: #{e.message}"
   end
@@ -279,8 +327,10 @@ class AzureAPIM
 
   # The XML of the product's policy, or nil if it doesn't have one
   def product_policy(product:)
-    request(Net::HTTP::Get, "products/#{product}/policies/policy", params: { "format": "xml" })
-      .dig("properties", "value")
+    request(Net::HTTP::Get, "products/#{product}/policies/policy", params: { format: "xml" }).dig(
+      "properties",
+      "value",
+    )
   rescue AzureAPIMError => e
     raise if e.code != "ResourceNotFound"
   end
@@ -304,8 +354,9 @@ class AzureAPIM
   def find_user_by_email(email:)
     quoted = email.gsub("'", "''")
 
-    request(Net::HTTP::Get, "users", params: { "$filter": "email eq '#{quoted}'" })
-      .find { |user| user.dig("properties", "email").to_s.casecmp?(email) }
+    request(Net::HTTP::Get, "users", params: { "$filter": "email eq '#{quoted}'" }).find do |user|
+      user.dig("properties", "email").to_s.casecmp?(email)
+    end
   end
 
   def list_subscriptions_for_user(user:)
@@ -313,13 +364,7 @@ class AzureAPIM
   end
 
   def create_or_update_user(user:, email:, first_name:, last_name:)
-    body = {
-      "properties": {
-        "email": email,
-        "firstName": first_name,
-        "lastName": last_name
-      }
-    }
+    body = { properties: { email: email, firstName: first_name, lastName: last_name } }
 
     request(Net::HTTP::Put, "users/#{user}", body: JSON.generate(body))
   end
@@ -328,18 +373,18 @@ class AzureAPIM
     sid = "#{product}-#{user}"
 
     body = {
-      "properties": {
+      properties: {
         # Azure APIM rejects display names over 100 characters. Product names
         # plus a group's placeholder email can exceed that, so truncate.
-        "displayName": "#{product} #{email}".truncate(100),
-        "scope": "/products/#{product}",
-        "ownerId": "/users/#{user}",
+        displayName: "#{product} #{email}".truncate(100),
+        scope: "/products/#{product}",
+        ownerId: "/users/#{user}",
         # Products that require approval (the paid ones) create their
         # subscriptions in the "submitted" state, which cannot call the
         # product's APIs. The admin clicking "Sign up" is the approval,
         # so create the subscription already active.
-        "state": "active"
-      }
+        state: "active",
+      },
     }
 
     request(Net::HTTP::Put, "subscriptions/#{sid}", body: JSON.generate(body))
@@ -358,7 +403,11 @@ class AzureAPIM
   # When the first call in the logs was made. Azure says there are none, rather than that
   # we're not allowed to see them, so having none is an error.
   def first_logged_call
-    time = query_logs("ApiManagementGatewayLogs | summarize first_call = min(TimeGenerated)").dig(0, "first_call")
+    time =
+      query_logs("ApiManagementGatewayLogs | summarize first_call = min(TimeGenerated)").dig(
+        0,
+        "first_call",
+      )
     raise AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing")) if time.nil?
 
     Time.iso8601(time)
@@ -394,9 +443,11 @@ class AzureAPIM
     json = perform(Net::HTTP::Post, url, "logs", body, LOGS_READ_TIMEOUT, audience: LOGS_AUDIENCE)
 
     # A workspace that's never had any logs has nothing to send back
-    table = json['tables']&.first || raise(AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing")))
-    names = table['columns'].map { |column| column['name'] }
-    table['rows'].map { |row| names.zip(row).to_h }
+    table =
+      json["tables"]&.first ||
+        raise(AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing")))
+    names = table["columns"].map { |column| column["name"] }
+    table["rows"].map { |row| names.zip(row).to_h }
   rescue AzureAPIMError => e
     # Azure doesn't say what to do about either of these
     if e.code == "InsufficientAccessError"

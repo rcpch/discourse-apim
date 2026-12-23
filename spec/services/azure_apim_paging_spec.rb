@@ -4,8 +4,12 @@ require "uri"
 require_relative "../../services/azure_apim"
 
 RSpec.describe AzureAPIM do
-  let(:apim) { AzureAPIM.new(service_name: "svc", subscription_id: "sub", resource_group_name: "rg") }
-  let(:base) { "https://management.azure.com/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/svc" }
+  let(:apim) do
+    AzureAPIM.new(service_name: "svc", subscription_id: "sub", resource_group_name: "rg")
+  end
+  let(:base) do
+    "https://management.azure.com/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/svc"
+  end
 
   # Discourse's spec helpers shadow rspec-mocks' stub_const with a version
   # that takes (target, const, value) and a block to run while stubbed
@@ -33,14 +37,14 @@ RSpec.describe AzureAPIM do
   it "follows every page when asked" do
     stub_pages(
       { "value" => [{ "n" => 1 }], "nextLink" => "#{base}/products?$skip=1" },
-      { "value" => [{ "n" => 2 }], "nextLink" => "" }
+      { "value" => [{ "n" => 2 }], "nextLink" => "" },
     )
 
     expect(apim.list_products).to eq([{ "n" => 1 }, { "n" => 2 }])
     expect(apim).to have_received(:perform).twice
   end
 
-  it "won't follow a nextLink to another host" do
+  it "does not follow a nextLink to another host" do
     stub_pages({ "value" => [], "nextLink" => "https://example.com/steal" })
 
     expect { apim.list_products }.to raise_error(AzureAPIMError, /host/)

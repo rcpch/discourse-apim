@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require "securerandom"
 require_relative "azure_apim"
 
@@ -107,7 +109,11 @@ class AzureUserId
       .where(name: FIELD)
       .where.not("#{type}_id" => @owner.id)
       .pluck(:value)
-      .filter_map { |value| JSON.parse(value) rescue nil }
+      .filter_map do |value|
+        JSON.parse(value)
+      rescue StandardError
+        nil
+      end
       .select { |fields| fields["username"] == id }
   end
 end
