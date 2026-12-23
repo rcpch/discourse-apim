@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import {
   ago,
@@ -64,8 +65,18 @@ export default class ApimProblems extends Component {
               </span>
               <span class="apim-problems__calls">{{calls problem}}</span>
               <span class="apim-problems__where">
-                {{problem.endpoint}}
-                <span class="apim-note">{{problem.api}}</span>
+                {{#if problem.path}}
+                  <a href={{getURL problem.path}}>{{if
+                      problem.endpoint
+                      problem.endpoint
+                      problem.api
+                    }}</a>
+                {{else}}
+                  {{problem.endpoint}}
+                {{/if}}
+                {{#if problem.endpoint}}
+                  <span class="apim-note">{{problem.api}}</span>
+                {{/if}}
               </span>
               <span class="apim-problems__when apim-note">
                 {{#if @forStaff}}{{keys problem}}, {{/if}}{{last problem}}

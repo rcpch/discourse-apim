@@ -9,6 +9,8 @@ en:
     discourse_apim_azure_client_secret: "Only if this site isn't hosted in Azure: a client secret for that app registration. Leave blank to use the server's managed identity."
     discourse_apim_gateway_url: "Address people call your APIs on, if you use your own domain, such as https://api.example.com. Leave blank to use https://NAME.azure-api.net."
     discourse_apim_dashboard_groups: "Groups that can see the API dashboard: every customer, with their plan, usage, status and contact details. They can't see API keys. Admins always have access."
+    discourse_apim_reference_groups: "Groups that can read the API reference, for the APIs in plans you offer. To let people read it without logging in, add anonymous_users, or everyone if that isn't there. Anyone with a key can always read about its APIs."
+    discourse_apim_questions_category: "Category to suggest when someone asks a question from the API reference. Leave blank to let them choose."
     discourse_apim_confirm_before_showing_keys: "Ask people to confirm it's them before showing an API key, such as with their password or a passkey, if they haven't recently. Doesn't apply on sites where people only log in through another service."
     discourse_apim_reports_enabled: "Email people reports about their API usage. Each person chooses how often. Reports for periods that finished more than a few days ago aren't sent."
     discourse_apim_alerts_enabled: "Tell people when they're close to a limit, most of their calls are being rejected, or a key goes unusually quiet"
@@ -83,6 +85,11 @@ en:
       other:
         title: "Other errors"
         advice: "The API's response might say why."
+    try_it:
+      missing: "Fill in %{name} first."
+      bad_value: "%{name} can't have that value."
+      bad_header: "One of the values has a character that isn't allowed there, such as a line break."
+      no_answer: "The API didn't answer (%{error}). Try again in a minute, and contact us if it carries on."
     frequency:
       weekly: "Weekly"
       monthly: "Monthly"

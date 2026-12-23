@@ -211,7 +211,7 @@
   }
 }
 
-.apim-connect {
+.apim-more {
   summary {
     width: fit-content;
     padding: var(--space-1) 0;
@@ -224,28 +224,270 @@
     }
   }
 
-  dl,
-  p {
-    margin: var(--space-3) 0 0;
+  > h4,
+  > p {
+    margin-top: var(--space-3);
   }
+}
+
+.apim-connection {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
 
   dt {
-    font-weight: bold;
+    color: var(--primary-high);
+    font-weight: normal;
   }
 
-  dd {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--space-1) var(--space-4);
+  @include viewport.until(sm) {
+    grid-template-columns: 1fr;
 
-    @include viewport.until(sm) {
-      grid-template-columns: 1fr;
+    dd {
+      margin-bottom: var(--space-2);
+    }
+  }
+}
+
+.apim-request {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+
+  // Easier to read on a phone than scrolling sideways
+  pre {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+
+    // Discourse's own is slightly too dark for some of the colours to be easy to read
+    background: var(--primary-very-low);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  pre code {
+    max-height: none;
+    padding: 0;
+    background: none;
+  }
+
+  select {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--content-border-color);
+
+    label {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-2);
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      margin: 0;
+    }
+
+    .checkbox-label {
+      margin: 0;
     }
   }
 
-  code {
-    width: fit-content;
+  &__body {
+    min-height: 12em;
+    field-sizing: content;
+    max-height: 60vh;
+    font-family: var(--d-font-family--monospace);
+    font-size: var(--font-down-1);
   }
+
+  &__result {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+.apim-method {
+  padding: 0 var(--space-1);
+  background: var(--primary-low);
+  color: var(--primary);
+  font-family: var(--d-font-family--monospace);
+  font-size: var(--font-down-1);
+  white-space: nowrap;
+
+  &.--deprecated {
+    align-self: flex-start;
+    font-family: inherit;
+  }
+}
+
+// Descriptions from Azure, which can have anything in them
+.apim-page .apim-prose {
+  max-width: 46em;
+  overflow-wrap: anywhere;
+
+  > * + * {
+    margin-top: var(--space-3);
+  }
+
+  a {
+    text-decoration: underline;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.5em;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin-bottom: 0;
+    font-size: var(--font-0);
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+.apim-reference {
+  margin-bottom: var(--space-8);
+
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    margin: 0;
+  }
+
+  h3 {
+    font-size: var(--font-up-1);
+  }
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  &__address {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}
+
+.apim-apis,
+.apim-endpoints ul,
+.apim-fields,
+.apim-topics {
+  list-style: none;
+}
+
+.apim-apis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.apim-endpoints {
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--content-border-color);
+  }
+
+  h3 {
+    margin-bottom: var(--space-2);
+  }
+
+  code {
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+}
+
+.apim-fields {
+  li {
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--content-border-color);
+  }
+
+  &__name {
+    padding: 0;
+    background: none;
+    font-weight: bold;
+  }
+
+  &__within {
+    color: var(--primary-high);
+    font-weight: normal;
+  }
+
+  &__required {
+    font-size: var(--font-down-1);
+    font-weight: bold;
+  }
+
+  &__fact {
+    display: block;
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    overflow-wrap: anywhere;
+  }
+}
+
+.apim-response {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  &__about {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .apim-fields {
+    margin-top: var(--space-2);
+  }
+}
+
+.apim-topics li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-6);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--content-border-color);
 }
 
 .apim-figures {
@@ -714,7 +956,8 @@
 }
 
 .apim-customer-modal,
-.apim-plan-modal {
+.apim-plan-modal,
+.apim-api-settings-modal {
   .apim-page {
     gap: var(--space-5);
     margin: 0;

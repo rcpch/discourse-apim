@@ -22,6 +22,9 @@ register_asset "stylesheets/apim.scss"
   moon
   rotate
   download
+  book
+  paper-plane
+  far-pen-to-square
   arrow-up
   arrow-down
 ].each { |icon| register_svg_icon icon }
@@ -53,6 +56,13 @@ module ::DiscourseApim
       "/u/#{owner.encoded_username}/apim"
     end
   end
+
+  def self.reference_path(api_id, operation_id = nil)
+    [
+      "/apim/reference",
+      *[api_id, operation_id].compact.map { |id| UrlHelper.encode_component(id) },
+    ].join("/")
+  end
 end
 
 require_relative "lib/discourse_apim/engine"
@@ -80,6 +90,9 @@ after_initialize do
   end
 
   add_to_serializer(:site, :apim_configured) { DiscourseApim.configured? }
+  add_to_serializer(:site, :can_see_apim_reference) do
+    scope.can_see_apim_reference? && DiscourseApim::Api.listed.exists?
+  end
   add_to_serializer(:current_user, :can_see_apim_dashboard) { scope.can_see_apim_dashboard? }
 
   # Most groups have nothing to do with the API, so only show its tab where it's useful

@@ -71,7 +71,7 @@ module DiscourseApim
       stats = Health.for(owned)
       from = (CHART_DAYS - 1).days.ago.utc
       days = DailyUsage.by_key(owned, from)
-      summary = ErrorSummary.new(from)
+      summary = ErrorSummary.new(@guardian, from)
       problems = summary.by_key(owned)
       apis = Api.all.index_by(&:azure_id)
 
@@ -129,11 +129,14 @@ module DiscourseApim
     end
 
     def apis_for(key, apis)
-      ids = key.plan ? key.plan.api_ids : [key.api_azure_id]
       apis
-        .values_at(*ids)
+        .values_at(*key.api_ids)
         .compact
-        .map { |api| api.slice(:name, :base_url, :key_header, :version_header, :version_query) }
+        .map do |api|
+          api.slice(:name, :base_url, :key_header, :version_header, :version_query).merge(
+            path: DiscourseApim.reference_path(api.azure_id),
+          )
+        end
     end
 
     def plans

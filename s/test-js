@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Runs the plugin's JavaScript unit tests inside Discourse's dev container.
+set -euo pipefail
+
+CONTAINER="${DISCOURSE_DEV_CONTAINER:-discourse_dev}"
+
+if [[ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" != "true" ]]; then
+  echo "The $CONTAINER container isn't running. Start it with d/boot_dev in your Discourse checkout, then retry." >&2
+  exit 1
+fi
+
+# These need Chrome, which isn't in the container. The browser tests have their own copy, so
+# use that. It can't sandbox itself inside a container.
+docker exec -u discourse:discourse -w /src -e LOAD_PLUGINS=1 "$CONTAINER" bash -c '
+  if ! command -v google-chrome > /dev/null; then
+    chrome="$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome | tail -1)"
+    mkdir -p /tmp/apim-chrome
+    printf "#!/bin/sh\nexec \"%s\" --no-sandbox \"\$@\"\n" "$chrome" > /tmp/apim-chrome/google-chrome
+    chmod +x /tmp/apim-chrome/google-chrome
+    PATH="/tmp/apim-chrome:$PATH"
+  fi
+  bin/qunit --standalone --target discourse-apim "$@"
+' bash "$@"

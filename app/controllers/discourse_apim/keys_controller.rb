@@ -2,6 +2,8 @@
 
 module DiscourseApim
   class KeysController < BaseController
+    include Hijack
+
     skip_before_action :check_xhr, only: :export
     before_action :find_key, except: %i[index create]
 
@@ -32,7 +34,7 @@ module DiscourseApim
       end
 
       from = (params[:days].to_i.clamp(7, 366) - 1).days.ago
-      problems = ErrorSummary.new(from)
+      problems = ErrorSummary.new(guardian, from)
       render json: {
                days: DailyUsage.new(@key).since(from),
                problems: problems.by_key([@key])[@key.id] || [],
@@ -53,6 +55,31 @@ module DiscourseApim
           I18n.t("discourse_apim.csv.#{name}")
         end
       send_csv("api-usage", [header] + rows.map { |day, *counts| [day.to_date.iso8601, *counts] })
+    end
+
+    # What to send comes as text rather than as parameters, which Rails would log
+    def try
+      raise Discourse::NotFound if !guardian.can_reveal_apim_key?(@key)
+      raise Discourse::InvalidAccess if !@key.active?
+      raise Discourse::InvalidParameters if request.raw_post.bytesize > TryIt::MAX_REQUEST
+
+      wanted = JSON.parse(request.raw_post)
+      operation = Operation.find_by!(api_azure_id: wanted["api"], azure_id: wanted["endpoint"])
+      raise Discourse::NotFound if !@key.api_ids.include?(operation.api_azure_id)
+      raise Discourse::InvalidAccess if !operation.try_it && !guardian.is_admin?
+      RateLimiter.new(current_user, "apim-try-it", 20, 1.minute).performed!
+
+      try_it = TryIt.new(@key, operation, parameters: wanted["parameters"], body: wanted["body"])
+      hijack do
+        render json: try_it.run
+      rescue TryIt::Invalid => e
+        render_json_error(e.message)
+      rescue AzureAPIMError => e
+        Rails.logger.error("discourse-apim: #{e.message}")
+        render_json_error(I18n.t("discourse_apim.errors.azure"), status: 502)
+      end
+    rescue JSON::ParserError
+      raise Discourse::InvalidParameters
     end
 
     def reveal

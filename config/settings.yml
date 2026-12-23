@@ -31,6 +31,16 @@ discourse_apim:
     allow_any: false
     refresh: true
     disallowed_groups: "0|4|5"
+  discourse_apim_reference_groups:
+    type: group_list
+    list_type: compact
+    default: "10"
+    allow_any: false
+    refresh: true
+  discourse_apim_questions_category:
+    type: category
+    default: ""
+    client: true
   discourse_apim_confirm_before_showing_keys:
     default: true
   discourse_apim_reports_enabled:

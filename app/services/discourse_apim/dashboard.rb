@@ -27,7 +27,7 @@ module DiscourseApim
         can_manage: @guardian.is_admin?,
         totals: totals,
         days: DailyUsage.new(Key.select(:id)).since(from),
-        problems: ErrorSummary.new(from).all,
+        problems: ErrorSummary.new(@guardian, from).all,
         keys: rows,
         plans: plans,
       }

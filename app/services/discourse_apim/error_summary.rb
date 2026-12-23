@@ -5,7 +5,8 @@ module DiscourseApim
   class ErrorSummary
     MOST = 25
 
-    def initialize(from)
+    def initialize(guardian, from)
+      @guardian = guardian
       @from = from.utc.beginning_of_day
     end
 
@@ -63,6 +64,7 @@ module DiscourseApim
             last_at: group.map(&:last_at).max,
             api: apis[api_id]&.name,
             endpoint: operations[[api_id, operation_id]]&.label || operation_id.presence,
+            path: path(api_id, operations[[api_id, operation_id]]),
           }
         end
         .sort_by { |problem| [problem[:cause] == "hung_up" ? 1 : 0, -problem[:calls]] }
@@ -76,8 +78,17 @@ module DiscourseApim
         .index_by { |operation| [operation.api_azure_id, operation.azure_id] }
     end
 
+    def path(api_id, operation)
+      return if !visible.include?(api_id)
+      DiscourseApim.reference_path(api_id, operation&.azure_id)
+    end
+
     def apis
       @apis ||= Api.all.index_by(&:azure_id)
+    end
+
+    def visible
+      @visible ||= Api.visible_to(@guardian).pluck(:azure_id).to_set
     end
   end
 end

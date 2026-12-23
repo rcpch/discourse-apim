@@ -16,7 +16,7 @@ RSpec.describe DiscourseApim::ErrorSummary do
   end
 
   def summary(days: 30)
-    described_class.new(days.days.ago)
+    described_class.new(Discourse.system_user.guardian, days.days.ago)
   end
 
   it "puts the most common first, and callers hanging up last" do

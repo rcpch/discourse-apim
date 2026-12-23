@@ -8,6 +8,12 @@ module DiscourseApim
       is_admin? || @user.in_any_groups?(SiteSetting.discourse_apim_dashboard_groups_map)
     end
 
+    # The APIs on offer. People can always read about the ones they have a key for.
+    def can_see_apim_reference?
+      return false if !DiscourseApim.configured?
+      is_admin? || @user.in_any_groups?(SiteSetting.discourse_apim_reference_groups_map)
+    end
+
     # The page listing a person's or group's keys
     def can_see_apim_owner?(owner)
       return false if !authenticated? || !owner || (owner.is_a?(::Group) && owner.automatic)

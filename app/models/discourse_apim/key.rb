@@ -33,8 +33,20 @@ module DiscourseApim
 
     scope :owned_by, ->(owner) { where(owner.is_a?(Group) ? :group_id : :user_id => owner.id) }
 
+    # Working keys that someone can use, whether they're their own or a group's
+    def self.usable_by(user)
+      groups = GroupUser.where(user_id: user.id).select(:group_id)
+      where(state: "active").where(user_id: user.id).or(where(state: "active", group_id: groups))
+    end
+
     def owner
       group || user
+    end
+
+    # What it can call
+    def api_ids
+      return plan&.api_ids || [] if plan_azure_id
+      api_azure_id ? [api_azure_id] : Api.pluck(:azure_id)
     end
 
     def active?

@@ -17,6 +17,16 @@ export default {
         });
       }
 
+      if (api.container.lookup("service:site").can_see_apim_reference) {
+        api.addCommunitySectionLink({
+          name: "apim-reference",
+          route: "apim-reference",
+          title: t("reference.title"),
+          text: t("reference.title"),
+          icon: "book",
+        });
+      }
+
       api.registerNotificationTypeRenderer(
         "discourse_apim_alert",
         (NotificationTypeBase) =>

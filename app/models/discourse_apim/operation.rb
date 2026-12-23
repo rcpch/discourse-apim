@@ -6,6 +6,9 @@ module DiscourseApim
   class Operation < ActiveRecord::Base
     self.table_name = "discourse_apim_operations"
 
+    # Set by whatever sends the request, or by us, as we fill in the key
+    OUR_HEADERS = %w[accept authorization content-type content-length host]
+
     belongs_to :api,
                class_name: "DiscourseApim::Api",
                foreign_key: :api_azure_id,
@@ -19,6 +22,38 @@ module DiscourseApim
     # Azure lets one endpoint cover everything under an address, so we don't know what to call
     def wildcard?
       path.include?("*")
+    end
+
+    # The parameters people can fill in
+    def inputs
+      ours = [*OUR_HEADERS, api&.key_header.to_s.downcase]
+      parameters.reject { |p| p["in"] == "header" && ours.include?(p["name"].downcase) }
+    end
+
+    # What to send it: { "parameters" => { name => value }, "body" => anything }
+    def example
+      return custom_example if custom_example
+
+      values =
+        inputs.to_h do |parameter|
+          [parameter["name"], parameter.fetch("example") { parameter["allowed"]&.first }]
+        end
+      { "parameters" => values.compact, "body" => request_body&.dig("example") }
+    end
+
+    # We only know the types, so the API might not accept the values
+    def made_up?
+      !custom_example && request_body&.dig("made_up") == true
+    end
+
+    # Whether the API is likely to accept the example as it is
+    def ready_to_send?
+      return true if custom_example
+      return false if wildcard? || deprecated || made_up?
+
+      inputs.all? do |parameter|
+        !parameter["required"] || example["parameters"].key?(parameter["name"])
+      end
     end
   end
 end

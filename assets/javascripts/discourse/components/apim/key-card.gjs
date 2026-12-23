@@ -1,6 +1,8 @@
 import Component from "@glimmer/component";
+import getURL from "discourse/lib/get-url";
 import { ago, explainStatus, formatDate, t } from "../../lib/apim.js";
 import ApimAllowance from "./allowance.gjs";
+import ApimConnection from "./connection.gjs";
 import ApimKeySecret from "./key-secret.gjs";
 import { describeLimits } from "./plans.gjs";
 import ApimStatus from "./status.gjs";
@@ -91,28 +93,11 @@ export default class ApimKeyCard extends Component {
           {{/if}}
 
           {{#if @apiKey.apis}}
-            <details class="apim-connect">
+            <details class="apim-more">
               <summary>{{t "connect.title"}}</summary>
               {{#each @apiKey.apis as |api|}}
-                <dl>
-                  <dt>{{api.name}}</dt>
-                  <dd>
-                    <span>{{t "connect.address"}}</span>
-                    <code>{{api.base_url}}</code>
-                    {{#if api.version_query}}
-                      <span>{{t "connect.version_query"}}</span>
-                      <code>?{{api.version_query}}</code>
-                    {{/if}}
-                    {{#if api.key_header}}
-                      <span>{{t "connect.header"}}</span>
-                      <code>{{api.key_header}}</code>
-                    {{/if}}
-                    {{#if api.version_header}}
-                      <span>{{t "connect.version_header"}}</span>
-                      <code>{{api.version_header}}</code>
-                    {{/if}}
-                  </dd>
-                </dl>
+                <h4><a href={{getURL api.path}}>{{api.name}}</a></h4>
+                <ApimConnection @api={{api}} />
               {{/each}}
               {{#each (describeLimits @apiKey) as |limit|}}
                 <p class="apim-note">{{limit}}</p>

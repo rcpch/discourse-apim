@@ -8,10 +8,23 @@ DiscourseApim::Engine.routes.draw do
   put "/dashboard/keys/:id" => "dashboard#update_key"
   put "/dashboard/plans/:id" => "dashboard#update_plan"
 
+  # Azure's IDs can have dots in them
+  get "/reference(/:api(/:endpoint))" => "reference#page",
+      :constraints => {
+        api: %r{[^/]+},
+        endpoint: %r{[^/]+},
+      },
+      :format => false
+
   scope defaults: { format: :json } do
+    get "/apis" => "reference#show"
+    put "/apis" => "reference#update"
+    get "/openapi" => "reference#document"
+
     get "/keys" => "keys#index"
     post "/keys" => "keys#create"
     get "/keys/:id" => "keys#show"
+    post "/keys/:id/try" => "keys#try"
     post "/keys/:id/reveal" => "keys#reveal"
     post "/keys/:id/replacement" => "keys#start_replacement"
     put "/keys/:id/replacement" => "keys#finish_replacement"
