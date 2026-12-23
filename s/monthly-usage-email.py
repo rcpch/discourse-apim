@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Email API key owners a summary of last month's usage.
 
-A stopgap until the plugin does this itself (R40 in roadmap.md). It needs only Python 3
-and does not use Discourse or the plugin. Setup is in docs/monthly-usage-email.md.
+For services that can't use the plugin's own reports yet. It needs only Python 3 and does
+not use Discourse or the plugin. Setup is in docs/monthly-usage-email.md. It stops working
+on 15 March 2027, when Microsoft retires the reports it reads.
 
 By default this is a dry run: it prints what it would send and sends nothing.
 
@@ -464,7 +465,8 @@ def run(args, config):
 
     mail = config["mail"]
     subject = f"Your API usage for {month_name(month)}"
-    sender_name = parseaddr(mail["from"])[0] or "RCPCH"
+    name, address = parseaddr(mail["from"])
+    sender_name = name or address
     sent, already_sent, failed = [], [], []
 
     if args.send:

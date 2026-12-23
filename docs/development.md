@@ -1,0 +1,92 @@
+# Development
+
+## Setting up
+
+1. Get Discourse running with [its Docker guide](https://meta.discourse.org/t/install-discourse-for-development-using-docker/102009), but before you start the container, link this plugin into your copy of Discourse:
+
+   ```bash
+   ln -s /path/to/discourse-apim plugins/discourse-apim
+   ```
+
+   If the container already exists, recreate it with `d/shutdown_dev; d/boot_dev`. That's when it picks up new links.
+
+2. Install the [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-linux) in the container, and sign in. The plugin uses this when it's not on an Azure machine and there's no client secret in its settings.
+
+   ```bash
+   d/shell
+   curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+   az login --use-device-code
+   ```
+
+3. Fill in the plugin's settings, then press **Fetch from Azure** on the API dashboard at `/apim`. It then updates every 10 minutes while Discourse is running.
+
+You don't need Azure to run the tests.
+
+> [!WARNING]
+> Getting, giving or replacing a key changes the real service your settings point at. Looking around is safe, but for anything that writes, use [a test service](test-apim-runbook.md).
+
+## Checking your changes
+
+```bash
+s/test    # every test, about a minute and a half
+s/lint    # Discourse's own linters, or s/lint --fix
+```
+
+Both run in Discourse's container, so it needs to be up. `s/test` never contacts Azure: `spec/support/fake_azure.rb` stands in for it. If you add a call to Azure, add it there too.
+
+To check that what you're signed in as can read everything the plugin needs from a real service, run this from your copy of Discourse. It changes nothing:
+
+```bash
+d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
+```
+
+## Where things are
+
+| Path | What's there |
+| --- | --- |
+| `services/azure_apim.rb` | Every call to Azure |
+| `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
+| `app/services/discourse_apim/sync.rb` | Copies plans, keys and usage into our tables, every 10 minutes |
+| `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
+| `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |
+| `app/services/discourse_apim/alert_check.rb`, `quiet_spell.rb` | When to send an alert |
+| `app/services/discourse_apim/report.rb`, `mailer.rb` | What's in the emails |
+| `app/services/discourse_apim/dashboard.rb`, `owner_page.rb` | What each page is sent |
+| `lib/discourse_apim/guardian_extension.rb` | Who can do what |
+| `assets/javascripts/discourse/` | The pages |
+| `config/locales/` | All the wording |
+
+[How it works](how-it-works.md) explains the rules behind them, and [roadmap.md](../roadmap.md) says what's planned.
+
+## Things to keep to
+
+- Never store, log or email a key. Fetch it from Azure when someone asks to see it.
+- Never show raw request addresses. They can contain personal data, such as postcodes.
+- Keep calls to Azure in `services/azure_apim.rb`, so another gateway could be supported one day.
+- Work out who owns a key by exact match. Azure is picky about characters in names, but replacing the ones it doesn't like can give two people the same name, and so the same keys. New Azure users are called `discourse-user-<ID>-<random>` for that reason.
+- Say what isn't known. If the logs don't go back far enough, leave a figure blank rather than showing zero.
+- Put wording in the locale files, and use Discourse's own components and colours, so pages suit any theme.
+
+## Azure's APIs
+
+The plugin uses the [Azure Resource Manager API](https://learn.microsoft.com/en-us/rest/api/apimanagement/) for everything except usage, which is a [query on the service's logs](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/api/azure-resource-queries). Two older ways that you'll see in other examples have gone or are going:
+
+- The direct management API and its shared access keys were [retired in March 2025](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/direct-management-api-retirement-march-2025).
+- The reports API, which gives ready-made totals, [retires in March 2027](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/analytics-dashboard-retirement-march-2027).
+
+## Trying Apache APISIX
+
+This is only for finding out how another gateway would compare. The plugin doesn't use it.
+
+`s/apisix up -d` starts [APISIX](https://apisix.apache.org) on port 9080, with its admin API on 9180, using the settings in `apisix.conf`. To check it's working, add a route and call it:
+
+```bash
+curl -i -X PUT "http://127.0.0.1:9180/apisix/admin/routes/getting-started-ip" \
+  -H "X-API-KEY: arandomapikeyfordevelopment" \
+  -H "Content-Type: application/json" \
+  --data-raw '{"uri": "/ip", "upstream": {"type": "roundrobin", "nodes": {"httpbin.org:80": 1}}}'
+
+curl -i "http://127.0.0.1:9080/ip"
+```
+
+`s/apisix logs -f apisix` shows its logs, `s/apisix up -d --force-recreate` picks up changes to its settings, and `s/apisix down` stops it.

@@ -1,131 +1,98 @@
-# Runbook: a throwaway APIM instance for testing this plugin
+# A test service in Azure
 
-This walks through standing up an Azure API Management instance that exists purely to test `discourse-apim`, with a mock Digital Growth Charts API and its own RBAC, so that development never points at the production `rcpch-apim`.
+Getting, giving and replacing keys changes whichever service the plugin's settings point at. This sets up a separate one, with a pretend API, so you can try those without touching your customers. It all goes in one resource group, so you can delete it with one command.
 
-Everything here is scoped to a dedicated resource group, so teardown is a single command.
+## What it costs
 
-## Read this before you start: it is not free
+The cheapest tier that works is Developer, at about 48 USD a month. It's billed by the hour, so a day costs about 1.60 USD. Check [the current price](https://azure.microsoft.com/pricing/details/api-management/) first.
 
-There is no free API Management tier that will work for this plugin.
+The Consumption tier is free to begin with but [doesn't have](https://learn.microsoft.com/en-us/azure/api-management/api-management-features) users or request logs, and the plugin needs both.
 
-The Consumption tier has no base cost and includes 1 million calls a month, but [Microsoft's tier comparison](https://learn.microsoft.com/en-us/azure/api-management/api-management-features) shows it does not support **API analytics** or the **developer portal**. Those are not cosmetic for us:
+A new service takes 30 to 45 minutes to create, so decide whether to keep it or make one each time.
 
-- No API analytics means `reports/bySubscription` is unavailable, so "Show usage this year" and the monthly usage emails cannot work.
-- The developer portal row covers users and groups, which `create_or_update_user` and `list_subscriptions_for_user` both depend on.
+## Before you start
 
-So a Consumption instance would look like it provisioned fine and then fail in confusing ways.
-
-The cheapest tier that actually works is **Developer**, at roughly 48 USD per month per unit. It is explicitly intended for non-production use and evaluation, and carries no SLA, which is exactly what we want. Check [the pricing page](https://azure.microsoft.com/pricing/details/api-management/) for the current figure in GBP before committing.
-
-Developer tier is billed hourly, so if you only need it occasionally, create it for a test session and delete it afterwards (about 1.30 USD a day). The catch is that classic-tier provisioning takes **30 to 45 minutes**, so it is not something you can spin up on a whim. Decide up front whether you want it permanent or on demand.
-
-## Prerequisites
-
-- Azure CLI logged in: `az login`
-- Permission to create resource groups and role assignments in the subscription. Creating role assignments needs `Microsoft.Authorization/roleAssignments/write`, which Owner and User Access Administrator have but Contributor does **not**.
-
-Set these once per shell:
+You need the [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli), and permission to create resource groups and give out roles. Owners have both, but Contributors can't give out roles.
 
 ```bash
-SUBSCRIPTION_ID=99e313f5-79fe-4480-b867-8daf2800cf22
-RG=RCPCH-Test-APIM
-APIM_NAME=rcpch-apim-test          # must be globally unique across Azure
-LOCATION=uksouth
+az login
+az account set --subscription <subscription ID>
 
-az account set --subscription "$SUBSCRIPTION_ID"
+RG=discourse-apim-test
+LOCATION=uksouth
+APIM_NAME=<something unique across all of Azure>
 ```
 
-`APIM_NAME` becomes `https://<name>.azure-api.net`, so it has to be unique across all of Azure. If creation fails with a name conflict, pick another.
-
-## Step 1: dedicated resource group
-
-A separate resource group is what makes this safe to delete and easy to scope RBAC to.
+## 1. Create the service
 
 ```bash
 az group create --name "$RG" --location "$LOCATION"
-```
 
-## Step 2: create the APIM instance
-
-```bash
-az apim create \
-  --name "$APIM_NAME" \
-  --resource-group "$RG" \
-  --location "$LOCATION" \
+az apim create --name "$APIM_NAME" --resource-group "$RG" --location "$LOCATION" \
   --sku-name Developer \
-  --publisher-email "$(az account show --query user.name -o tsv)" \
-  --publisher-name "RCPCH Test" \
+  --publisher-name "Test" \
+  --publisher-email "$(az account show --query user.name --output tsv)" \
   --no-wait
 ```
 
-`--no-wait` returns immediately. Poll until it reports `Succeeded`:
+Wait until this says `Succeeded`:
 
 ```bash
-az apim show --name "$APIM_NAME" --resource-group "$RG" --query provisioningState -o tsv
+az apim show --name "$APIM_NAME" --resource-group "$RG" --query provisioningState --output tsv
 ```
 
-Go and do something else for half an hour. Nothing below will work until this returns `Succeeded`.
-
-Once it is up, capture the resource ID, which is the RBAC scope you will use throughout:
+Then keep its ID, which everything below uses:
 
 ```bash
-APIM_ID=$(az apim show --name "$APIM_NAME" --resource-group "$RG" --query id -o tsv)
-BASE="https://management.azure.com$APIM_ID"
+APIM_ID=$(az apim show --name "$APIM_NAME" --resource-group "$RG" --query id --output tsv)
+APIM_URL="https://management.azure.com$APIM_ID"
 AV="api-version=2022-08-01"
-echo "$APIM_ID"
 ```
 
-## Step 3: a mock Digital Growth Charts API
-
-The Azure CLI has no `az apim api operation` or policy subcommands, so these steps go through ARM directly with `az rest`. A `mock-response` policy means there is no backend to run or pay for: APIM returns the example response defined on the operation.
-
-Create the API:
+## 2. Send its logs somewhere
 
 ```bash
-az rest --method put --url "$BASE/apis/dgc-mock?$AV" --body '{
+az monitor log-analytics workspace create --resource-group "$RG" --workspace-name "$APIM_NAME-logs"
+```
+
+Then follow [Keep the service's logs](azure-setup.md#2-keep-the-services-logs), choosing this workspace. Its ID, for the command line, is:
+
+```bash
+az monitor log-analytics workspace show --resource-group "$RG" --workspace-name "$APIM_NAME-logs" \
+  --query id --output tsv
+```
+
+## 3. Add a pretend API
+
+Azure can answer calls itself with an example response, so there's nothing else to run. The CLI has no commands for some of this, so it uses `az rest`.
+
+```bash
+az rest --method put --url "$APIM_URL/apis/example?$AV" --body '{
   "properties": {
-    "displayName": "Digital Growth Charts (mock)",
-    "path": "dgc",
+    "displayName": "Example API",
+    "path": "example",
     "protocols": ["https"],
     "subscriptionRequired": true,
     "serviceUrl": "https://example.invalid"
   }
 }'
-```
 
-Add an operation with an example response. The example is what `mock-response` replays, so it has to be present:
-
-```bash
-az rest --method put --url "$BASE/apis/dgc-mock/operations/calculation?$AV" --body '{
+az rest --method put --url "$APIM_URL/apis/example/operations/hello?$AV" --body '{
   "properties": {
-    "displayName": "Calculation",
-    "method": "POST",
-    "urlTemplate": "/calculation",
+    "displayName": "Say hello",
+    "method": "GET",
+    "urlTemplate": "/hello",
     "responses": [{
       "statusCode": 200,
-      "description": "Mock centile calculation",
       "representations": [{
         "contentType": "application/json",
-        "examples": {
-          "default": {
-            "value": {
-              "measurement_type": "height",
-              "centile": 50,
-              "sds": 0.0,
-              "note": "mock response, not a real calculation"
-            }
-          }
-        }
+        "examples": {"default": {"value": {"message": "hello"}}}
       }]
     }]
   }
 }'
-```
 
-Turn on mocking for that operation:
-
-```bash
-az rest --method put --url "$BASE/apis/dgc-mock/operations/calculation/policies/policy?$AV" --body '{
+az rest --method put --url "$APIM_URL/apis/example/operations/hello/policies/policy?$AV" --body '{
   "properties": {
     "format": "xml",
     "value": "<policies><inbound><base /><mock-response status-code=\"200\" content-type=\"application/json\" /></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>"
@@ -133,161 +100,85 @@ az rest --method put --url "$BASE/apis/dgc-mock/operations/calculation/policies/
 }'
 ```
 
-## Step 4: products mirroring production
+## 4. Add some plans
 
-The plugin lists products and filters out the two Azure ships by default (`starter` and `unlimited`). It only offers self-service signup for products where `approvalRequired` is false, so set that deliberately.
+One that people can join by themselves, with a limit low enough to reach, and one that only admins can give out:
 
 ```bash
-for p in free-growth intermediate-growth; do
-  az rest --method put --url "$BASE/products/$p?$AV" --body "{
-    \"properties\": {
-      \"displayName\": \"Growth - ${p}\",
-      \"description\": \"Test product for discourse-apim\",
-      \"subscriptionRequired\": true,
-      \"approvalRequired\": false,
-      \"state\": \"published\"
-    }
-  }"
-  az rest --method put --url "$BASE/products/$p/apis/dgc-mock?$AV" --body '{}'
+az rest --method put --url "$APIM_URL/products/free?$AV" --body '{
+  "properties": {
+    "displayName": "Free",
+    "description": "For trying things out",
+    "subscriptionRequired": true,
+    "approvalRequired": false,
+    "state": "published"
+  }
+}'
+
+az rest --method put --url "$APIM_URL/products/free/policies/policy?$AV" --body '{
+  "properties": {
+    "format": "xml",
+    "value": "<policies><inbound><base /><quota calls=\"20\" renewal-period=\"2592000\" /></inbound><backend><base /></backend><outbound><base /></outbound><on-error><base /></on-error></policies>"
+  }
+}'
+
+az rest --method put --url "$APIM_URL/products/standard?$AV" --body '{
+  "properties": {
+    "displayName": "Standard",
+    "description": "For live systems",
+    "subscriptionRequired": true,
+    "approvalRequired": true,
+    "state": "published"
+  }
+}'
+
+for plan in free standard; do
+  az rest --method put --url "$APIM_URL/products/$plan/apis/example?$AV" --body '{}'
 done
 ```
 
-Note `approvalRequired: false` and `state: published`. The plugin's `list_for_user` only shows products with `approvalRequired == false`, so if signup buttons do not appear, check this first.
+A new service also comes with two plans of its own, Starter and Unlimited. You can hide those on the dashboard.
 
-## Step 5: the RBAC
+## 5. Let the plugin sign in
 
-Three pieces make up an Azure role assignment, and it is worth having the vocabulary straight:
-
-- **Principal** - who is being granted access. For us, a managed identity (an Entra identity that Azure manages, with no password to handle).
-- **Role definition** - what they may do. `API Management Service Contributor` grants `Microsoft.ApiManagement/service/*`, a wildcard that includes `subscriptions/listSecrets/action`. That last one matters: without it the plugin can list everything but cannot reveal a single API key, and most read-oriented roles do not include it.
-- **Scope** - where it applies. Assignments inherit downwards, so a grant at resource group level covers every resource in it, now and in future.
-
-Production today grants `API Management Service Contributor` at **resource group** scope on `RCPCH-Dev-API-Growth`. For the test instance, scope to the **individual resource** instead, which is the tighter thing to do:
+Don't test as yourself. If you're an Owner every call will work, which says nothing about whether the roles are enough. Create an app registration with only the roles the plugin asks for:
 
 ```bash
-FORUM_IDENTITY=$(az vm identity show \
-  --resource-group RCPCH-DEV-AUDITTOOLS \
-  --name forum.rcpch.tech \
-  --query principalId -o tsv)
+az ad sp create-for-rbac --name discourse-apim-test \
+  --role "API Management Service Contributor" --scopes "$APIM_ID"
 
-az role assignment create \
-  --assignee-object-id "$FORUM_IDENTITY" \
-  --assignee-principal-type ServicePrincipal \
-  --role "API Management Service Contributor" \
-  --scope "$APIM_ID"
+az role assignment create --assignee <appId from above> \
+  --role "Monitoring Reader" --scope "$APIM_ID"
 ```
 
-`--assignee-principal-type ServicePrincipal` is not optional in practice. Without it the CLI tries to resolve the object ID against Entra, which intermittently fails for freshly created identities.
+In the plugin's settings, fill in the service name, subscription ID and resource group, then use the `appId`, `password` and `tenant` from the first command as the client ID, client secret and tenant ID. The plugin uses those rather than your own `az login`.
 
-Confirm it landed:
+## 6. Try it
 
-```bash
-az role assignment list --scope "$APIM_ID" --include-inherited \
-  --query "[].{principalId:principalId, role:roleDefinitionName, scope:scope}" -o table
-```
+1. Run the read-only check. **Find where the logs start** fails until the first calls have been logged:
 
-You will see inherited subscription-level assignments here too, including your own. That is expected, and it is exactly why the next step exists.
+   ```bash
+   d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
+   ```
 
-## Step 6: prove the role is sufficient, without the VM
+2. On your own API keys page, at `/u/<you>/apim`, get a key for the Free plan and show it.
+3. Use it a few times. After 20 calls you'll reach the limit:
 
-This is the step people skip, and it is the one that actually answers "will this work in production".
+   ```bash
+   curl -i "https://$APIM_NAME.azure-api.net/example/hello" -H "Ocp-Apim-Subscription-Key: <key>"
+   ```
 
-Testing from your laptop authenticates as **you**. If you are an Owner, every call succeeds regardless of whether the managed identity's role is adequate, so a green run proves nothing about production. To test the permission set itself, create a service principal holding exactly the role under test and authenticate as that:
+4. A few minutes later, press **Refresh** on the dashboard. The first logs can take up to two hours to arrive in a new workspace.
 
-```bash
-SP=$(az ad sp create-for-rbac \
-  --name "discourse-apim-rbac-test" \
-  --role "API Management Service Contributor" \
-  --scopes "$APIM_ID" \
-  -o json)
-
-echo "$SP"   # contains a password: treat as a secret, do not commit
-```
-
-In a **separate shell** so you do not disturb your own login:
-
-```bash
-az login --service-principal \
-  --username <appId from above> \
-  --password <password from above> \
-  --tenant dd8f9931-cb78-4406-8a01-01ac61c10d4a
-
-# now run the plugin's smoke test as that principal
-```
-
-If `s/azure-smoke-test.rb` passes here, the role covers everything the plugin reads. Sign up through the plugin UI as well, to check it can create users and keys. Delete the service principal when finished:
-
-```bash
-az ad sp delete --id <appId>
-```
-
-## Step 7: point the plugin at it
-
-```bash
-docker exec -u discourse -w /src discourse_dev bundle exec rails runner "
-SiteSetting.discourse_apim_azure_service_name = '$APIM_NAME'
-SiteSetting.discourse_apim_azure_subscription_id = '$SUBSCRIPTION_ID'
-SiteSetting.discourse_apim_azure_resource_group_name = '$RG'
-"
-```
-
-Then run the smoke test, which exercises every read the plugin makes and reports which the current identity is allowed:
-
-```bash
-docker exec -u discourse -w /src discourse_dev \
-  bundle exec rails runner plugins/discourse-apim/s/azure-smoke-test.rb
-```
-
-Expect `List products` and `Read usage reports` to pass immediately. `List a user's subscriptions` and `Show an API key` will report `SKIPPED` until a key exists, which is fine: sign up through the plugin UI, then run it again to exercise them.
-
-Usage reports will be empty until calls have actually flowed through the mock API. To generate some:
-
-```bash
-# create a subscription via the plugin UI first, then reveal its key and:
-curl -s -X POST "https://$APIM_NAME.azure-api.net/dgc/calculation" \
-  -H "Ocp-Apim-Subscription-Key: <key>" -H "Content-Type: application/json" -d '{}'
-```
-
-Analytics aggregation is not instant - allow 15 minutes or so before `reports/bySubscription` reflects the calls.
-
-## Step 8: teardown
-
-Deleting the resource group removes the APIM instance and the role assignment scoped to it:
+## 7. Delete it
 
 ```bash
 az group delete --name "$RG" --yes --no-wait
+az ad sp delete --id <appId>
 ```
 
-APIM soft-deletes, holding the name for 48 hours. To reuse the name immediately, or to stop it counting against quota:
+Azure keeps the service's name for 48 hours. To use the name again sooner:
 
 ```bash
-az apim deletedservice list -o table
 az apim deletedservice purge --service-name "$APIM_NAME" --location "$LOCATION"
 ```
-
-Do not forget the service principal from step 6 if you created one.
-
-## Optional: tighten production while you are here
-
-Production currently grants the forum VM's identity `API Management Service Contributor` across the whole `RCPCH-Dev-API-Growth` resource group, which covers every resource in it including any added later. Narrowing it to just the APIM resource is a small change with no downside:
-
-```bash
-PROD_APIM_ID=$(az apim show --name rcpch-apim \
-  --resource-group RCPCH-Dev-API-Growth --query id -o tsv)
-
-# add the narrower assignment first, verify the plugin still works, then remove the wider one
-az role assignment create \
-  --assignee-object-id "$FORUM_IDENTITY" \
-  --assignee-principal-type ServicePrincipal \
-  --role "API Management Service Contributor" \
-  --scope "$PROD_APIM_ID"
-
-az role assignment delete \
-  --assignee "$FORUM_IDENTITY" \
-  --role "API Management Service Contributor" \
-  --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/RCPCH-Dev-API-Growth"
-```
-
-Add before removing, and verify in between - if you remove first and the new assignment has not propagated, the forum loses API key management until it does.
-
-One thing to leave alone: the forum VM has both a system-assigned and a user-assigned identity. The plugin requests a token without naming one, and [Azure defaults to the system-assigned identity](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identities-faq) in that case, which is the one holding the role. If the system-assigned identity were ever disabled, the metadata service would face multiple user-assigned identities, require an explicit client ID, and the plugin would break.

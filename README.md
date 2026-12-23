@@ -1,150 +1,96 @@
 # discourse-apim
 
-RCPCH API access management within Discourse
+A developer portal for [Azure API Management](https://azure.microsoft.com/products/api-management), inside your [Discourse](https://www.discourse.org) forum.
 
-## Setup
+People who use your APIs get their keys, see their usage and hear about problems in the same place they come for help. Your team gets one page with every customer on it, which is hard to get from Azure.
 
-- Ensure Docker is installed and running
-- Check out the main Discourse GitHub repo (https://github.com/discourse/discourse)
-- Check out this repository
-- Create a symlink between the main Discourse repo and this repo
-  - In the Discourse repo run `ln -s [location of this repo] plugins/discourse-apim`
-- Follow the [Discourse Docker development instructions](https://meta.discourse.org/t/install-discourse-for-development-using-docker/102009#step-2-start-container-6)
-  - `d/boot_dev --init`
-  - Run the Rails backend in one terminal: `d/rails s`
-  - Run the Ember frontend in another: `d/dev --only ember`
-- Install the Azure CLI in the dev container so the plugin can authenticate against Azure APIM locally (there's no VM managed identity to fall back on outside of production - see below)
-  - `d/exec /bin/bash` to get a shell
-  - `curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash` (https://learn.microsoft.com/en-us/cli/azure/install-azure-cli-linux?pivots=apt)
-- Log in so the container can access the Azure APIs: `az login --use-device-code` and follow the instructions
+![The API dashboard. Customers who need attention come first, each with the reason, then a chart of calls by day, then every customer with their status, calls, limit and last call.](docs/images/dashboard.png)
 
-## APISIX (Local Development)
+*The dashboard, with made-up customers.*
 
-- Start APISIX + etcd:
-  - `s/apisix up -d`
-- The APISIX config is mounted from `apisix.conf` to `/usr/local/apisix/conf/config.yaml` in the container.
-- Create a test route:
+## What it does
 
-```bash
-curl -i -X PUT \
-  "http://127.0.0.1:9180/apisix/admin/routes/getting-started-ip" \
-  -H "X-API-KEY: arandomapikeyfordevelopment" \
-  -H "Content-Type: application/json" \
-  --data-raw '{
-    "uri": "/ip",
-    "upstream": {
-      "type": "roundrobin",
-      "nodes": {
-        "httpbin.org:80": 1
-      }
-    }
-  }'
-```
+**For people using your APIs**, on their own page and their groups' pages:
 
-- Verify proxying:
-  - `curl -i "http://127.0.0.1:9080/ip"`
-- Useful commands:
-  - `s/apisix logs -f apisix`
-  - `s/apisix up -d --force-recreate` (reload after config changes)
-  - `s/apisix down`
+- Get a key for any plan you've opened to everyone.
+- See whether each key is working, when it was last used and how much of its limit is left.
+- See calls by day for the last month, three months or year, and download them.
+- Replace a key without downtime. Every Azure key comes with a spare, and the page takes you through switching to it.
+- Share keys with a team. Everyone in a Discourse group sees its keys, so nothing depends on one person.
+- Choose weekly, monthly or no reports by email, or one every morning during a launch. Groups can add a shared mailbox.
+- Get an alert when a key goes unusually quiet, most of its calls are being rejected, or it's close to its limit.
 
-## Testing against Azure
+**For your team**, on a dashboard you can open to any group:
 
-Development points at whichever APIM instance the site settings name, so pointing it at production means a stray click on "Sign up" creates a real user and subscription. [docs/test-apim-runbook.md](docs/test-apim-runbook.md) walks through standing up a disposable APIM instance with a mock Digital Growth Charts API and its own RBAC, and covers verifying that a role assignment is actually sufficient.
+- See who needs attention, and why.
+- Search, sort, filter and download every customer, with their plan, usage, trend and last call.
+- Choose which person or group each key belongs to, including keys made in Azure before you installed this.
+- Set guide limits, for plans where you want people to know what's expected but never want to cut them off.
 
-## Checking Azure connectivity and permissions
+![A group's API keys page, showing one key that's working normally, how much of its guide limit has been used, and a chart of its calls by day.](docs/images/keys.png)
 
-`s/azure-smoke-test.rb` exercises every read the plugin makes through Azure Resource Manager and reports, per call, whether the identity you're authenticating as is allowed to make it. It creates and changes nothing, so it can't check sign up. Run it from the Discourse root with the plugin's site settings configured:
+## What you need
 
-```bash
-d/exec bundle exec rails runner plugins/discourse-apim/s/azure-smoke-test.rb
-```
+- Discourse 2026.11 or later, hosted somewhere you can install plugins.
+- Azure API Management, on any tier except Consumption, which has no users or request logs.
+- The service's request logs in a Log Analytics workspace. Without them people can still get keys, but there are no usage figures, reports or alerts.
 
-Locally this authenticates as your own `az login`, which confirms the ARM calls work but tells you nothing about the production VM's managed identity. Run it *on the production VM* to check the managed identity itself.
+## Quick start
 
-Note that `listSecrets` - which the plugin needs in order to show anyone an API key - is not included in Reader or most other built-in roles. To check the role assignment from the Azure side without deploying anything:
+1. Add the plugin to the `hooks` section of your `app.yml`, then [rebuild your site](https://meta.discourse.org/t/19157):
 
-```bash
-# The principal ID of the VM's managed identity
-az vm identity show --resource-group <rg> --name <vm> --query principalId -o tsv
+   ```yaml
+   hooks:
+     after_code:
+       - exec:
+           cd: $home/plugins
+           cmd:
+             - git clone https://github.com/discourse/docker_manager.git
+             - git clone https://github.com/rcpch/discourse-apim.git
+   ```
 
-# What that identity can do to the APIM service
-az role assignment list --assignee <principalId> --include-inherited --include-groups \
-  --scope /subscriptions/<subId>/resourceGroups/<rg>/providers/Microsoft.ApiManagement/service/<serviceName> \
-  -o table
-```
+2. In Azure, let your site manage the service and read its logs. [Setting up Azure](docs/azure-setup.md) has the commands.
+3. In your site's settings, at `/admin/plugins/discourse-apim/settings`, fill in the service name, subscription ID and resource group.
+4. Open **API dashboard** in the sidebar. The first update takes about a minute, or longer if your logs go back a long way.
+5. Give keys without an owner to the right people or groups, and set any guide limits.
+6. When you're happy with what you see, turn on reports and alerts. Nobody gets an email until you do.
 
-## Monthly usage emails
+## Settings
 
-Until the plugin sends them itself (R40 in the [roadmap](roadmap.md)), `s/monthly-usage-email.py` emails API key owners a summary of last month's usage. It runs from cron and does not need Discourse. See [docs/monthly-usage-email.md](docs/monthly-usage-email.md).
+| Setting | What it's for | Default |
+| --- | --- | --- |
+| `discourse_apim_enabled` | Turns the plugin on. Nothing appears until the next three are filled in. | On |
+| `discourse_apim_azure_service_name` | Your service's name, as in `https://NAME.azure-api.net` | |
+| `discourse_apim_azure_subscription_id` | The Azure subscription it's in | |
+| `discourse_apim_azure_resource_group_name` | The resource group it's in | |
+| `discourse_apim_azure_tenant_id`, `_client_id` and `_client_secret` | How to sign in to Azure, if your site isn't hosted there | |
+| `discourse_apim_gateway_url` | Where people call your APIs, if you use your own domain | Azure's address |
+| `discourse_apim_dashboard_groups` | Groups that can see the dashboard. Admins always can. | Admins |
+| `discourse_apim_confirm_before_showing_keys` | Ask for a password or passkey before showing a key | On |
+| `discourse_apim_reports_enabled` | Send usage reports | Off |
+| `discourse_apim_alerts_enabled` | Send alerts | Off |
+| `discourse_apim_default_report_frequency` | How often people get reports until they choose | Monthly |
+| `discourse_apim_timezone` | Timezone for reports, such as `Europe/London` | UTC |
 
-## Running the tests
+## Good to know
 
-```bash
-s/test
-```
+- Keys aren't stored in Discourse, or put in emails or logs. They're fetched from Azure when someone asks to see one. Creating, showing, replacing and reassigning keys is recorded in the staff action log.
+- The dashboard never shows keys. Admins can see a group's key on the group's page, but never a person's.
+- Azure decides what's blocked. If a plan has a quota in Azure, people see that limit. Guide limits set here are only ever shown.
+- Figures are a few minutes old. They're updated every 10 minutes, and days are in UTC. History starts where your logs do, and is then kept even after Azure deletes the logs.
+- It's in English only for now.
 
-This needs the Discourse dev container to be running. The tests make no calls to Azure.
+[How it works](docs/how-it-works.md) has the detail, including how keys are matched to people, when alerts are sent and who can do what.
 
-## Implemented
+## Documentation
 
-- Self service generate API credentials for individuals (ie our free tiers)
-- Admins can generate API credentials for groups (ie paying customers)
-- Show existing API credentials to individuals and members of customer groups
-- Show usage for the current subscription year on request (resets on the anniversary of the subscription being created, not 1st January)
+- [Setting up Azure](docs/azure-setup.md)
+- [How it works](docs/how-it-works.md)
+- [Development](docs/development.md)
+- [A test service in Azure](docs/test-apim-runbook.md)
+- [Monthly usage emails without the plugin](docs/monthly-usage-email.md)
+- [Roadmap](roadmap.md)
 
-## Roadmap
+## Licence
 
-See [roadmap.md](roadmap.md).
-
-## Data Model
-
-Each row in the plugin UI is a combination of three Azure APIM concepts:
-
-- [User](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-create-or-invite-developers)
-  - One to one mapping with a user in our Discourse forum
-  - For Discourse groups (ie paying customers) we create a single user representing the group
-- [Product](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-add-products?tabs=azure-portal)
-  - One to one mapping with an API
-  - Free products do not require approval and must have quota or rate limiting
-  - Paid for products require approval and are only shown to users within a customer group in Discourse
-- [Subscription](https://learn.microsoft.com/en-us/azure/api-management/api-management-subscriptions)
-  - Essentially the API key, the mechanism for a user to consume a product
-  - Each user (including customer group ones) should have only one subscription per product
-  - They may however have older ones that are no longer active or come from an old APIM instance
-
-From now on if we refer to "User" below it can be both users that represent individuals on the free tier and a user representing a group.
-
-The Discourse plugin talks to Azure APIM through the [Azure Resource Manager REST API](https://learn.microsoft.com/en-us/rest/api/apimanagement/apimanagementrest/api-management-rest) (the older direct APIM management API, and the shared access signature keys it used, were [retired in March 2025](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/direct-management-api-retirement-march-2025)). We authenticate with an access token for the production VM's [managed identity](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/how-to-use-vm-token), which needs an RBAC role assignment (eg. API Management Service Contributor) on the resource group. Locally there's no managed identity to use, so the plugin falls back to `az account get-access-token` - hence the Azure CLI setup step above.
-
-To generate the list of APIs we combine the following API calls:
-
-- [Product - List By Service](https://learn.microsoft.com/en-us/rest/api/apimanagement/product/list-by-service?view=rest-apimanagement-2022-08-01&tabs=HTTP).
-  - For individual users we filter by products that do not require approval so they can only sign up to our free products.
-  - For a paid customer group we show the products they have been signed up for
-  - For administrators viewing either we show all products regardless, allowing them to match as they see fit
-- [User Subscription - List](https://learn.microsoft.com/en-us/rest/api/apimanagement/user-subscription/list?view=rest-apimanagement-2022-08-01&tabs=HTTP)
-  - Contains a `scope` field against each subscription which we match against the products to show which ones they already have credentials for
-
-To display API keys we can use:
-
-- [Subscription - List Secrets](https://learn.microsoft.com/en-us/rest/api/apimanagement/subscription/list-secrets?view=rest-apimanagement-2022-08-01&tabs=HTTP)
-
-To show usage for the current subscription year (fetched when the user asks, as it can be slow) we work out the most recent anniversary of the subscription's `createdDate` and call:
-
-- [Reports - List By Subscription](https://learn.microsoft.com/en-us/rest/api/apimanagement/reports/list-by-subscription?view=rest-apimanagement-2022-08-01&tabs=HTTP) from that date until now
-
-To request a new API key is two API calls:
-
-- [User - Create Or Update](https://learn.microsoft.com/en-us/rest/api/apimanagement/user/create-or-update?view=rest-apimanagement-2022-08-01&tabs=HTTP)
-  - It's fine to call that on every request as if the user already exists
-    it won't fail
-  - The resource name is `discourse-user-<Discourse ID>-<random>`, or
-    `discourse-group-...` for a group. Never derive it from an email address or
-    group name: Azure is picky about characters, and replacing them can give two
-    people the same name, and so the same keys.
-  - Older ones were derived that way. We only use those once Azure's record of
-    the email address (or group name) matches exactly. See `services/azure_user_id.rb`.
-- [Subscription - Create Or Update](https://learn.microsoft.com/en-us/rest/api/apimanagement/subscription/create-or-update?view=rest-apimanagement-2022-08-01&tabs=HTTP)
-
-We save the user IDs as a custom field on the appropriate Discourse user or group. This allows us to manually change them to accomodate those generated by hand in the Azure UI before this plugin was built. Admins can change a group's user from its API keys page. To link an individual to an Azure user with a different email address, use the Rails console: `AzureUserId.confirm(User.find_by_username("..."), "<Azure user ID>")`.
+[MIT](LICENSE). Made by the [Royal College of Paediatrics and Child Health](https://www.rcpch.ac.uk), for the people using its [Digital Growth Charts API](https://growth.rcpch.ac.uk).

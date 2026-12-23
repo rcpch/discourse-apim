@@ -1,6 +1,9 @@
-# Monthly usage emails
+# Monthly usage emails without the plugin
 
-`s/monthly-usage-email.py` emails each API key owner a summary of last month's usage. It is a stopgap until the plugin does this itself (R40 in the [roadmap](../roadmap.md)). It needs only Python 3, and only reads from Azure.
+`s/monthly-usage-email.py` emails each API key owner a summary of last month's usage. It's for services that want to start before they can use the plugin's own reports. It needs only Python 3, and only reads from Azure.
+
+> [!IMPORTANT]
+> Stop using it when you turn on the plugin's reports, or people will get both. It stops working on 15 March 2027 anyway, when Microsoft [retires the reports it reads](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/analytics-dashboard-retirement-march-2027). The plugin reads the logs instead, so it isn't affected.
 
 Nothing is sent unless you pass `--send` or `--test-to`.
 
@@ -12,11 +15,11 @@ Each person gets one email covering all their keys that were used that month. Fo
 2. The key's owner in Azure, unless their address is internal.
 3. Nobody. The key is listed in the summary as having no contact.
 
-Internal owners are ignored because staff own many keys on customers' behalf, and keys the plugin creates for groups have placeholder addresses. In November 2026, 39 of the 74 keys used needed a contact.
+Internal owners are ignored because staff often own keys on customers' behalf, and keys the plugin creates for groups have placeholder addresses.
 
 ## Setup
 
-These steps are for the forum VM, whose managed identity can already read from API Management. The files hold customer addresses and a mail password, so keep them out of this repository, which is public.
+These steps are for an Azure virtual machine whose managed identity can read from API Management, such as the one your forum is on. The files hold customer addresses and a mail password, so keep them out of any repository.
 
 1. Copy the script and create a private directory for its files:
 
@@ -29,21 +32,21 @@ These steps are for the forum VM, whose managed identity can already read from A
 
    ```ini
    [azure]
-   subscription_id = 99e313f5-79fe-4480-b867-8daf2800cf22
-   resource_group = RCPCH-Dev-API-Growth
-   service_name = rcpch-apim
+   subscription_id = <Azure subscription ID>
+   resource_group = <resource group>
+   service_name = <service name>
 
    [usage]
    contacts = /etc/usage-email/contacts.csv
    sent_log = /etc/usage-email/sent.log
-   internal_domains = rcpch.ac.uk
+   internal_domains = example.com
 
    [mail]
    host = smtp.example.com
    port = 587
    username = ...
    password = ...
-   from = RCPCH APIs <apis@example.com>
+   from = Example APIs <apis@example.com>
    reply_to = someone-who-reads-it@example.com
    summary_to = someone-who-reads-it@example.com
    ```
