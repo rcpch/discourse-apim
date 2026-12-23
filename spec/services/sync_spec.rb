@@ -240,6 +240,18 @@ RSpec.describe DiscourseApim::Sync do
     end
   end
 
+  it "tells people when a new key's first call arrives" do
+    owner = Fabricate(:user, email: "customer@example.org")
+    sync
+    messages = -> { MessageBus.track_publish(key(sid).channel) { sync } }
+
+    expect(messages.call).to be_empty
+    azure.record(sid, Time.utc(2026, 12, 22, 14), success: 1)
+    expect(messages.call.sole.user_ids).to eq([owner.id])
+    azure.record(sid, Time.utc(2026, 12, 22, 14, 10), success: 1)
+    expect(messages.call).to be_empty
+  end
+
   it "starts again if the first time fails part way" do
     azure.record(sid, Time.utc(2025, 12, 5), success: 1)
     azure.record(sid, Time.utc(2026, 12, 20), success: 2)

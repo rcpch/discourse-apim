@@ -24,6 +24,7 @@ register_asset "stylesheets/apim.scss"
   download
   book
   paper-plane
+  far-circle
   far-pen-to-square
   arrow-up
   arrow-down

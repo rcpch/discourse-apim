@@ -81,6 +81,7 @@ module DiscourseApim
             days: days[key.id],
             problems: problems[key.id] || [],
             problems_known_from: summary.known_from,
+            first_call: (reference.first_call(key) if stats[key.id].status == "never_used"),
           )
         end
         .sort_by { |key| [key[:status] == "suspended" ? 1 : 0, -key[:calls], key[:name].downcase] }
@@ -137,6 +138,10 @@ module DiscourseApim
             path: DiscourseApim.reference_path(api.azure_id),
           )
         end
+    end
+
+    def reference
+      @reference ||= Reference.new(@guardian)
     end
 
     def plans

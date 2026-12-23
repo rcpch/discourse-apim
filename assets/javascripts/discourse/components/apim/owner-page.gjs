@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { ajax } from "discourse/lib/ajax";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import { ago, focusAfterRender, t } from "../../lib/apim.js";
 import ApimKeyCard from "./key-card.gjs";
@@ -57,6 +58,11 @@ export default class ApimOwnerPage extends Component {
   }
 
   @action
+  async reload() {
+    this.newData = await ajax("/apim/keys.json", { data: this.args.query });
+  }
+
+  @action
   updateReports(reports) {
     this.newData = { ...this.data, reports };
   }
@@ -69,6 +75,7 @@ export default class ApimOwnerPage extends Component {
       {{#each this.data.keys key="id" as |apiKey|}}
         <ApimKeyCard
           @apiKey={{apiKey}}
+          @onReload={{this.reload}}
           @owner={{this.data.owner}}
           @usageKnown={{this.data.synced_at}}
         />

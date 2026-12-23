@@ -58,6 +58,20 @@ module DiscourseApim
       }
     end
 
+    # Something to send with a new key. nil if we don't know of anything.
+    def first_call(key)
+      apis = Api.where(azure_id: key.api_ids).order(:name)
+      api, operation = apis.lazy.map { |a| [a, a.first_operation] }.find(&:last)
+
+      if operation
+        {
+          api: about(api),
+          endpoint: details(operation),
+          message_bus_last_id: MessageBus.last_id(key.channel),
+        }
+      end
+    end
+
     # For importing into other tools, with the address people here should use
     def document(id)
       api = find_api(id)

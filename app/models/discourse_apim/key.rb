@@ -58,6 +58,16 @@ module DiscourseApim
       plan&.name || api&.name || I18n.t("discourse_apim.all_apis")
     end
 
+    def channel
+      "/apim/keys/#{id}"
+    end
+
+    # For anyone who has just been told how to make one, and is waiting to see it
+    def announce_first_call
+      users = group ? GroupUser.where(group_id: group_id).pluck(:user_id) : [user_id].compact
+      MessageBus.publish(channel, {}, user_ids: users) if users.any?
+    end
+
     def spare_slot
       (SLOTS - [active_slot]).first
     end

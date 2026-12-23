@@ -44,6 +44,38 @@ RSpec.describe "API reference" do
     sync
   end
 
+  def allow_trying(id)
+    DiscourseApim::Operation.find_by!(azure_id: id).update!(try_it: true)
+  end
+
+  it "takes someone from no key to their first call" do
+    allow_trying("areas")
+    stub_request(:get, "https://example.azure-api.net/growth/v1/areas/M1%201AE").to_return(
+      body: { score: 7 }.to_json,
+    )
+    sign_in(jane)
+
+    visit("/u/jane/apim")
+    find(".apim-plan[data-plan='free'] .btn").click
+    expect(page).to have_css(".apim-first-call .--done", count: 1)
+    expect(page).to have_css(".apim-request pre", text: "Subscription-Key: YOUR_KEY")
+    find(".apim-request__key").click
+    azure_key = DiscourseApim::Key.sole
+    expect(page).to have_css(".apim-request pre", text: "Subscription-Key: #{azure_key.azure_id}")
+
+    find(".apim-request__try").click
+    fill_in("postcode", with: "M1 1AE")
+    expect(page).to have_css(".apim-request pre", text: "/areas/M1%201AE")
+    find(".apim-request__form .btn-primary").click
+    expect(page).to have_css(".apim-request__result:focus", text: '"score": 7')
+    expect(page).to have_css(".apim-first-call .--done", count: 2)
+
+    azure.record(azure_key.azure_id, 1.minute.ago, success: 1)
+    sync
+    expect(page).to have_css(".apim-first-call .--done", count: 3)
+    expect(page).to have_css(".apim-key .apim-figure", text: "1")
+  end
+
   it "can be read, filtered and asked about" do
     SiteSetting.discourse_apim_questions_category = Fabricate(:category, name: "Questions").id
     sign_in(jane)

@@ -144,6 +144,8 @@ module DiscourseApim
     private
 
     def usage
+      unused = Key.where(last_called_at: nil).ids
+
       read_logs("last_synced_at", "known_from") do |since|
         fetch_usage(since.beginning_of_day, hourly: false)
         fetch_usage([since, @now - Usage::HOURLY_RETENTION].max.beginning_of_hour, hourly: true)
@@ -155,6 +157,8 @@ module DiscourseApim
           DAYS_AT_ONCE,
         ) { |range| store_call_errors(@azure.call_errors(**range)) }
       end
+
+      Key.where(id: unused).where.not(last_called_at: nil).each(&:announce_first_call)
     end
 
     # Everything in the logs the first time, then back to the last update each time after,

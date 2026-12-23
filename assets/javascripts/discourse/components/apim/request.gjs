@@ -125,7 +125,7 @@ export default class ApimRequest extends Component {
   }
 
   get id() {
-    return "apim-request";
+    return `apim-request-${this.args.idSuffix ?? "main"}`;
   }
 
   get bodyId() {
@@ -230,7 +230,7 @@ export default class ApimRequest extends Component {
     this.sending = true;
     this.error = null;
     this.result = null;
-    const { api, endpoint } = this.args;
+    const { api, endpoint, onSent } = this.args;
 
     try {
       this.result = await ajax(`/apim/keys/${this.keyId}/try.json`, {
@@ -245,6 +245,7 @@ export default class ApimRequest extends Component {
           body: this.bodyText,
         }),
       });
+      onSent?.();
     } catch (error) {
       this.error = extractError(error);
     } finally {

@@ -114,6 +114,14 @@ en:
           one: "Show %{count} more"
           other: "Show %{count} more"
         known_from: "Causes from before %{date} aren't known."
+      first_call:
+        title: "Make your first call"
+        get_key: "Get a key"
+        send: "Send this request"
+        arrive: "See it arrive"
+        wait: "It takes about 15 minutes to reach us. This page updates by itself."
+        arrived: "Your first call arrived %{ago}"
+        done: "Done"
       request:
         language: "Language"
         copy: "Copy code"

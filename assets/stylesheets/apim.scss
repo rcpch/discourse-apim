@@ -249,6 +249,41 @@
   }
 }
 
+.apim-first-call {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2);
+
+    > .d-icon {
+      margin-top: 0.2em;
+      color: var(--primary-medium);
+    }
+
+    &.--done > .d-icon {
+      color: var(--success);
+    }
+
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      min-width: 0;
+    }
+  }
+}
+
 .apim-request {
   display: flex;
   flex-direction: column;

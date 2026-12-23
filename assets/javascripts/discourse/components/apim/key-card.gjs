@@ -3,6 +3,7 @@ import getURL from "discourse/lib/get-url";
 import { ago, explainStatus, formatDate, t } from "../../lib/apim.js";
 import ApimAllowance from "./allowance.gjs";
 import ApimConnection from "./connection.gjs";
+import ApimFirstCall from "./first-call.gjs";
 import ApimKeySecret from "./key-secret.gjs";
 import { describeLimits } from "./plans.gjs";
 import ApimStatus from "./status.gjs";
@@ -18,6 +19,9 @@ const WITH_ADVICE = [
 ];
 
 export default class ApimKeyCard extends Component {
+  // Stays once they've finished, so they can see that it worked
+  firstCall = this.args.apiKey.first_call;
+
   get headingId() {
     return `apim-key-${this.args.apiKey.id}`;
   }
@@ -39,7 +43,7 @@ export default class ApimKeyCard extends Component {
 
   get advice() {
     const { apiKey } = this.args;
-    return WITH_ADVICE.includes(apiKey.status)
+    return WITH_ADVICE.includes(apiKey.status) && !apiKey.first_call
       ? explainStatus("advice", apiKey)
       : null;
   }
@@ -106,6 +110,14 @@ export default class ApimKeyCard extends Component {
             </details>
           {{/if}}
         </div>
+      {{/if}}
+
+      {{#if this.firstCall}}
+        <ApimFirstCall
+          @apiKey={{@apiKey}}
+          @example={{this.firstCall}}
+          @onArrive={{@onReload}}
+        />
       {{/if}}
 
       {{#if @usageKnown}}
