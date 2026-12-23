@@ -43,6 +43,20 @@ RSpec.describe "API keys pages" do
     expect(page).to have_no_css("code", text: "primary")
   end
 
+  it "asks people to log in again if there's no other way to confirm it's them" do
+    skip "Discourse 2026.12 added this" if !defined?(Auth::SessionConfirmation)
+    SiteSetting.enable_local_logins_via_email = false
+    jane.user_password.destroy!
+    give_hospital_a_key
+    sign_in(jane)
+
+    visit("/g/hospital/apim")
+    find(".apim-show-key").click
+    expect(dialog).to have_content(I18n.t("js.user.confirm_access.external_login_required"))
+    dialog.click_ok
+    expect(page).to have_no_css("code", text: "primary")
+  end
+
   it "replaces a group's key without downtime" do
     SiteSetting.discourse_apim_confirm_before_showing_keys = false
     give_hospital_a_key
@@ -84,6 +98,7 @@ RSpec.describe "API keys pages" do
   it "keeps people's place when they use a keyboard" do
     SiteSetting.discourse_apim_confirm_before_showing_keys = false
     SiteSetting.discourse_apim_reports_enabled = true
+    SiteSetting.discourse_apim_alerts_enabled = true
     sync
     sign_in(jane)
     visit("/u/jane/apim")
@@ -100,7 +115,8 @@ RSpec.describe "API keys pages" do
     expect(page).to have_css(".apim-replacing h4:focus")
 
     # The second might come before the first is saved
-    find(".apim-reports input[value='monthly']").send_keys(:down, :down)
+    find(".apim-reports input[value='monthly']").send_keys(:down)
+    find(".apim-reports input[value='attention']").send_keys(:down)
     expect(page).to have_css(".apim-reports input[value='never']:checked:focus")
     try_until_success do
       expect(DiscourseApim::Recipient.find_by!(user: jane).frequency).to eq("never")

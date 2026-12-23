@@ -105,8 +105,16 @@ module DiscourseApim
     def session_confirmed?
       return true if !SiteSetting.discourse_apim_confirm_before_showing_keys
       return true if SiteSetting.enable_discourse_connect || !SiteSetting.enable_local_logins
-      return true if current_user.created_at > 5.minutes.ago
-      server_session["confirmed-session-#{current_user.id}"] == "true"
+
+      if defined?(::Auth::SessionConfirmation)
+        session = ::Auth::SessionConfirmation
+        session.fresh_login?(request, current_user) ||
+          session.confirmed?(request, current_user, local_logins_available: true)
+      else
+        # How Discourse did it before 2026.12
+        current_user.created_at > 5.minutes.ago ||
+          server_session["confirmed-session-#{current_user.id}"] == "true"
+      end
     end
 
     def show_secrets(action)

@@ -66,7 +66,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 | `discourse_apim_azure_tenant_id`, `_client_id` and `_client_secret` | How to sign in to Azure, if your site isn't hosted there | |
 | `discourse_apim_gateway_url` | Where people call your APIs, if you use your own domain | Azure's address |
 | `discourse_apim_dashboard_groups` | Groups that can see the dashboard. Admins always can. | Admins |
-| `discourse_apim_confirm_before_showing_keys` | Ask for a password or passkey before showing a key | On |
+| `discourse_apim_confirm_before_showing_keys` | Ask people to confirm it's them before showing a key | On |
 | `discourse_apim_reports_enabled` | Send usage reports | Off |
 | `discourse_apim_alerts_enabled` | Send alerts | Off |
 | `discourse_apim_default_report_frequency` | How often people get reports until they choose | Monthly |

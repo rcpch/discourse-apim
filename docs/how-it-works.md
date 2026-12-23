@@ -58,7 +58,7 @@ If someone's key has been suspended in Azure, they can't get round it by asking 
 | Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | Yes |
 | Choose who a key belongs to, set guides, hide plans | No | No | No | No | Yes |
 
-Anyone asking to see or replace a key has to confirm their password or passkey first, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
+Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
 Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans and guides, and downloads of the customer list.
 

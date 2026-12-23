@@ -1,6 +1,7 @@
 import { schedule } from "@ember/runloop";
 import ConfirmSession from "discourse/components/dialog-messages/confirm-session";
 import { ajax } from "discourse/lib/ajax";
+import User from "discourse/models/user";
 import I18n, { i18n } from "discourse-i18n";
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -132,12 +133,22 @@ export async function confirmedRequest(dialog, path, type) {
     return result;
   }
 
+  // The ways this person can do that. Before 2026.12, Discourse doesn't say.
+  const { methods } = await User.current().trustedSession();
+
+  if (methods && !Object.values(methods).flat().some(Boolean)) {
+    await dialog.alert(i18n("user.confirm_access.external_login_required"));
+    return null;
+  }
+
   return new Promise((resolve, reject) => {
     dialog.dialog({
       title: i18n("user.confirm_access.title"),
       type: "notice",
       bodyComponent: ConfirmSession,
-      didConfirm: () => ajax(path, { type }).then(resolve, reject),
+      bodyComponentModel: { methods },
+      didConfirm: () =>
+        confirmedRequest(dialog, path, type).then(resolve, reject),
       didCancel: () => resolve(null),
     });
   });
