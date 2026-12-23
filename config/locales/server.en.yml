@@ -41,6 +41,11 @@ en:
       never_used: "Not used yet"
       suspended: "Suspended"
       unknown: "No usage figures"
+    agreed:
+      paying: "Paying"
+      free: "Free"
+      ours: "Our own"
+      unknown: "Not known"
     key_removed: "[API key removed]"
     causes:
       invalid:
@@ -108,8 +113,12 @@ en:
       failed: "Failed (5xx)"
       other_errors: "Other (such as 400, 404, 422)"
       customer: "Customer"
+      organisation: "Organisation"
       owner: "Discourse owner"
       email: "Azure email"
+      contact: "Contact email"
+      purpose: "Used for"
+      agreed: "Agreed"
       plan: "Plan or API"
       status: "Status"
       calls: "Calls, last 30 days"

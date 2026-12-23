@@ -30,6 +30,7 @@ function signUp(plan) {
   );
 }
 
+const agreed = (plan) => t(`agreed.${plan.agreed ?? "unknown"}`);
 const editLabel = (plan) => t("dashboard.plans.set", { name: plan.name });
 
 export default <template>
@@ -45,6 +46,7 @@ export default <template>
               <th class="--calls" scope="col">{{t "dashboard.plans.calls"}}</th>
             {{/if}}
             <th scope="col">{{t "dashboard.plans.limit"}}</th>
+            <th scope="col">{{t "agreed.label"}}</th>
             <th scope="col">{{t "dashboard.plans.sign_up"}}</th>
             {{#if @canManage}}
               <td></td>
@@ -85,6 +87,10 @@ export default <template>
                     {{/if}}
                   {{/let}}
                 </span>
+              </td>
+              <td>
+                <span class="apim-table__label">{{t "agreed.label"}}</span>
+                {{agreed plan}}
               </td>
               <td>
                 <span class="apim-table__label">

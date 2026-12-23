@@ -8,12 +8,14 @@ import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
+  agreedWith,
   describeChange,
   describeLastCall,
   focusAfterRender,
   formatNumber,
   percentOf,
   t,
+  whoAndWhat,
 } from "../../lib/apim.js";
 import ApimMeter from "./meter.gjs";
 import ApimStatus from "./status.gjs";
@@ -21,12 +23,14 @@ import ApimStatus from "./status.gjs";
 const PAGE_SIZE = 25;
 const HIGH_REJECTED_SHARE = 0.2;
 const NO_PLAN = "none";
+const AGREED = ["paying", "free", "ours", "unknown"];
 
 const FILTERS = {
   all: () => true,
   attention: (key) => key.needs_attention,
   over_guide: (key) => key.status === "over_guide",
   no_owner: (key) => !key.owner,
+  no_purpose: (key) => !key.purpose,
   idle: (key) => key.status === "idle",
   never_used: (key) => key.status === "never_used",
   suspended: (key) => key.status === "suspended",
@@ -46,6 +50,12 @@ const COLUMNS = {
 const WITHOUT_USAGE = ["customer", "status"];
 
 const columnLabel = (column) => t(`dashboard.columns.${column}`);
+const agreedLabel = (agreed) => t(`agreed.${agreed}`);
+// Free is what most people would expect
+const agreedTag = (key) =>
+  ["paying", "ours"].includes(agreedWith(key))
+    ? agreedLabel(agreedWith(key))
+    : null;
 const calls = (key) => t("dashboard.calls", { calls: formatNumber(key.calls) });
 const change = (key) =>
   describeChange(key.calls, key.previous_calls, "dashboard");
@@ -63,6 +73,7 @@ export default class ApimCustomerTable extends Component {
   @tracked filter = "all";
 
   @tracked plan = null;
+  @tracked agreed = null;
   @tracked search = "";
   @tracked sort = "calls";
   @tracked ascending = false;
@@ -81,6 +92,10 @@ export default class ApimCustomerTable extends Component {
         return false;
       }
 
+      if (this.agreed && agreedWith(key) !== this.agreed) {
+        return false;
+      }
+
       return (
         !terms ||
         [
@@ -88,6 +103,9 @@ export default class ApimCustomerTable extends Component {
           key.owner?.name,
           key.azure_name,
           key.azure_email,
+          key.contact,
+          key.organisation,
+          key.purpose,
           key.label,
           key.reference,
           key.name,
@@ -173,6 +191,12 @@ export default class ApimCustomerTable extends Component {
   }
 
   @action
+  chooseAgreed(agreed) {
+    this.agreed = agreed;
+    this.shown = PAGE_SIZE;
+  }
+
+  @action
   type(event) {
     this.search = event.target.value;
     this.shown = PAGE_SIZE;
@@ -212,6 +236,20 @@ export default class ApimCustomerTable extends Component {
               {{t "dashboard.plan_none"}}
             </select.Option>
           {{/if}}
+        </DNativeSelect>
+        <DNativeSelect
+          aria-label={{t "agreed.label"}}
+          class="apim-customers__agreed"
+          @nonePlaceholder={{t "agreed.all"}}
+          @onChange={{this.chooseAgreed}}
+          @value={{this.agreed}}
+          as |select|
+        >
+          {{#each AGREED as |agreed|}}
+            <select.Option @value={{agreed}}>
+              {{agreedLabel agreed}}
+            </select.Option>
+          {{/each}}
         </DNativeSelect>
       </div>
 
@@ -266,13 +304,21 @@ export default class ApimCustomerTable extends Component {
                       {{on "click" (fn @onOpen key)}}
                     >{{key.customer}}</button>
                     <span class="apim-table__about">
-                      {{key.name}}
+                      {{whoAndWhat key}}
+                      {{#let (agreedTag key) as |tag|}}
+                        {{#if tag}}
+                          <span class="apim-table__tag">{{tag}}</span>
+                        {{/if}}
+                      {{/let}}
                       {{#unless key.owner}}
-                        <span class="apim-table__no-owner">
+                        <span class="apim-table__tag">
                           {{t "dashboard.no_owner"}}
                         </span>
                       {{/unless}}
                     </span>
+                    {{#if key.purpose}}
+                      <span class="apim-table__purpose">{{key.purpose}}</span>
+                    {{/if}}
                   </td>
                   <td class="--status"><ApimStatus
                       @status={{key.status}}

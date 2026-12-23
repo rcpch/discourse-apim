@@ -41,8 +41,12 @@ module DiscourseApim
     def csv_rows
       header = %w[
         customer
+        organisation
         owner
         email
+        contact
+        purpose
+        agreed
         plan
         status
         calls
@@ -58,8 +62,12 @@ module DiscourseApim
         .map do |row|
           [
             row[:customer],
+            row[:organisation],
             row[:owner]&.fetch(:name),
             row[:azure_email],
+            row[:contact],
+            row[:purpose],
+            I18n.t("discourse_apim.agreed.#{row[:arrangement] || row[:plan_agreed] || "unknown"}"),
             row[:name],
             I18n.t("discourse_apim.status.#{row[:status]}"),
             row[:calls],
@@ -101,8 +109,13 @@ module DiscourseApim
         customer: key.customer,
         owner: owner(key),
         azure_name: key.azure_user_name,
-        azure_email: key.azure_user_email,
+        azure_email: key.azure_contact,
+        contact: key.contact,
         label: key.display_name,
+        organisation: key.organisation,
+        purpose: key.purpose,
+        arrangement: key.arrangement,
+        plan_agreed: key.plan&.agreed,
         status: stats.status,
         needs_attention: Health::NEEDS_ATTENTION.include?(stats.status),
         problem: stats.problem,
@@ -162,6 +175,8 @@ module DiscourseApim
             quota_seconds: plan.quota_seconds,
             quota_tracked: plan.quota_tracked?,
             guide_calls_per_month: plan.guide_calls_per_month,
+            arrangement: plan.arrangement,
+            agreed: plan.agreed,
             rate_calls: plan.rate_calls,
             rate_seconds: plan.rate_seconds,
             keys: plan_keys.size,

@@ -8,9 +8,11 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import { formatNumber, t } from "../../lib/apim.js";
+import ApimAgreedSelect from "../apim/agreed-select.gjs";
 
 export default class ApimPlan extends Component {
   @tracked guide = this.args.model.plan.guide_calls_per_month ?? "";
+  @tracked arrangement = this.args.model.plan.arrangement ?? "";
   @tracked hidden = Boolean(this.args.model.plan.hidden);
   @tracked saving = false;
   @tracked flash = null;
@@ -27,6 +29,19 @@ export default class ApimPlan extends Component {
       quota_tracked &&
       t("dashboard.plans.guide_enforced", { limit: formatNumber(quota_calls) })
     );
+  }
+
+  // Nobody asks people to pay for a plan they can join by themselves
+  get unset() {
+    const { self_service, published } = this.args.model.plan;
+    return t(
+      self_service && published ? "agreed.free_for_all" : "agreed.unknown"
+    );
+  }
+
+  @action
+  chooseArrangement(arrangement) {
+    this.arrangement = arrangement ?? "";
   }
 
   @action
@@ -50,6 +65,7 @@ export default class ApimPlan extends Component {
         {
           type: "PUT",
           data: {
+            arrangement: this.arrangement,
             hidden: this.hidden,
             ...(!this.enforcedNote && { guide_calls_per_month: this.guide }),
           },
@@ -94,6 +110,19 @@ export default class ApimPlan extends Component {
               </p>
             </div>
           {{/if}}
+          <div>
+            <label for="apim-plan-agreed">{{t "agreed.label"}}</label>
+            <ApimAgreedSelect
+              aria-describedby="apim-plan-agreed-about"
+              id="apim-plan-agreed"
+              @onChange={{this.chooseArrangement}}
+              @unset={{this.unset}}
+              @value={{this.arrangement}}
+            />
+            <p class="apim-note" id="apim-plan-agreed-about">
+              {{t "agreed.plan_about"}}
+            </p>
+          </div>
           <label class="checkbox-label">
             <input
               checked={{this.hidden}}

@@ -7,6 +7,9 @@ module DiscourseApim
 
     SLOTS = %w[primary secondary]
 
+    # What's been agreed about paying. Azure doesn't record it, so somebody here has to.
+    ARRANGEMENTS = %w[paying free ours]
+
     belongs_to :user, optional: true
     belongs_to :group, optional: true
     belongs_to :plan,
@@ -31,7 +34,9 @@ module DiscourseApim
                 less_than: 1_000_000_000,
               },
               allow_nil: true
+    validates :arrangement, inclusion: { in: ARRANGEMENTS }, allow_nil: true
     validates :organisation, length: { maximum: 200 }
+    validates :contact, format: { with: EmailAddressValidator.email_regex }, allow_nil: true
     validates :purpose, length: { maximum: 2000 }
 
     before_save :keep_keys_out_of_details
@@ -53,11 +58,22 @@ module DiscourseApim
       return DiscourseApim.owner_name(owner) if owner
 
       name = display_name.presence
-      email = azure_user_email.presence
+      email = azure_contact
 
       # We name the keys we make after the plan and email address. Ones made by hand
       # in Azure are often named after the customer.
       email && (!name || name.include?(email)) ? email : name || azure_id
+    end
+
+    # nil if it's one we made up, as Azure needs an address for a group too
+    def azure_contact
+      email = azure_user_email.presence
+      email if email && email.exclude?("@#{SignUp::GROUP_EMAIL_HOST}.")
+    end
+
+    # What's been agreed for this key, or else for everyone on its plan. nil if nobody's said.
+    def agreed
+      arrangement || plan&.agreed
     end
 
     # What it can call

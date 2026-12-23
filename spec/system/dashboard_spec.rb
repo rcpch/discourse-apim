@@ -131,6 +131,19 @@ RSpec.describe "API dashboard" do
     expect(page).to have_css(row["trial"], text: "Up to 5 calls a minute")
   end
 
+  it "lets admins record what everyone on a plan has agreed to" do
+    sign_in(admin)
+    visit("/apim")
+    row = "tr[data-plan-id='#{DiscourseApim::Plan.find_by!(azure_id: "paid").id}']"
+    find("#{row} .btn").click
+    find("#apim-plan-agreed").select("Paying")
+    find(".apim-plan-modal .btn-primary").click
+
+    expect(page).to have_css(row, text: "Paying")
+    find(".apim-customers__agreed").select("Paying")
+    expect(page).to have_css(".--customers tbody tr", count: 1, text: "it@northshire.example")
+  end
+
   it "lets admins say who a key belongs to and set a guide limit" do
     sign_in(admin)
     visit("/apim")

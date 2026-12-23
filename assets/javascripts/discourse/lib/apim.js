@@ -134,6 +134,38 @@ export function focusAfterRender(selector, { onlyIfLost = false } = {}) {
   });
 }
 
+// What a customer has agreed to, which is the same as everyone else on their plan unless
+// your team has said otherwise
+export function agreedWith({ arrangement, plan_agreed }) {
+  return arrangement ?? plan_agreed ?? "unknown";
+}
+
+// What it means not to have chosen one
+export function describeUnset(planAgreed) {
+  return planAgreed
+    ? t("agreed.from_plan", { agreed: t(`agreed.${planAgreed}`) })
+    : t("agreed.unknown");
+}
+
+// For staff, under a customer's name
+export function whoAndWhat({ customer, organisation, name }) {
+  return organisation && organisation !== customer
+    ? `${organisation}, ${name}`
+    : name;
+}
+
+export function mailtoLink(email, { title, body } = {}) {
+  const address = `mailto:${encodeURIComponent(email).replace("%40", "@")}`;
+
+  if (!title) {
+    return address;
+  }
+
+  // Some email programs ignore line breaks without both of these characters
+  const text = encodeURIComponent(body.replaceAll("\n", "\r\n"));
+  return `${address}?subject=${encodeURIComponent(title)}&body=${text}`;
+}
+
 // Makes a request that hands out or changes a key. The server might first want
 // people to confirm it's them. Returns null if they'd rather not.
 export async function confirmedRequest(dialog, path, type) {

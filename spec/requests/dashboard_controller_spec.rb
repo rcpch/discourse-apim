@@ -173,6 +173,45 @@ RSpec.describe DiscourseApim::DashboardController do
     expect(plan.reload.guide_calls_per_month).to eq(2000)
   end
 
+  it "remembers who to write to, and what your team knows about a customer" do
+    sign_in(admin)
+    details = {
+      contact: " accounts@customer.example ",
+      organisation: "Customer Ltd",
+      purpose: "Charts\nfor schools",
+      arrangement: "paying",
+    }
+    put "/apim/dashboard/keys/#{key_id}.json", params: details
+    expect(response.parsed_body).to include(
+      "contact" => "accounts@customer.example",
+      "organisation" => "Customer Ltd",
+      "purpose" => "Charts\nfor schools",
+    )
+
+    get "/apim/dashboard/customers.csv"
+    expect(CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true).sole.to_h).to include(
+      "Organisation" => "Customer Ltd",
+      "Contact email" => "accounts@customer.example",
+      "Used for" => "Charts\nfor schools",
+      "Agreed" => "Paying",
+    )
+
+    # and an update from Azure doesn't touch it
+    sync
+    put "/apim/dashboard/keys/#{key_id}.json", params: { contact: "", arrangement: "" }
+    expect(key("free-customer")).to have_attributes(
+      organisation: "Customer Ltd",
+      contact: nil,
+      arrangement: nil,
+      agreed: "free",
+    )
+
+    [{ contact: "nonsense" }, { arrangement: "maybe" }, { organisation: "a" * 201 }].each do |bad|
+      put "/apim/dashboard/keys/#{key_id}.json", params: bad
+      expect(response.status).to eq(422)
+    end
+  end
+
   it "updates in the background, then tells open dashboards" do
     Jobs.run_immediately!
     azure.record("free-customer", 1.minute.ago, success: 5)

@@ -3,6 +3,8 @@
 module DiscourseApim
   # Creates a key on a plan. The caller decides who is allowed to.
   class SignUp
+    GROUP_EMAIL_HOST = "discourse-group-placeholders"
+
     class Suspended < StandardError
     end
 
@@ -61,7 +63,7 @@ module DiscourseApim
     # Azure needs an address and names. Nothing is ever sent to a group's.
     def email(azure_user)
       return @owner.email if !group?
-      "#{azure_user}@discourse-group-placeholders.#{Discourse.current_hostname}"
+      "#{azure_user}@#{GROUP_EMAIL_HOST}.#{Discourse.current_hostname}"
     end
 
     def names

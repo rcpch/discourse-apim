@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { ajax } from "discourse/lib/ajax";
@@ -10,12 +11,16 @@ import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DModal from "discourse/ui-kit/d-modal";
 import {
+  agreedWith,
   describeLastCall,
+  describeUnset,
   explainLeak,
   explainStatus,
   formatDate,
+  mailtoLink,
   t,
 } from "../../lib/apim.js";
+import ApimAgreedSelect from "../apim/agreed-select.gjs";
 import ApimAllowance from "../apim/allowance.gjs";
 import ApimStatus from "../apim/status.gjs";
 import ApimUsage from "../apim/usage.gjs";
@@ -23,8 +28,7 @@ import ApimUsage from "../apim/usage.gjs";
 export default class ApimCustomer extends Component {
   @tracked savedKey = null;
   @tracked details = null;
-  @tracked owner = this.ownerNames;
-  @tracked guide = this.apiKey.guide_calls_per_month ?? "";
+  @tracked form = this.current;
   @tracked saving = false;
   @tracked flash = null;
   @tracked flashType = null;
@@ -38,8 +42,37 @@ export default class ApimCustomer extends Component {
     return this.savedKey ?? this.args.model.apiKey;
   }
 
+  // What the form can change, by the names the server has for them
+  get current() {
+    const { owner, guide_calls_per_month } = this.apiKey;
+
+    return {
+      owner: owner?.name ?? "",
+      arrangement: this.apiKey.arrangement ?? "",
+      guide_calls_per_month: String(guide_calls_per_month ?? ""),
+      contact: this.apiKey.contact ?? "",
+      organisation: this.apiKey.organisation ?? "",
+      purpose: this.apiKey.purpose ?? "",
+    };
+  }
+
+  // Leaves out anything they haven't touched, as somebody else might be changing that
+  get changes() {
+    return Object.entries(this.form).filter(
+      ([name, value]) => value !== this.current[name]
+    );
+  }
+
+  get unchanged() {
+    return !this.changes.length;
+  }
+
   get ownerNames() {
-    return this.apiKey.owner ? [this.apiKey.owner.name] : [];
+    return this.form.owner ? [this.form.owner] : [];
+  }
+
+  get agreed() {
+    return t(`agreed.${agreedWith(this.apiKey)}`);
   }
 
   get reason() {
@@ -56,10 +89,6 @@ export default class ApimCustomer extends Component {
     return formatDate(this.apiKey.created_at, { year: "numeric" });
   }
 
-  get mailto() {
-    return `mailto:${this.apiKey.azure_email}`;
-  }
-
   get ownerUrl() {
     return getURL(this.apiKey.owner.path);
   }
@@ -74,13 +103,6 @@ export default class ApimCustomer extends Component {
     return !this.apiKey.allowance?.enforced;
   }
 
-  get unchanged() {
-    return (
-      this.owner.join() === this.ownerNames.join() &&
-      String(this.guide) === String(this.apiKey.guide_calls_per_month ?? "")
-    );
-  }
-
   async load() {
     try {
       this.details = await ajax(`/apim/keys/${this.apiKey.id}.json`, {
@@ -91,14 +113,23 @@ export default class ApimCustomer extends Component {
     }
   }
 
-  @action
-  chooseOwner(names) {
-    this.owner = names;
+  change(name, value) {
+    this.form = { ...this.form, [name]: value };
   }
 
   @action
-  typeGuide(event) {
-    this.guide = event.target.value;
+  chooseOwner(names) {
+    this.change("owner", names[0] ?? "");
+  }
+
+  @action
+  chooseArrangement(arrangement) {
+    this.change("arrangement", arrangement ?? "");
+  }
+
+  @action
+  type(name, event) {
+    this.change(name, event.target.value);
   }
 
   @action
@@ -110,12 +141,10 @@ export default class ApimCustomer extends Component {
         `/apim/dashboard/keys/${this.apiKey.id}.json`,
         {
           type: "PUT",
-          data: {
-            owner: this.owner[0] ?? "",
-            ...(this.canSetGuide && { guide_calls_per_month: this.guide }),
-          },
+          data: Object.fromEntries(this.changes),
         }
       );
+      this.form = this.current;
       this.args.model.onUpdate(this.apiKey);
       this.flash = t("dashboard.details.saved");
       this.flashType = "success";
@@ -151,15 +180,37 @@ export default class ApimCustomer extends Component {
           <dl class="apim-details">
             <dt>{{t "dashboard.details.plan"}}</dt>
             <dd>{{this.apiKey.name}}</dd>
-            {{#if (and this.apiKey.owner (not @model.canManage))}}
-              <dt>{{t "dashboard.details.owner"}}</dt>
-              <dd><a href={{this.ownerUrl}}>{{this.apiKey.owner.name}}</a></dd>
-            {{/if}}
+            {{#unless @model.canManage}}
+              <dt>{{t "agreed.label"}}</dt>
+              <dd>{{this.agreed}}</dd>
+              {{#if this.apiKey.owner}}
+                <dt>{{t "dashboard.details.owner"}}</dt>
+                <dd><a
+                    href={{this.ownerUrl}}
+                  >{{this.apiKey.owner.name}}</a></dd>
+              {{/if}}
+              {{#if this.apiKey.organisation}}
+                <dt>{{t "dashboard.details.organisation"}}</dt>
+                <dd>{{this.apiKey.organisation}}</dd>
+              {{/if}}
+              {{#if this.apiKey.purpose}}
+                <dt>{{t "dashboard.details.purpose"}}</dt>
+                <dd class="apim-about__purpose">{{this.apiKey.purpose}}</dd>
+              {{/if}}
+              {{#if this.apiKey.contact}}
+                <dt>{{t "dashboard.details.write_to"}}</dt>
+                <dd><a
+                    href={{mailtoLink this.apiKey.contact}}
+                  >{{this.apiKey.contact}}</a></dd>
+              {{/if}}
+            {{/unless}}
             {{#if this.apiKey.azure_email}}
               <dt>{{t "dashboard.details.contact"}}</dt>
               <dd>
                 {{this.apiKey.azure_name}}
-                <a href={{this.mailto}}>{{this.apiKey.azure_email}}</a>
+                <a
+                  href={{mailtoLink this.apiKey.azure_email}}
+                >{{this.apiKey.azure_email}}</a>
               </dd>
             {{/if}}
             {{#if @model.usageKnown}}
@@ -176,7 +227,7 @@ export default class ApimCustomer extends Component {
           </dl>
 
           {{#if @model.canManage}}
-            <form class="apim-customer-modal__manage">
+            <form class="apim-form apim-customer-modal__manage">
               <div>
                 <label for="apim-owner-filter">
                   {{t "dashboard.details.owner"}}
@@ -189,13 +240,26 @@ export default class ApimCustomer extends Component {
                     excludeCurrentUser=false
                     filterPlaceholder="discourse_apim.dashboard.details.choose_owner"
                   }}
-                  @value={{this.owner}}
+                  @value={{this.ownerNames}}
                 />
                 {{#unless this.apiKey.owner}}
                   <p class="apim-note">
                     {{t "dashboard.details.no_owner"}}
                   </p>
                 {{/unless}}
+              </div>
+              <div>
+                <label for="apim-agreed">{{t "agreed.label"}}</label>
+                <ApimAgreedSelect
+                  aria-describedby="apim-agreed-about"
+                  id="apim-agreed"
+                  @onChange={{this.chooseArrangement}}
+                  @unset={{describeUnset this.apiKey.plan_agreed}}
+                  @value={{this.form.arrangement}}
+                />
+                <p class="apim-note" id="apim-agreed-about">
+                  {{t "agreed.about"}}
+                </p>
               </div>
               {{#if this.canSetGuide}}
                 <div>
@@ -207,14 +271,53 @@ export default class ApimCustomer extends Component {
                     id="apim-guide"
                     min="1"
                     type="number"
-                    value={{this.guide}}
-                    {{on "input" this.typeGuide}}
+                    value={{this.form.guide_calls_per_month}}
+                    {{on "input" (fn this.type "guide_calls_per_month")}}
                   />
                   <p class="apim-note" id="apim-guide-about">
                     {{t "dashboard.details.guide_about"}}
                   </p>
                 </div>
               {{/if}}
+              <div>
+                <label for="apim-contact">
+                  {{t "dashboard.details.write_to"}}
+                </label>
+                <input
+                  aria-describedby="apim-contact-about"
+                  id="apim-contact"
+                  type="email"
+                  value={{this.form.contact}}
+                  {{on "input" (fn this.type "contact")}}
+                />
+                <p class="apim-note" id="apim-contact-about">
+                  {{t "dashboard.details.write_to_about"}}
+                </p>
+              </div>
+              <div>
+                <label for="apim-organisation">
+                  {{t "dashboard.details.organisation"}}
+                </label>
+                <input
+                  id="apim-organisation"
+                  maxlength="200"
+                  type="text"
+                  value={{this.form.organisation}}
+                  {{on "input" (fn this.type "organisation")}}
+                />
+              </div>
+              <div class="apim-customer-modal__purpose">
+                <label for="apim-purpose">
+                  {{t "dashboard.details.purpose"}}
+                </label>
+                <textarea
+                  id="apim-purpose"
+                  maxlength="2000"
+                  rows="3"
+                  value={{this.form.purpose}}
+                  {{on "input" (fn this.type "purpose")}}
+                ></textarea>
+              </div>
             </form>
           {{else if (not this.apiKey.owner)}}
             <p class="apim-note">{{t "dashboard.no_owner"}}</p>

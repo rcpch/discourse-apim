@@ -40,8 +40,8 @@ module DiscourseApim
         end
       end
 
-      if params.key?(:guide_calls_per_month)
-        key.guide_calls_per_month = params[:guide_calls_per_month].presence
+      %i[guide_calls_per_month arrangement organisation purpose contact].each do |name|
+        key[name] = params[name].to_s.strip.presence if params.key?(name)
       end
 
       return render_json_error(key) if !key.save
@@ -51,6 +51,7 @@ module DiscourseApim
       if changes.key?("guide_calls_per_month")
         audit("guide_changed", key, guide_calls_per_month: key.guide_calls_per_month)
       end
+      audit("arrangement_changed", key, arrangement: key.arrangement) if changes.key?("arrangement")
 
       render json: Dashboard.new(guardian).row_for(key)
     end
@@ -60,6 +61,7 @@ module DiscourseApim
       plan.guide_calls_per_month = params[:guide_calls_per_month].presence if params.key?(
         :guide_calls_per_month,
       )
+      plan.arrangement = params[:arrangement].presence if params.key?(:arrangement)
       plan.hidden = params[:hidden] if params.key?(:hidden)
       return render_json_error(plan) if !plan.save
 
@@ -67,6 +69,7 @@ module DiscourseApim
         "apim_plan_changed",
         plan: plan.name,
         guide_calls_per_month: plan.guide_calls_per_month,
+        arrangement: plan.arrangement,
         hidden: plan.hidden,
       )
       render json: Dashboard.new(guardian)

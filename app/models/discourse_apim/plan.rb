@@ -11,6 +11,7 @@ module DiscourseApim
                 less_than: 1_000_000_000,
               },
               allow_nil: true
+    validates :arrangement, inclusion: { in: Key::ARRANGEMENTS }, allow_nil: true
 
     scope :offered, -> { where(published: true, hidden: false) }
 
@@ -19,6 +20,12 @@ module DiscourseApim
     # those.
     def quota_tracked?
       quota_calls.present? && quota_seconds >= 1.day
+    end
+
+    # What people on this plan have agreed to. If they can get a key by themselves, nobody has
+    # asked them to pay.
+    def agreed
+      arrangement || ("free" if self_service && published)
     end
 
     def api_names

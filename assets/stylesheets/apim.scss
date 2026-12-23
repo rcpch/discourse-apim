@@ -961,8 +961,15 @@
     font-size: var(--font-down-1);
   }
 
-  &__no-owner {
-    margin-left: var(--space-2);
+  &__purpose {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: var(--font-down-1);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+
+  &__tag {
     padding: 0 var(--space-1);
     background: var(--primary-low);
     white-space: nowrap;
@@ -1062,7 +1069,7 @@
     margin-bottom: var(--space-1);
   }
 
-  input[type="number"] {
+  input:not([type="checkbox"], [type="radio"]) {
     margin-bottom: var(--space-1);
   }
 }
@@ -1081,12 +1088,16 @@
   &__manage {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: var(--space-6);
-    margin: 0;
+    gap: var(--space-5) var(--space-6);
+    max-width: none;
 
     @include viewport.until(sm) {
       grid-template-columns: 1fr;
     }
+  }
+
+  &__purpose {
+    grid-column: 1 / -1;
   }
 }
 
