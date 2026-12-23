@@ -9,13 +9,14 @@ Make this the best place to use an API that runs on Azure API Management (APIM),
 - IT and integration staff who look after a live system, such as a hospital's, share responsibility across a team, and mostly want to know when something needs attention.
 - Developers trying the API for the first time, who want a working call within minutes.
 - The people running the service, who need to see problems before customers report them.
+- The people who look after its customers, who need to know who to talk to and why. They shouldn't have to learn Azure to find out.
 
 Guiding principles:
 
 - Quiet by default. Regular reports are at the customer's chosen pace. Alerts are only for things they can act on.
 - Answer "is it working?" first, on every page and in every email.
 - Teams own keys, people come and go. Nothing important should depend on one person's inbox.
-- Never put a key in an email, notification or log. Never show raw request addresses, which can contain postcodes.
+- Never put a key in an email, notification or log. Never show raw request addresses, which can contain postcodes. Never copy callers' IP addresses out of Azure.
 - Say how fresh a figure is, and whether a limit is enforced by Azure or is for guidance.
 - Every action that changes access is recorded, and reversible where possible.
 - Never use the production APIM instance for development that writes (see [docs/test-apim-runbook.md](docs/test-apim-runbook.md)).
@@ -49,27 +50,35 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [x] **R67 - Leaked key protection** - takes a key out of a post, message or chat before it's saved, and tells whoever wrote it and whoever owns it. Keys are recognised by their fingerprints, so they're still never stored.
 - [x] **R41 - Key and access notices** - the team is told when a key is created, replaced, suspended, posted or moved to another plan. For changes made in Azure, only the service's activity log says who did it.
 
-## Release 3 - Run it as a service
+## Release 3 - Know your customers
+
+- [x] **R79 - Who to contact** - customers who reach a limit, go over a guide, seem to have more than one key on a limited plan, have been taken off their plan, or are suddenly much busier. Each comes with the figures, a plan that would suit them, and an email or message to start from. A note can take someone off the list for a while.
+- [x] **R80 - Who's paying** - Azure doesn't record it, so the team does, for a plan or for one customer. Marking a key as the team's own keeps it off the list of who to contact.
+- [x] **R81 - What each key is for** - people say which organisation they're from and what they'll use a key for before they get one. Anyone who hasn't said is asked on their keys page and in their reports.
+- [x] **R82 - Endpoints each key uses** - on the customer's own page as well as the dashboard, for the last month, three months or year.
+- [x] **R53 - Admin permissions** - `discourse_apim_dashboard_groups` chooses who can see the dashboard, and `discourse_apim_manager_groups` who can make changes there too.
+- [~] **R71 - Monthly service report** - a weekly or monthly email for the team, with calls, who to contact, the biggest customers, and keys that started or stopped being used. Still to do: availability, response times, incidents and support volume.
+
+## Release 4 - Run it as a service
 
 - [~] **R68 - Give every key an owner** - keys with no owner have their own list on the dashboard, and each can be given to a person or group in one step. Still to do: point out keys that staff own on a customer's behalf.
-- [ ] **R69 - Tell the people a change affects** - pick an endpoint and message only the teams that have used it recently. For changes with clinical safety implications, ask for confirmation, chase those who haven't replied, and keep the record.
+- [ ] **R83 - Spot keys used in web pages** - anyone who opens a page can copy the key in it. Browsers check with an API just before they call it, and Azure logs those checks, so we can tell which keys are used that way. Ask the owner to call from their own server instead, and show the team. Azure can do the comparing, as it does for R79.
+- [ ] **R69 - Tell the people a change affects** - pick an endpoint and message only the teams that have used it recently, which R82 now records. For changes with clinical safety implications, ask for confirmation, chase those who haven't replied, and keep the record.
 - [ ] **R70 - Status and incidents** - a public page with availability and response times, and a banner on key pages during an incident or planned maintenance.
-- [ ] **R71 - Monthly service report** - calls, availability, response times, new and lost customers, incidents and support volume, drafted automatically for the API's owner.
 - [ ] **R51 - Request a different plan** - ask from the key page. Staff approve from Discourse's review queue, and the change is made in Azure.
 - [ ] **R47 - Find a key's owner** - paste a key or Azure subscription ID to get its owner, plan and usage. For support and incident response.
 - [ ] **R44 - Suspend or replace any key** - for staff, with a reason that is sent to the owner.
 - [ ] **R72 - Customer details beside support topics** - staff see the poster's plan, usage and recent errors next to their topic.
-- [~] **R49 - List consumers by tier and usage band** - the dashboard filters by plan and by status, such as near a limit or not used lately. Still to do: choose your own usage range, and an API.
+- [~] **R49 - List consumers by tier and usage band** - the dashboard filters by plan, by who's paying and by status, such as near a limit or not used lately. Still to do: choose your own usage range, and an API.
 - [ ] **R50 - Bulk contact** - from any R49 filter, message all matching users via Discourse group PM or email. Where possible, use the tier groups directly; for ad hoc filters, populate a temporary or automatic group and message that.
 - [x] **R52 - Audit log** - every action that affects access (creating, showing, replacing and reassigning keys, and changing plans) is in Discourse's staff action log. New actions need to do the same.
-- [~] **R53 - Admin permissions** - `discourse_apim_dashboard_groups` chooses who can see the dashboard. Still to do: let a group make changes there too, which only admins can now.
 
-## Release 4 - Go further
+## Release 5 - Go further
 
 - [ ] **R73 - Alerts in Microsoft Teams** - send R39, R62 and incident alerts to a team's channel.
 - [ ] **R74 - Test plan with canned responses** - predictable answers with no limit, for automated tests. APIM can return these without calling the real API.
 - [ ] **R75 - Ask your AI assistant** - offer usage, errors and the API reference through Discourse's built-in MCP server, so developers can ask about them from their editor. Read-only, never returns keys, off by default.
-- [ ] **R76 - Financial year summary** - April to March usage for each team, for budgets and contract renewals.
+- [ ] **R76 - Financial year summary** - April to March usage for each team, for budgets and contract renewals, and successful calls by calendar month for each paying customer, for invoices.
 - [ ] **R77 - Retire idle keys** - ask owners of long unused keys whether they still need them, then suspend with notice. Fewer live keys means less to leak.
 - [ ] **R46 - Key expiry** - optional maximum key age per tier with advance notice (R41) before expiry.
 - [ ] **R45 - Key history** - keep a record of past credentials (fingerprint, created, rotated, revoked, by whom), never the raw secret, so old keys can still be attributed in usage history.

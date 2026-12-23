@@ -112,7 +112,7 @@ az rest --method put --url "$APIM_URL/diagnostics/azuremonitor?api-version=2022-
   \"properties\": {
     \"loggerId\": \"$APIM_ID/loggers/azuremonitor\",
     \"sampling\": {\"samplingType\": \"fixed\", \"percentage\": 100},
-    \"logClientIp\": false
+    \"logClientIp\": true
   }
 }"
 ```
@@ -122,8 +122,9 @@ az rest --method put --url "$APIM_URL/diagnostics/azuremonitor?api-version=2022-
 Some settings matter to the plugin:
 
 - Sampling has to be 100%, or the figures will be too low. It's under **APIs > All APIs > Settings > Diagnostic Logs > Azure Monitor**, and single APIs can have their own.
+- **Log client IP address**, in the same place, lets the plugin notice keys [whose calls come from the same places](how-it-works.md#comparing-where-calls-come-from). Azure does the comparing, and the plugin never sees the addresses. Everything else works without it.
 - It doesn't need request or response bodies. Leave those off, as they could contain personal data.
-- 30 days of logs is enough, which is what Azure keeps unless you choose longer. The plugin copies the daily totals and keeps those for good. Azure charges for logs by size.
+- 30 days of logs is enough, which is what Azure keeps unless you choose longer. The plugin copies the daily totals and keeps those for good. If you keep logs for longer, it can compare where calls come from over up to a year. Azure charges for logs by size.
 - The `ApiManagementGatewayLogs` table has to be on the Analytics plan, which is the default. The plugin can't read Basic or Auxiliary tables.
 - The workspace's access control mode has to be "Use resource or workspace permissions", which it will be unless it was made before March 2019.
 

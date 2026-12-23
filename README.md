@@ -2,7 +2,7 @@
 
 A developer portal for [Azure API Management](https://azure.microsoft.com/products/api-management), inside your [Discourse](https://www.discourse.org) forum.
 
-People who use your APIs get their keys, see their usage and hear about problems in the same place they come for help. Your team gets one page with every customer on it, which is hard to get from Azure.
+People who use your APIs get their keys, see their usage and hear about problems in the same place they come for help. Your team sees every customer on one page, with who needs help and who might need a bigger plan. That's hard to get from Azure.
 
 ![The API dashboard. Customers who need attention come first, each with the reason, then a chart of calls by day, then every customer with their status, calls, limit and last call.](docs/images/dashboard.png)
 
@@ -15,7 +15,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Get a key for any plan you've opened to everyone.
 - See whether each key is working, when it was last used and how much of its limit is left.
 - See calls by day for the last month, three months or year, and download them.
-- See why calls were rejected, endpoint by endpoint, and what to do about it.
+- See which endpoints a key calls most, why any calls were rejected, and what to do about it.
 - Ask your team for help, with the key's plan, usage and errors already filled in.
 - Replace a key without downtime. Every Azure key comes with a spare, and the page takes you through switching to it.
 - Share keys with a team. Everyone in a Discourse group sees its keys, so nothing depends on one person.
@@ -32,13 +32,21 @@ People who use your APIs get their keys, see their usage and hear about problems
 **For your team**, on a dashboard you can open to any group:
 
 - See who needs attention, and why.
+- See who to talk to about their plan: customers who reach their limit, go over what they've agreed to, seem to be using several free keys, or are suddenly much busier. Each comes with the figures, a plan that would suit them and a message to start from.
+- Record who's paying, which Azure doesn't, and keep notes about each customer.
+- See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
 - Search, sort, filter and download every customer, with their plan, usage, trend and last call.
 - Choose which person or group each key belongs to, including keys made in Azure before you installed this.
 - Set guide limits, for plans where you want people to know what's expected but never want to cut them off.
 - Hear when a key is created, replaced, suspended or moved to another plan.
+- Get a summary by email every week or month.
 
-![A group's API keys page. One key is working normally. Below that are how much of its guide limit has been used, a button to show the key, a chart of its calls by day, the calls that were rejected with the reason for each, and a button to ask for help.](docs/images/keys.png)
+![The dashboard's list of who to contact. Three made-up customers are listed: one reached their limit, one is over their guide, and one has two keys on a limited plan. Each has the figures behind that, whether they're paying, and buttons to email them or add a note. For the first two it says which plan would be enough.](docs/images/contact.png)
+
+*Who to contact, worked out from their usage.*
+
+![A group's API keys page. One key is working normally. Below that are what it's for, how much of its guide limit has been used, a button to show the key, a chart of its calls by day, the endpoints it called, the calls that were rejected with the reason for each, and a button to ask for help.](docs/images/keys.png)
 
 *A team's API keys page.*
 
@@ -69,9 +77,9 @@ People who use your APIs get their keys, see their usage and hear about problems
 2. In Azure, let your site manage the service and read its logs. [Setting up Azure](docs/azure-setup.md) has the commands.
 3. In your site's settings, at `/admin/plugins/discourse-apim/settings`, fill in the service name, subscription ID and resource group.
 4. Open **API dashboard** in the sidebar. The first update takes about a minute, or longer if your logs go back a long way.
-5. Give keys without an owner to the right people or groups, and set any guide limits.
+5. Give keys without an owner to the right people or groups, and set any guide limits. Under **Who to contact**, say who's paying and which keys are your own.
 6. Open **API reference** in the sidebar. Save an example for any endpoint that needs a better one, and choose which endpoints people can send requests to from there.
-7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys.
+7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys. If other people should see the dashboard or make changes on it, choose their groups too.
 8. When you're happy with what you see, turn on reports and alerts. Nobody gets an email until you do.
 
 ## Settings
@@ -85,13 +93,17 @@ People who use your APIs get their keys, see their usage and hear about problems
 | `discourse_apim_azure_tenant_id`, `_client_id` and `_client_secret` | How to sign in to Azure, if your site isn't hosted there | |
 | `discourse_apim_gateway_url` | Where people call your APIs, if you use your own domain | Azure's address |
 | `discourse_apim_dashboard_groups` | Groups that can see the dashboard. Admins always can. | Admins |
+| `discourse_apim_manager_groups` | Groups that can also make changes on it, such as who owns each key and who's paying | Admins |
 | `discourse_apim_team_group` | The group that looks after your APIs. People can ask it for help. | None |
 | `discourse_apim_team_notices` | Tell that group about changes to keys | On |
 | `discourse_apim_reference_groups` | Groups that can read the API reference | Everyone with an account |
 | `discourse_apim_questions_category` | Category to suggest for questions about an endpoint | None |
+| `discourse_apim_ask_purpose` | Ask people what a key is for before they get one | On |
 | `discourse_apim_confirm_before_showing_keys` | Ask people to confirm it's them before showing a key | On |
 | `discourse_apim_remove_posted_keys` | Take keys out of posts, messages and chat | On |
-| `discourse_apim_reports_enabled` | Send usage reports | Off |
+| `discourse_apim_compare_callers` | Look for customers with several keys by comparing where their calls come from | On |
+| `discourse_apim_shared_email_domains` | Email domains that people from different organisations use | Gmail, Outlook and others like them |
+| `discourse_apim_reports_enabled` | Send usage reports, and your team's summary | Off |
 | `discourse_apim_alerts_enabled` | Send alerts | Off |
 | `discourse_apim_default_report_frequency` | How often people get reports until they choose | Monthly |
 | `discourse_apim_timezone` | Timezone for reports, such as `Europe/London` | UTC |
@@ -101,6 +113,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Keys aren't stored in Discourse, or put in emails or logs. They're fetched from Azure each time they're needed. Creating, showing, replacing and reassigning keys is recorded in the staff action log.
 - The dashboard never shows keys. Admins can see a group's key on the group's page, but never a person's.
 - Azure decides what's blocked. If a plan has a quota in Azure, people see that limit. Guide limits set here are only ever shown.
+- IP addresses never reach Discourse. To notice one customer using several keys, Azure compares the addresses in its own logs and says which keys match.
 - Figures are a few minutes old. They're updated every 10 minutes, and days are in UTC. History starts where your logs do, and is then kept even after Azure deletes the logs.
 - It's in English only for now.
 

@@ -16,6 +16,9 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [API reference](#api-reference)
 - [Asking your team for help](#asking-your-team-for-help)
 - [What your team is told](#what-your-team-is-told)
+- [Who's paying](#whos-paying)
+- [Who to contact](#who-to-contact)
+- [Your team's summary](#your-teams-summary)
 - [What's stored, and what isn't](#whats-stored-and-what-isnt)
 
 ## Azure's names for things
@@ -34,7 +37,7 @@ Azure also has groups, but the plugin doesn't use them.
 
 Each key belongs to one person or one Discourse group. The first of these that applies decides which:
 
-1. An admin's choice on the dashboard.
+1. What your team chose on the dashboard.
 2. An Azure user already known to be theirs, because the plugin made it for them or matched it before.
 3. An Azure user with exactly the same email address as the main one on a Discourse account, which Discourse has checked.
 
@@ -42,7 +45,7 @@ This runs with every update, so if a customer with a key joins your forum later,
 
 People keep their keys when they change their email address. Someone new who takes over an old address doesn't get them.
 
-Keys that match nobody are listed on the dashboard under **No owner**, for an admin to assign. Until then nobody but your team can see them, and nobody gets reports or alerts about them.
+Keys that match nobody are listed on the dashboard under **No owner**, for an admin or manager to assign. Until then nobody but your team can see them, and nobody gets reports or alerts about them.
 
 Azure's built-in all-access key is left out, because it opens every API.
 
@@ -54,20 +57,31 @@ Each plan is shown with its limits, its APIs, and its description from Azure, wh
 
 If someone's key has been suspended in Azure, they can't get round it by asking for another on the same plan.
 
+### What it's for
+
+Before someone gets a key of their own, they say which organisation they're from and what they'll use it for. They can change this later. Anyone who hasn't said is asked on their API keys page and in their usage reports. When an admin gives a group a key, it's up to the group to fill this in.
+
+Your team sees the answers on the dashboard, which can also list the keys that nobody has explained. `discourse_apim_ask_purpose` turns the questions off.
+
 ## Who can do what
 
-| | People, with their own keys | Group members | Group owners | Dashboard groups | Admins |
-| --- | --- | --- | --- | --- | --- |
-| See usage and status | Yes | Yes | Yes | Everyone's | Everyone's |
-| See the key itself | Yes | Yes | Yes | No | Groups' only |
-| Replace a key | Yes | Only if the group has no owners | Yes | No | Groups' only |
-| Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - |
-| Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | Yes |
-| Choose who a key belongs to, set guides, hide plans, change the API reference | No | No | No | No | Yes |
+| | People, with their own keys | Group members | Group owners | Dashboard groups | Manager groups | Admins |
+| --- | --- | --- | --- | --- | --- | --- |
+| See usage and status | Yes | Yes | Yes | Everyone's | Everyone's | Everyone's |
+| See the key itself | Yes | Yes | Yes | No | No | Groups' only |
+| Replace a key | Yes | Only if the group has no owners | Yes | No | No | Groups' only |
+| Say what a key is for | Yes | Only if the group has no owners | Yes | No | Yes | Yes |
+| Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - | - |
+| Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | No | Yes |
+| See [who to contact](#who-to-contact), and keep notes | No | No | No | Yes | Yes | Yes |
+| Choose who a key belongs to, say who's paying, set guides, hide plans | No | No | No | No | Yes | Yes |
+| Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
+
+Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager groups are in `discourse_apim_manager_groups`, and need to be in the other setting too. Managers can make themselves the owner of any key and then see it, so choose people you'd trust with your customers' keys.
 
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans, guides and the API reference, and downloads of the customer list.
+Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans, guides, who's paying and the API reference, and downloads of the customer list.
 
 [API reference](#who-can-see-it) says who can read about each API.
 
@@ -86,6 +100,7 @@ Calls with a missing or wrong key aren't included, as nobody can tell whose they
 - "The last 30 days" is today and the 29 days before.
 - Calls normally appear within about 10 minutes, but now and then Azure takes hours to log one. Each update rereads the six hours before the last one, to catch those.
 - The first update reads everything in your logs, and pages say where that starts. Figures by day are then kept for good. Figures by hour are kept for 40 days.
+- Each key's page also lists the 25 endpoints it called most, whether or not the calls worked. Those figures are kept by day for 400 days.
 - If a key is deleted in Azure, its figures are deleted here.
 
 ## Why calls went wrong
@@ -250,6 +265,74 @@ Each notification opens that customer on the dashboard, if the key still exists.
 
 The plugin can't tell who made a change in Azure. That's in your service's **Activity log** in the Azure portal.
 
+## Who's paying
+
+Azure doesn't record what you've agreed with each customer, so your team says so on the dashboard. Open a plan to set it for everyone on it, or a customer to set it only for them.
+
+| Agreed | What your team might be told to contact them about |
+| --- | --- |
+| Paying | Reaching a limit, going over a guide, or being much busier than usual |
+| Free | Any of those, or having [more than one key](#customers-with-more-than-one-key) on a limited plan |
+| Our own | Nothing. They're left out of the customers in your team's summary too |
+| Not known | Anything on [the list](#who-to-contact). They're also listed for your team to check, if they have no limit and made more calls in the last 30 days than your smallest plan allows |
+
+Plans that anyone can join count as free unless you say otherwise.
+
+## Who to contact
+
+The dashboard's second tab lists customers your team might want to talk to, each with the reason, a plan that would suit them, and an email or message to start from. Nothing is sent until one of you sends it. It's worked out from usage, so check before you get in touch.
+
+| Listed under | When |
+| --- | --- |
+| Reached their limit | Azure blocked any of their calls in the last 90 days because they'd used up their limit. They're left out if they also use another key that allows enough, as they might only be testing with this one |
+| Over their guide | They went over a guide limit this month, or in any of the three before |
+| Taken off their plan | Their key was made here for a plan but isn't on one now, has no limit, and made more calls in the last 30 days than that plan allows |
+| More than one key on a limited plan | See [below](#customers-with-more-than-one-key) |
+| Much busier than usual | They made at least three times as many calls in the last 7 days as in any week from three months ago to one month ago, and at least 500 more. Someone who goes live stays here for about a month. Keys less than eight weeks old aren't included, and it needs 12 weeks of figures before it can tell |
+
+Each customer is listed once, under the first of these that applies, with every reason beside it.
+
+The plan it suggests is the smallest one on offer that allows enough calls and covers the same APIs. It can only suggest plans with a limit in Azure or a guide set here.
+
+### Customers with more than one key
+
+Someone who keeps reaching a free plan's limit could sign up again with another email address. So the plugin links keys that have the same:
+
+- owner here
+- email address in Azure, ignoring dots and anything after a `+`
+- first and last name
+- work email domain, which means any that isn't in `discourse_apim_shared_email_domains`. Add ones that people from different organisations use, such as a health service's.
+- places that their calls come from, as explained below
+
+Colleagues often have a key each, and that's fine. Linked keys are only listed if they made more successful calls between them than one key allows, with at least two of them making a tenth of that or more. That has to be within the time the plan's limit covers, such as 30 days, at any point in the last year.
+
+The first four don't count for your own team, who might have made keys for lots of different customers. That's anyone who can see the dashboard, and anyone with an email address at the same work domain.
+
+### Comparing where calls come from
+
+Once a day, the plugin asks Azure to compare the IP addresses in the service's logs over the last year. Two keys match if at least half of each one's calls came from the same addresses. It ignores addresses that more than three keys use, as those are usually a cloud provider's or a large network's, and keys that made fewer than 10 calls.
+
+Azure sends back which keys match, and what share of their calls did. The addresses never leave Azure. This only works if your logs [include them](azure-setup.md#2-keep-the-services-logs), and `discourse_apim_compare_callers` turns it off.
+
+IP addresses can be personal data, so check that your privacy notice says you use them to spot misuse.
+
+### Keeping track
+
+Anyone who can see the dashboard can add notes about a customer, which the customer never sees. A note can also take them off the list for a month, three months or a year. After that they're listed again if there's still a reason.
+
+In many countries people can ask for a copy of what you hold about them, so only write what you'd be happy for them to read.
+
+## Your team's summary
+
+Members of `discourse_apim_team_group` who can see the dashboard get a summary of the whole service by email. It goes out at the same times as [reports](#reports), and only if those are turned on. It has:
+
+- how many calls there were, compared with the period before
+- who to contact, and why
+- the ten customers with the most calls
+- which keys were used for the first time, and which stopped being used
+
+They get it as often as `discourse_apim_default_report_frequency` says, until they choose weekly, monthly or never under **Summary emails** on the dashboard. Other people who can see the dashboard only get it if they choose to.
+
 ## What's stored, and what isn't
 
 Discourse's database gets:
@@ -257,9 +340,12 @@ Discourse's database gets:
 - the names, descriptions and limits of your plans and APIs, and each API's definition
 - each customer's name and email address from Azure
 - each key's ID, name, plan and state, and a fingerprint to [recognise it by](#keys-people-post)
-- how many calls each key made by day and hour, how long they took, and the endpoint and cause of those that went wrong
-- people's choices about reports, and admins' about plans, guides and examples
+- how many calls each key made by day, hour and endpoint, how long they took, and the cause of those that went wrong
+- which keys' calls come from the same places, but not where those are
+- what each key is for and which organisation it's for
+- your team's notes about customers, who to write to, and who's paying
+- people's choices about reports, and your team's about plans, guides and examples
 
-It never holds the keys themselves. They're fetched from Azure when they're needed, and aren't put in emails, notifications or logs. It doesn't read the addresses or contents of requests in Azure's logs, because they can contain personal data.
+It never holds the keys themselves. They're fetched from Azure when they're needed, and aren't put in emails, notifications or logs. It doesn't read the web addresses or contents of requests in Azure's logs, because they can contain personal data. The IP addresses they came from are [compared in Azure](#comparing-where-calls-come-from), and never copied here.
 
 The only things the plugin changes in Azure are creating a user or a subscription when someone gets a key, and changing the old key when someone replaces it.

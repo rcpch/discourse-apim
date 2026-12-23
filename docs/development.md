@@ -53,12 +53,15 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
 | `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |
 | `app/services/discourse_apim/alert_check.rb`, `quiet_spell.rb` | When to send an alert |
-| `app/services/discourse_apim/report.rb`, `mailer.rb` | What's in the emails |
+| `app/services/discourse_apim/report.rb`, `team_report.rb`, `mailer.rb` | What's in the emails |
 | `app/services/discourse_apim/error_summary.rb` | Why calls went wrong |
 | `app/services/discourse_apim/definition_parser.rb`, `reference.rb` | Turns Azure's definitions into the API reference |
 | `app/services/discourse_apim/try_it.rb` | Sends a request from a reference page |
 | `app/services/discourse_apim/key_guard.rb`, `fingerprints.rb` | Takes keys out of what people post |
 | `app/services/discourse_apim/team_notice.rb` | What your team is told |
+| `app/services/discourse_apim/follow_ups.rb` | Who to contact, and why |
+| `app/services/discourse_apim/demand.rb` | Who needs more calls than they're allowed, and which plan would suit them |
+| `app/services/discourse_apim/lookalikes.rb`, `email_domains.rb` | Keys that might be the same customer's |
 | `app/services/discourse_apim/dashboard.rb`, `owner_page.rb` | What each page is sent |
 | `lib/discourse_apim/guardian_extension.rb` | Who can do what |
 | `assets/javascripts/discourse/` | The pages, with the code samples in `lib/samples.js` |
@@ -70,6 +73,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 
 - Never store, log or email a key. Fetch it from Azure when it's needed, and recognise it by its fingerprint.
 - Never show raw request addresses. They can contain personal data, such as postcodes.
+- Never copy a caller's IP address from Azure's logs. If something depends on them, work it out in the query.
 - Never store or log what people send from a reference page, or what comes back, as that could be personal data too. Rails logs parameters, so the page sends it as plain text instead.
 - Keep calls to Azure in `services/azure_apim.rb`, so another gateway could be supported one day.
 - Work out who owns a key by exact match. Azure is picky about characters in names, but replacing the ones it doesn't like can give two people the same name, and so the same keys. New Azure users are called `discourse-user-<ID>-<random>` for that reason.
