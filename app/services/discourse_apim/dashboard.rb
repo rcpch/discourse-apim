@@ -32,6 +32,19 @@ module DiscourseApim
         keys: rows,
         plans: plans,
         to_contact: FollowUps.new(@guardian).to_contact.size,
+        report: report,
+      }
+    end
+
+    # How often this person gets the team's report. nil if this site doesn't send any.
+    def report
+      return if !SiteSetting.discourse_apim_reports_enabled
+      recipient = Recipient.for_team(@guardian.user)
+
+      {
+        choices: recipient.choices,
+        frequency: recipient.current_choice,
+        email: @guardian.user.email,
       }
     end
 

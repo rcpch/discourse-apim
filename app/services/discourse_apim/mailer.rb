@@ -5,6 +5,8 @@ module DiscourseApim
     include Email::BuildEmailHelper
     include ActiveSupport::NumberHelper
 
+    MOST_IN_LIST = 10
+
     def report(recipient, report)
       I18n.with_locale(recipient.locale) do
         period = period_name(report)
@@ -37,6 +39,36 @@ module DiscourseApim
         }
 
         deliver_to(recipient, subject, "report", locals, footer: "report")
+      end
+    end
+
+    # Every customer, for your team
+    def team_report(recipient, report)
+      I18n.with_locale(recipient.locale) do
+        period = period_name(report)
+        contact = report.to_contact.size
+        wording = contact > 0 ? "contact" : "quiet"
+        subject =
+          t(
+            "team_report.subject.#{wording}",
+            period: period,
+            calls: calls(report.calls),
+            count: contact,
+          )
+
+        locals = {
+          heading: t("report.heading", calls: calls(report.calls), period: period),
+          facts: [
+            comparison(report.calls, report.previous_calls, report),
+            t("team_report.keys", count: report.keys),
+            rejected(report.rejected, report.calls),
+          ].compact,
+          sections: team_sections(report),
+          url: "#{Discourse.base_url}/apim#{"/follow-up" if contact > 0}",
+          button: t("team_report.button.#{wording}"),
+        }
+
+        deliver_to(recipient, subject, "team_report", locals, footer: "team_report")
       end
     end
 
@@ -123,7 +155,7 @@ module DiscourseApim
         text: t("footer.#{type}.#{current}"),
         change: t("footer.change"),
         options:
-          (Recipient.choices - [current]).map do |frequency|
+          (recipient.choices - [current]).map do |frequency|
             [t("frequency.#{frequency}"), preferences_url(recipient, frequency)]
           end,
       }
@@ -151,15 +183,7 @@ module DiscourseApim
         reference: line.key.azure_id,
         calls: calls(line.calls),
         comparison: comparison(line.calls, line.previous_calls, report),
-        rejected:
-          if line.rejected > 0
-            percent = (line.rejected * 100.0 / line.calls).round
-            t(
-              "report.rejected",
-              calls: calls(line.rejected),
-              percent: percent.zero? ? "<1" : percent,
-            )
-          end,
+        rejected: rejected(line.rejected, line.calls),
         status: t("status.#{line.status}"),
         attention: Health::NEEDS_ATTENTION.include?(line.status),
         percent: allowance && [(allowance.share * 100).floor, 100].min,
@@ -175,9 +199,52 @@ module DiscourseApim
       }
     end
 
+    # nil if there weren't any
+    def rejected(count, total)
+      return if count.zero?
+
+      percent = (count * 100.0 / total).round
+      t("report.rejected", calls: calls(count), percent: percent.zero? ? "<1" : percent)
+    end
+
     def ask_purpose?(report)
       SiteSetting.discourse_apim_ask_purpose &&
         report.lines.any? { |line| line.calls > 0 && line.key.purpose.blank? }
+    end
+
+    def team_sections(report)
+      unrecorded = report.unrecorded
+      biggest =
+        report.biggest.map do |key, count, previous|
+          agreed = key.agreed && t("agreed.#{key.agreed}")
+          [key, [calls(count), comparison(count, previous, report), agreed].compact.join(", ")]
+        end
+      name_plans = ->(keys) { keys.map { |key| [key, key.name] } }
+
+      [
+        team_section("to_contact", report.to_contact).tap do |section|
+          section[:notes] << t("team_report.unrecorded", count: unrecorded) if unrecorded > 0
+        end,
+        team_section("biggest", biggest),
+        team_section("started", name_plans.call(report.started)),
+        team_section(
+          "stopped",
+          name_plans.call(report.stopped),
+          period: t("report.previous.#{report.frequency}"),
+        ),
+      ].reject { |section| section[:items].empty? && section[:notes].empty? }
+    end
+
+    # Takes [[key, what to say about it]]
+    def team_section(name, entries, **facts)
+      more = entries.size - MOST_IN_LIST
+
+      {
+        title: t("team_report.#{name}", **facts),
+        items:
+          entries.first(MOST_IN_LIST).map { |key, about| { name: key.customer, about: about } },
+        notes: more > 0 ? [t("team_report.more", count: more)] : [],
+      }
     end
 
     def limit_wording(allowance, report)
@@ -206,7 +273,7 @@ module DiscourseApim
 
       t(
         change.positive? ? "report.up" : "report.down",
-        percent: change.abs,
+        percent: number_to_delimited(change.abs),
         period: name,
         number: number,
       )

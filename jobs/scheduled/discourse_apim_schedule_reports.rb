@@ -20,31 +20,31 @@ module ::Jobs
       synced_at = DiscourseApim::Sync.last_synced_at
       silent = DiscourseApim::AlertCheck.silent?
 
-      owners.each do |owner|
-        DiscourseApim::Recipient
-          .everyone_for(owner)
-          .each do |recipient|
-            frequency = recipient.report_frequency(today)
-            next if !frequency || !recipient.can_be_emailed?
+      recipients.each do |recipient|
+        frequency = recipient.report_frequency(today)
+        next if !frequency || !recipient.can_be_emailed?
 
-            period = DiscourseApim::TimeWindows.latest(frequency, today: today)
-            next if today < period.due_on || today > period.due_on + GRACE_DAYS[frequency]
-            next if synced_at < (period.to + 1).in_time_zone("UTC")
-            next if !DiscourseApim::Sync.known?(period.from.in_time_zone("UTC"))
-            # Rather than tell everyone they've stopped. In a launch, no calls is news.
-            next if silent && frequency != "daily"
+        period = DiscourseApim::TimeWindows.latest(frequency, today: today)
+        next if today < period.due_on || today > period.due_on + GRACE_DAYS[frequency]
+        next if synced_at < (period.to + 1).in_time_zone("UTC")
+        next if !DiscourseApim::Sync.known?(period.from.in_time_zone("UTC"))
+        # Rather than tell everyone they've stopped. In a launch, no calls is news.
+        next if silent && frequency != "daily"
 
-            send_once(recipient, frequency, period)
-          end
+        send_once(recipient, frequency, period)
       end
     end
 
     private
 
-    def owners
+    def recipients
       keys = DiscourseApim::Key.all
-      User.where(id: keys.where.not(user_id: nil).select(:user_id)).to_a +
-        Group.where(id: keys.where.not(group_id: nil).select(:group_id)).to_a
+      owners =
+        User.where(id: keys.where.not(user_id: nil).select(:user_id)).to_a +
+          Group.where(id: keys.where.not(group_id: nil).select(:group_id)).to_a
+
+      owners.flat_map { |owner| DiscourseApim::Recipient.everyone_for(owner) } +
+        DiscourseApim::Recipient.everyone_on_team
     end
 
     def send_once(recipient, frequency, period)

@@ -144,6 +144,22 @@ RSpec.describe "Choosing reports" do
       expect(row.reload.frequency).to eq("never")
     end
 
+    it "works for the team's summary, while they can see the dashboard" do
+      team = Fabricate(:group, users: [member])
+      SiteSetting.discourse_apim_dashboard_groups = team.id.to_s
+      summary = DiscourseApim::Recipient.for_team(member).tap(&:save!)
+
+      get "/apim/preferences/#{summary.token}"
+      expect(response.body).to include("every customer", 'value="monthly"')
+      expect(response.body).not_to include('value="attention"')
+      post "/apim/preferences/#{summary.token}", params: { frequency: "weekly" }
+      expect(summary.reload.frequency).to eq("weekly")
+
+      expect(summary.entitled?).to eq(true)
+      team.remove(member)
+      expect(DiscourseApim::Recipient.find(summary.id).entitled?).to eq(false)
+    end
+
     it "needs a valid link" do
       get "/apim/preferences/nonsense"
       expect(response.status).to eq(404)

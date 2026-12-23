@@ -372,6 +372,10 @@ en:
         hidden_until: "Until %{date}"
         restore: "Put back"
         restore_customer: "Put back %{customer}"
+      team_report:
+        title: "Summary emails"
+        about: "Calls, who to contact, your biggest customers, and who's started or stopped. Sent to %{email}. Everyone chooses for themselves."
+        question: "How often would you like a summary?"
       dashboard:
         title: "API dashboard"
         tabs:

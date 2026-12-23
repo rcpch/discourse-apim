@@ -253,6 +253,49 @@ RSpec.describe DiscourseApim::DashboardController do
     end
   end
 
+  describe "the team's summary" do
+    before do
+      SiteSetting.discourse_apim_reports_enabled = true
+      SiteSetting.discourse_apim_team_group = staff_group.id
+    end
+
+    def report_for(user)
+      sign_in(user)
+      get "/apim/dashboard.json"
+      response.parsed_body["report"]
+    end
+
+    it "comes as often as each person chooses, and only to your team unless they ask" do
+      expect(report_for(staff)).to eq(
+        "choices" => %w[weekly monthly never],
+        "frequency" => "monthly",
+        "email" => staff.email,
+      )
+      expect(report_for(admin)).to include("frequency" => "never")
+
+      put "/apim/dashboard/report.json", params: { frequency: "weekly" }
+      expect(response.parsed_body["report"]).to include("frequency" => "weekly")
+      expect(report_for(staff)).to include("frequency" => "monthly")
+
+      put "/apim/dashboard/report.json", params: { frequency: "hourly" }
+      expect(response.status).to eq(422)
+
+      SiteSetting.discourse_apim_reports_enabled = false
+      expect(report_for(staff)).to be_nil
+    end
+
+    it "can be tried first" do
+      sign_in(admin)
+      post "/apim/dashboard/report/example.json"
+
+      expect(ActionMailer::Base.deliveries.sole).to have_attributes(
+        to: [admin.email],
+        subject: include("API summary for"),
+      )
+      expect(report_for(admin)).to include("frequency" => "never")
+    end
+  end
+
   it "updates in the background, then tells open dashboards" do
     Jobs.run_immediately!
     azure.record("free-customer", 1.minute.ago, success: 5)

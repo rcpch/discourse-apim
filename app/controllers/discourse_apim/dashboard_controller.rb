@@ -75,6 +75,22 @@ module DiscourseApim
       render json: Dashboard.new(guardian)
     end
 
+    # Each person's choice about the team's report
+    def update_report
+      recipient = Recipient.for_team(current_user)
+      recipient.update!(frequency: params.require(:frequency))
+      render json: { report: Dashboard.new(guardian).report }
+    end
+
+    def example_report
+      RateLimiter.new(current_user, "apim-example-report", 5, 1.hour).performed!
+
+      recipient = Recipient.for_team(current_user)
+      recipient.save! if recipient.new_record?
+      recipient.send_team_report(recipient.report_frequency || "monthly")
+      render json: success_json
+    end
+
     private
 
     # nil for nobody, and false if it's not someone who can have a key

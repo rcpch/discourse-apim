@@ -3,11 +3,14 @@
 module DiscourseApim
   # How often someone hears about one owner's keys. The owner is a person, or a
   # group, whose members each choose for themselves. A group can also add shared
-  # mailboxes, which have an email address instead of a user.
+  # mailboxes, which have an email address instead of a user. For the team's report on
+  # every customer, there's no owner and "team" is set.
   class Recipient < ActiveRecord::Base
     self.table_name = "discourse_apim_recipients"
 
     FREQUENCIES = %w[weekly monthly attention never]
+    # There are no alerts about every customer at once, so nothing would need attention
+    TEAM_FREQUENCIES = %w[weekly monthly never]
     GO_LIVE_DAYS = 14
     MAX_MAILBOXES = 5
 
@@ -57,6 +60,36 @@ module DiscourseApim
       people + for_owner(owner).mailboxes.where.not(confirmed_at: nil).to_a
     end
 
+    def self.for_team(user)
+      find_or_initialize_by(user_id: user.id, team: true) do |recipient|
+        recipient.frequency = team_frequency(user)
+      end
+    end
+
+    # Your API team, and anyone else who's chosen to get the team's report
+    def self.everyone_on_team
+      chosen = where(team: true).select(:user_id)
+      group = GroupUser.where(group_id: DiscourseApim.team&.id).select(:user_id)
+      users = User.where(id: chosen).or(User.where(id: group))
+
+      users
+        .real
+        .activated
+        .not_staged
+        .not_suspended
+        .select { |user| user.guardian.can_see_apim_dashboard? }
+        .map { |user| for_team(user) }
+    end
+
+    # Others who can see the dashboard might have nothing to do with the API, so they only get
+    # it if they ask
+    def self.team_frequency(user)
+      return "never" if !GroupUser.exists?(group_id: DiscourseApim.team&.id, user_id: user.id)
+
+      frequency = default_frequency(user)
+      TEAM_FREQUENCIES.include?(frequency) ? frequency : "never"
+    end
+
     def self.default_frequency(user)
       never = UserOption.email_level_types[:never]
       option = user.user_option
@@ -78,10 +111,14 @@ module DiscourseApim
       owner_group || owner_user
     end
 
+    def choices
+      team? ? self.class.choices & TEAM_FREQUENCIES : self.class.choices
+    end
+
     # What they'll actually get, if their choice isn't one this site offers
     def current_choice
-      return frequency if self.class.choices.include?(frequency)
-      wants_alerts? && self.class.choices.include?("attention") ? "attention" : "never"
+      return frequency if choices.include?(frequency)
+      wants_alerts? && choices.include?("attention") ? "attention" : "never"
     end
 
     def mailbox?
@@ -107,6 +144,7 @@ module DiscourseApim
 
     # Someone who has left the group shouldn't keep hearing about its keys
     def entitled?
+      return user&.guardian&.can_see_apim_dashboard? && !user.suspended? if team?
       return false if owner.blank?
       return confirmed_at.present? if mailbox?
       return false if user.blank? || user.suspended?
@@ -117,6 +155,11 @@ module DiscourseApim
       return false if address.blank?
       mailbox? || user.user_stat.nil? ||
         user.user_stat.bounce_score < SiteSetting.bounce_score_threshold
+    end
+
+    def send_team_report(frequency, period = TimeWindows.latest(frequency))
+      report = TeamReport.new(user.guardian, frequency, period)
+      Email::Sender.new(Mailer.team_report(self, report), :apim_team_report, user).send
     end
 
     def locale

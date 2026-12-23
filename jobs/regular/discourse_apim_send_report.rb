@@ -8,6 +8,8 @@ module ::Jobs
 
       period =
         DiscourseApim::TimeWindows.latest(args[:frequency], today: Date.iso8601(args[:today]))
+      return recipient.send_team_report(args[:frequency], period) if recipient.team?
+
       report = DiscourseApim::Report.new(recipient.owner, args[:frequency], period)
 
       if report.calls.zero? && args[:frequency] != "daily"

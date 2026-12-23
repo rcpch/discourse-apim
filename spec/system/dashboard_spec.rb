@@ -131,6 +131,17 @@ RSpec.describe "API dashboard" do
     expect(page).to have_css(row["trial"], text: "Up to 5 calls a minute")
   end
 
+  it "lets each person choose how often they get the team's summary" do
+    SiteSetting.discourse_apim_reports_enabled = true
+    sign_in(analyst)
+    visit("/apim")
+
+    expect(page).to have_checked_field("apim-report-frequency", with: "never")
+    choose("apim-report-frequency", option: "weekly")
+    expect(page).to have_css(".apim-reports .apim-saved .d-icon")
+    expect(DiscourseApim::Recipient.for_team(analyst).frequency).to eq("weekly")
+  end
+
   it "lets admins record what everyone on a plan has agreed to" do
     sign_in(admin)
     visit("/apim")

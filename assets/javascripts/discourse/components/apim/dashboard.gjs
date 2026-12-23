@@ -27,6 +27,7 @@ import ApimFigure from "./figure.gjs";
 import ApimPlanTable from "./plan-table.gjs";
 import ApimProblems from "./problems.gjs";
 import ApimStaffHeader from "./staff-header.gjs";
+import ApimTeamReport from "./team-report.gjs";
 import ApimUsageChart from "./usage-chart.gjs";
 
 const CHANNEL = "/apim/dashboard";
@@ -317,6 +318,10 @@ export default class ApimDashboard extends Component {
           @plans={{this.data.plans}}
           @usageKnown={{this.data.synced_at}}
         />
+
+        {{#if this.data.report}}
+          <ApimTeamReport @report={{this.data.report}} />
+        {{/if}}
       {{else}}
         <DEmptyState
           @body={{t "dashboard.first_about"}}

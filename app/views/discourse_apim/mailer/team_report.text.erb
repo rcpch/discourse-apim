@@ -1,0 +1,21 @@
+<%= raw heading %>
+<% facts.each do |fact| %>
+<%= raw fact %>
+<% end %>
+<% sections.each do |section| %>
+
+<%= raw section[:title] %>
+<% if section[:items].any? %>
+
+<% section[:items].each do |item| %>
+- <%= raw item[:name] %>: <%= raw item[:about] %>
+<% end %>
+<% end %>
+<% section[:notes].each do |note| %>
+
+<%= raw note %>
+<% end %>
+<% end %>
+
+<%= raw button %>: <%= raw url %>
+<%= render partial: "discourse_apim/mailer/footer", formats: [:text], locals: { footer: footer } %>

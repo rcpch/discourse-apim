@@ -7,6 +7,8 @@ DiscourseApim::Engine.routes.draw do
   post "/dashboard/refresh" => "dashboard#refresh"
   put "/dashboard/keys/:id" => "dashboard#update_key"
   put "/dashboard/plans/:id" => "dashboard#update_plan"
+  put "/dashboard/report" => "dashboard#update_report"
+  post "/dashboard/report/example" => "dashboard#example_report"
   get "/follow-up" => "follow_ups#page"
 
   # Azure's IDs can have dots in them

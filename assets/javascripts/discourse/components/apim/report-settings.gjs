@@ -9,6 +9,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { focusAfterRender, formatDate, t } from "../../lib/apim.js";
+import ApimReportFrequency from "./report-frequency.gjs";
 
 const choiceLabel = (choice) => t(`reports.${choice}`);
 const removeLabel = (mailbox) =>
@@ -18,15 +19,9 @@ export default class ApimReportSettings extends Component {
   @service siteSettings;
 
   @tracked saved = false;
-  @tracked choice = null;
   @tracked exampleStatus = null;
   @tracked newMailbox = "";
   busy = false;
-
-  // What they've just chosen, until it's saved
-  get frequency() {
-    return this.choice ?? this.args.reports.frequency;
-  }
 
   get about() {
     const { owner, reports } = this.args;
@@ -100,25 +95,9 @@ export default class ApimReportSettings extends Component {
     return reports;
   }
 
-  // The arrow keys pass through each choice, so they can be on to the next before the last
-  // one is saved
   @action
-  async choose(frequency) {
-    const saving = this.choice !== null;
-    this.choice = frequency;
-
-    if (saving) {
-      return;
-    }
-
-    let reports;
-
-    do {
-      frequency = this.choice;
-      reports = await this.change("", "PUT", { frequency });
-    } while (reports && this.choice !== frequency);
-
-    this.choice = null;
+  choose(frequency) {
+    return this.change("", "PUT", { frequency });
   }
 
   @action
@@ -174,21 +153,12 @@ export default class ApimReportSettings extends Component {
 
       {{#if @reports.is_member}}
         <p class="apim-note">{{this.about}}</p>
-        <fieldset>
-          <legend>{{t "reports.question"}}</legend>
-          {{#each @reports.choices as |choice|}}
-            <label class="checkbox-label">
-              <input
-                checked={{eq choice this.frequency}}
-                name="apim-report-frequency"
-                type="radio"
-                value={{choice}}
-                {{on "change" (fn this.choose choice)}}
-              />
-              {{choiceLabel choice}}
-            </label>
-          {{/each}}
-        </fieldset>
+        <ApimReportFrequency
+          @choices={{@reports.choices}}
+          @frequency={{@reports.frequency}}
+          @onChoose={{this.choose}}
+          @question={{t "reports.question"}}
+        />
         {{#if this.alertsNote}}
           <p class="apim-note">{{this.alertsNote}}</p>
         {{/if}}

@@ -172,6 +172,55 @@ RSpec.describe "Sending reports and alerts", type: :job do
     expect(run_reports.sole.text_part.decoded).not_to include(ask)
   end
 
+  describe "the team's summary" do
+    fab!(:member, :user)
+    fab!(:analyst, :user)
+    fab!(:team) { Fabricate(:group, users: [member]) }
+
+    before do
+      SiteSetting.discourse_apim_team_group = team.id
+      SiteSetting.discourse_apim_dashboard_groups = [team, Fabricate(:group, users: [analyst])].map(
+        &:id
+      ).join("|")
+      choose("never")
+    end
+
+    it "goes to the team once, and anyone else who's asked for it" do
+      expect(run_reports.flat_map(&:to)).to eq([member.email])
+      expect(run_reports).to be_empty
+
+      DiscourseApim::Recipient.for_team(analyst).update!(frequency: "monthly")
+      expect(run_reports.flat_map(&:to)).to eq([analyst.email])
+    end
+
+    it "stops for anyone who can't see the dashboard any more" do
+      SiteSetting.discourse_apim_dashboard_groups = "1"
+      expect(run_reports).to be_empty
+    end
+
+    it "says how things are going, and who to contact" do
+      add_blocked(sid, 3, 5)
+      key("paid-other").update!(arrangement: "paying")
+      add_usage(key("paid-other"), Time.utc(2026, 12, 1), hourly: false, success: 7)
+
+      email = run_reports.sole
+      expect(email.subject).to include("December 2026: 1,241 calls, 1 customer to contact")
+      text = email.text_part.decoded
+      expect(text).to include(
+        "up 24% from 1,000 the month before",
+        "Made with 2 keys",
+        "Who to contact\n\n- #{jane.name}: 5 calls were blocked on 1 day of the last 90",
+        "Most calls\n\n- #{jane.name}: 1,234 calls, up 23% from 1,000 the month before, Free\n" \
+          "- other@example.org: 7 calls, none the month before, Paying",
+        "Used for the first time\n\n- other@example.org: Paid",
+        "/apim/follow-up",
+        "Weekly: ",
+      )
+      expect(text).not_to include("%{", "translation missing", "attention")
+      expect(email.html_part.decoded).to include("Who to contact", "/apim/preferences/")
+    end
+  end
+
   it "sends alerts by email and notification" do
     azure.record(sid, 1.minute.ago, success: 240)
     Jobs::DiscourseApimSync.new.execute({})

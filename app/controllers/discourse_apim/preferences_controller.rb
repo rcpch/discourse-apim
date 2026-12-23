@@ -18,7 +18,7 @@ module DiscourseApim
 
     def show
       wanted = params[:frequency]
-      @selected = Recipient.choices.include?(wanted) ? wanted : @recipient.current_choice
+      @selected = @recipient.choices.include?(wanted) ? wanted : @recipient.current_choice
     end
 
     def update
@@ -47,7 +47,7 @@ module DiscourseApim
 
     def find_recipient
       @recipient = Recipient.find_by(token: params[:token].to_s)
-      raise Discourse::NotFound if !@recipient&.owner
+      raise Discourse::NotFound if !@recipient&.owner && !@recipient&.team?
     end
   end
 end

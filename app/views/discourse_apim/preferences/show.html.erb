@@ -8,17 +8,17 @@
 
   <p>
     <%= t(
-      @recipient.owner_group ? "discourse_apim.preferences.about_group" : "discourse_apim.preferences.about_own",
+      "discourse_apim.preferences.about_#{@recipient.team? ? "team" : @recipient.owner_group ? "group" : "own"}",
       email: @recipient.address,
-      group: DiscourseApim.owner_name(@recipient.owner),
+      group: @recipient.owner && DiscourseApim.owner_name(@recipient.owner),
       site: SiteSetting.title,
     ) %>
   </p>
 
   <%= form_tag("#{Discourse.base_path}/apim/preferences/#{@recipient.token}") do %>
     <fieldset style="border: 0; margin: 0 0 1.5em; padding: 0;">
-      <legend style="font-weight: bold; margin-bottom: 0.5em;"><%= t("discourse_apim.preferences.question") %></legend>
-      <% DiscourseApim::Recipient.choices.each do |frequency| %>
+      <legend style="font-weight: bold; margin-bottom: 0.5em;"><%= t("discourse_apim.preferences.question#{"_team" if @recipient.team?}") %></legend>
+      <% @recipient.choices.each do |frequency| %>
         <label style="display: block; padding: 0.35em 0; font-weight: normal; color: var(--primary);">
           <%= radio_button_tag :frequency, frequency, @selected == frequency %>
           <%= t("discourse_apim.frequency.#{frequency}") %>

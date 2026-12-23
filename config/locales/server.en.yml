@@ -205,6 +205,28 @@ en:
       guide_so_far: "%{used} successful calls so far this month, from a guide of %{limit}. Calls are never blocked for going over it."
       ask_purpose: "What do you use the API for? If you tell us on your API keys page, we'll know who to speak to before we change anything."
       button: "See the details"
+    team_report:
+      subject:
+        quiet: "API summary for %{period}: %{calls}"
+        contact:
+          one: "API summary for %{period}: %{calls}, %{count} customer to contact"
+          other: "API summary for %{period}: %{calls}, %{count} customers to contact"
+      keys:
+        one: "Made with %{count} key"
+        other: "Made with %{count} keys"
+      to_contact: "Who to contact"
+      more:
+        one: "And %{count} more."
+        other: "And %{count} more."
+      unrecorded:
+        one: "%{count} other customer uses more than your smallest plan allows, and nobody has recorded what they've agreed to."
+        other: "%{count} other customers use more than your smallest plan allows, and nobody has recorded what they've agreed to."
+      biggest: "Most calls"
+      started: "Used for the first time"
+      stopped: "No calls, after some %{period}"
+      button:
+        quiet: "Open the dashboard"
+        contact: "See who to contact"
     alert:
       button: "See your keys"
       someone: "someone"
@@ -257,6 +279,10 @@ en:
         monthly: "You get this report monthly."
         attention: "You only hear from us when something needs attention."
         never: "You asked not to get these, except when you request one."
+      team_report:
+        weekly: "You get this summary weekly."
+        monthly: "You get this summary monthly."
+        never: "You only get this when you ask for one."
       alert:
         daily: "You get alerts like this, and a report every morning during a launch."
         weekly: "You get alerts like this, and a weekly report."
@@ -268,7 +294,9 @@ en:
       title: "API usage emails"
       about_own: "For your API keys on %{site}, sent to %{email}."
       about_group: "For the API keys of %{group} on %{site}, sent to %{email}."
+      about_team: "For every customer on %{site}, sent to %{email}."
       question: "How often would you like to hear about your API usage?"
+      question_team: "How often would you like a summary?"
       save: "Save"
       confirm: "Start sending emails here"
       saved: "Saved. You can close this page."
