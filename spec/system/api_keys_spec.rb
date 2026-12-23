@@ -28,6 +28,7 @@ RSpec.describe "API keys pages" do
 
     visit("/u/jane/summary")
     find(".user-nav__apim a").click
+    expect(page).to have_css(".apim-plan strong", text: "small")
     find(".apim-plan[data-plan='free'] .btn").click
     find(".apim-show-key").click
 

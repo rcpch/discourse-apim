@@ -21,6 +21,7 @@ RSpec.describe DiscourseApim::Sync do
 
     expect(DiscourseApim::Plan.find_by(azure_id: "free")).to have_attributes(
       name: "Free",
+      description: "<p>For <strong>small</strong> use</p>",
       self_service: true,
       published: true,
       quota_calls: 250,

@@ -248,7 +248,8 @@ RSpec.describe DiscourseApim::DefinitionParser do
     expect(html).to include("<h2>Growth</h2>", "<h4>Units</h4>", "<strong>centimetres</strong>")
     expect(html).to include("<code>height</code>, @jane", "<th>a</th>", "<b>bold</b>")
     expect(html).not_to match(/<script|onclick|href="javascript/)
-    expect(described_class.describe("")).to be_nil
+    expect(described_class.describe("## Price", top: 5)).to eq("<h5>Price</h5>")
+    expect(["", "-"].map { |text| described_class.describe(text) }).to all(be_nil)
   end
 
   it "has nothing to say about an empty document" do

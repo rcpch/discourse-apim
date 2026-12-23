@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { fn } from "@ember/helper";
 import { action } from "@ember/object";
+import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -106,7 +107,7 @@ export default class ApimPlans extends Component {
             <div class="apim-plan__about">
               <h4>{{plan.name}}</h4>
               {{#if plan.description}}
-                <p>{{plan.description}}</p>
+                <div class="apim-prose">{{trustHTML plan.description}}</div>
               {{/if}}
               {{#each (describeLimits plan) as |limit|}}
                 <p class="apim-note">{{limit}}</p>

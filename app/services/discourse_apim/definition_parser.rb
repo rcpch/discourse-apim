@@ -40,14 +40,17 @@ module DiscourseApim
       ],
     }
 
-    # As HTML, with the headings one level below the page's own
-    def self.describe(text)
+    # As HTML. top is the level its highest headings should be, to follow on from the page's own.
+    def self.describe(text, top: 2)
       return if text.blank?
 
       html = Nokogiri::HTML5.fragment(PrettyText.cook(text, MARKDOWN))
+      # Some people put "-" when they've nothing to say, which makes an empty list
+      return if html.text.blank? && !html.at_css("img")
+
       headings = html.css("h1, h2, h3, h4, h5, h6")
       highest = headings.map { |heading| heading.name[1].to_i }.min
-      headings.each { |h| h.name = "h#{[h.name[1].to_i - highest + 2, 6].min}" }
+      headings.each { |h| h.name = "h#{[h.name[1].to_i - highest + top, 6].min}" }
       html.to_html
     end
 

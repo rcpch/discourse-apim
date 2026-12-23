@@ -331,7 +331,8 @@ module DiscourseApim
       {
         azure_id: product["name"],
         name: properties["displayName"].presence || product["name"],
-        description: properties["description"],
+        # Its name is an h4 on the page
+        description: DefinitionParser.describe(properties["description"], top: 5),
         self_service: properties["approvalRequired"] == false,
         published: properties["state"] == "published",
         api_ids: @azure.list_apis_for_product(product: product["name"]).map { |api| api["name"] },

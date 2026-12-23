@@ -17,7 +17,7 @@ class FakeAzure
     @definitions = {}
     add_api("growth", path: "growth/v1")
     @apis << { "name" => "growth;rev=2", "properties" => { "displayName" => "Growth API" } }
-    add_product("free", approval: false, quota: [250, 2_592_000])
+    add_product("free", approval: false, quota: [250, 2_592_000], description: "For **small** use")
     add_product("paid", approval: true)
   end
 
@@ -51,7 +51,7 @@ class FakeAzure
     }
   end
 
-  def add_product(name, approval:, quota: nil, rate: nil, published: true)
+  def add_product(name, approval:, quota: nil, rate: nil, published: true, description: nil)
     limits =
       { "quota" => quota, "rate-limit" => rate }.compact.map do |policy, (calls, seconds)|
         "<#{policy} calls=\"#{calls}\" renewal-period=\"#{seconds}\" />"
@@ -63,6 +63,7 @@ class FakeAzure
       "policy" => limits.any? ? "<policies><inbound>#{limits.join}</inbound></policies>" : nil,
       "properties" => {
         "displayName" => name.capitalize,
+        "description" => description,
         "approvalRequired" => approval,
         "state" => published ? "published" : "notPublished",
       },
