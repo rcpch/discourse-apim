@@ -214,6 +214,18 @@ RSpec.describe AzureAPIM do
       expect(apim.product_policy(product: "free")).to be_nil
     end
 
+    it "gets an API's OpenAPI document" do
+      stub_request(
+        :get,
+        "#{arm_base_url}/apis/places?api-version=2022-08-01&export=true&format=openapi%2Bjson",
+      ).to_return(
+        status: 200,
+        body: { properties: { format: "openapi+json", value: { openapi: "3.0.1" } } }.to_json,
+      )
+
+      expect(apim.api_definition(api: "places")).to eq("openapi" => "3.0.1")
+    end
+
     it "refuses to silently truncate a paginated response" do
       stub_request(
         :get,

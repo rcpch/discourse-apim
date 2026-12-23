@@ -78,6 +78,64 @@ RSpec.describe DiscourseApim::Sync do
     )
   end
 
+  describe "each API's endpoints" do
+    before do
+      azure.add_endpoint("growth", "post", "/calculate", id: "calculate", summary: "Work it out")
+      azure.add_endpoint("growth", "get", "/references", id: "references", summary: "References")
+      described_class.new.catalogue
+    end
+
+    let(:calculate) { DiscourseApim::Operation.find_by!(azure_id: "calculate") }
+
+    it "are updated without losing what admins have chosen" do
+      calculate.update!(custom_example: { body: { "height" => 80 } })
+      azure.definitions["growth"]["paths"]["/calculate"]["post"]["summary"] = "Calculate"
+      azure.definitions["growth"]["paths"].delete("/references")
+      described_class.new.catalogue
+
+      expect(DiscourseApim::Operation.all).to contain_exactly(calculate)
+      expect(calculate.reload).to have_attributes(
+        name: "Calculate",
+        label: "POST /calculate",
+        custom_example: {
+          "body" => {
+            "height" => 80,
+          },
+        },
+      )
+      expect(DiscourseApim::Definition.sole.document).to include("Calculate")
+    end
+
+    it "are only read again if they've changed, or we have" do
+      DiscourseApim::DefinitionParser.any_instance.expects(:operations).never
+      described_class.new.catalogue
+
+      stub_const(DiscourseApim::DefinitionParser, "VERSION", 1000) do
+        DiscourseApim::DefinitionParser.any_instance.expects(:operations).once.returns([])
+        described_class.new.catalogue
+      end
+    end
+
+    it "are kept if Azure can't give us them, and forgotten with their API" do
+      document = azure.definitions.delete("growth")
+      described_class.new.catalogue
+      expect(DiscourseApim::Operation.count).to eq(2)
+
+      azure.definitions["growth"] = document
+      azure.list_apis.clear
+      described_class.new.catalogue
+      expect(DiscourseApim::Operation.count).to eq(0)
+      expect(DiscourseApim::Definition.count).to eq(0)
+    end
+
+    it "aren't asked for when it's not that kind of API" do
+      azure.add_api("chat", path: "chat", type: "websocket")
+      azure.expects(:api_definition).with(api: "growth").once.returns({})
+
+      described_class.new.catalogue
+    end
+  end
+
   it "ignores limits it can't read" do
     limits = ->(policy) do
       xml = "<policies><inbound>#{policy}</inbound></policies>"

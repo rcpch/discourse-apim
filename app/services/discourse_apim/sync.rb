@@ -100,6 +100,7 @@ module DiscourseApim
     def catalogue
       apis = @azure.list_apis.reject { |api| api["name"].include?(";rev=") }
       replace(Api, apis.map { |api| api_attributes(api) })
+      definitions(apis)
       replace(Plan, @azure.list_products.map { |product| plan_attributes(product) })
       PluginStore.set(STORE, "catalogue_synced_at", @now.iso8601)
     end
@@ -197,6 +198,45 @@ module DiscourseApim
       SQL
     end
 
+    # What each API's endpoints are
+    def definitions(apis)
+      apis.each do |api|
+        # Azure can't make one of these for any other kind
+        next if (api["properties"]["type"] || "http") != "http"
+
+        store_definition(api["name"], @azure.api_definition(api: api["name"]))
+      rescue AzureAPIMError => e
+        Rails.logger.warn("discourse-apim: no definition for #{api["name"]}: #{e.message}")
+      end
+
+      ids = Api.select(:azure_id)
+      [Definition, Operation].each { |model| model.where.not(api_azure_id: ids).delete_all }
+    end
+
+    def store_definition(api_id, document)
+      stored = {
+        api_azure_id: api_id,
+        document: JSON.generate(document),
+        parser_version: DefinitionParser::VERSION,
+      }
+      return if Definition.exists?(stored)
+
+      operations =
+        DefinitionParser
+          .new(document)
+          .operations
+          .uniq { |operation| operation[:azure_id] }
+          .map { |operation| operation.merge(api_azure_id: api_id) }
+
+      Operation.transaction do
+        Definition.upsert(stored, unique_by: :api_azure_id)
+        gone =
+          Operation.where(api_azure_id: api_id).where.not(azure_id: operations.pluck(:azure_id))
+        gone.delete_all
+        Operation.upsert_all(operations, unique_by: %i[api_azure_id azure_id]) if operations.any?
+      end
+    end
+
     # Makes our table match what Azure has, without touching our own columns
     def replace(model, rows, known: model.all)
       model.transaction do
@@ -220,7 +260,7 @@ module DiscourseApim
       {
         azure_id: api["name"],
         name: version && name.exclude?(version) ? "#{name} #{version}" : name,
-        description: properties["description"],
+        description: DefinitionParser.describe(properties["description"]),
         key_header: properties.dig("subscriptionKeyParameterNames", "header"),
         base_url: path.compact.join("/"),
         version_header: ("#{versioning["versionHeaderName"]}: #{version}" if scheme == "Header"),

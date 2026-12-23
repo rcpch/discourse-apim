@@ -2,7 +2,7 @@
 
 # Enough of Azure API Management to sync from, sign up to, and read keys back
 class FakeAzure
-  attr_reader :users, :subscriptions, :products, :calls, :replaced
+  attr_reader :users, :subscriptions, :products, :calls, :replaced, :definitions
   attr_accessor :first_logged_call
 
   def initialize
@@ -13,24 +13,40 @@ class FakeAzure
     @replaced = []
     @products = []
     @apis = []
+    @definitions = {}
     add_api("growth", path: "growth/v1")
     @apis << { "name" => "growth;rev=2", "properties" => { "displayName" => "Growth API" } }
     add_product("free", approval: false, quota: [250, 2_592_000])
     add_product("paid", approval: true)
   end
 
-  def add_api(name, path:, version: nil, versioning: nil)
+  def add_api(name, path:, version: nil, versioning: nil, type: nil)
+    @definitions[name] = { "paths" => {} }
     @apis << {
       "name" => name,
       "properties" => {
         "displayName" => "#{name.capitalize} API",
         "path" => path,
+        "type" => type,
         "apiVersion" => version,
         "apiVersionSet" => versioning,
         "subscriptionKeyParameterNames" => {
           "header" => "Subscription-Key",
         },
       },
+    }
+  end
+
+  def add_endpoint(api, method, path, id:, **details)
+    paths = @definitions[api]["paths"]
+    (paths[path] ||= {})[method] = {
+      "operationId" => id,
+      "responses" => {
+        "200" => {
+          "description" => "It worked",
+        },
+      },
+      **details.deep_stringify_keys,
     }
   end
 
@@ -76,6 +92,7 @@ class FakeAzure
   end
 
   def list_apis = @apis
+  def api_definition(api:) = @definitions[api] || raise(AzureAPIMError.new("Can't export #{api}"))
   def list_products = @products
   def list_apis_for_product(product:) = list_apis.first(1)
   def product_policy(product:) = @products.find { |p| p["name"] == product }["policy"]

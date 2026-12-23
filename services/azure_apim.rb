@@ -322,6 +322,12 @@ class AzureAPIM
     request(Net::HTTP::Get, "apis", params: { expandApiVersionSet: true }, follow_pages: true)
   end
 
+  # The API's OpenAPI document. Azure can only make one for REST APIs.
+  def api_definition(api:)
+    params = { export: true, format: "openapi+json" }
+    request(Net::HTTP::Get, "apis/#{api}", params: params).dig("properties", "value")
+  end
+
   def list_apis_for_product(product:)
     request(Net::HTTP::Get, "products/#{product}/apis", follow_pages: true)
   end
