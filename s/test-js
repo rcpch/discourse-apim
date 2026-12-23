@@ -9,11 +9,11 @@ if [[ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" != "t
   exit 1
 fi
 
-# These need Chrome, which isn't in the container. The browser tests have their own copy, so
-# use that. It can't sandbox itself inside a container.
+# Before 2026.12, Discourse needs Chrome for these, which isn't in the container. The browser
+# tests have their own copy, so use that. It can't sandbox itself inside a container.
 docker exec -u discourse:discourse -w /src -e LOAD_PLUGINS=1 "$CONTAINER" bash -c '
-  if ! command -v google-chrome > /dev/null; then
-    chrome="$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome | tail -1)"
+  chrome="$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2> /dev/null | tail -1)"
+  if [[ -n "$chrome" ]] && ! command -v google-chrome > /dev/null; then
     mkdir -p /tmp/apim-chrome
     printf "#!/bin/sh\nexec \"%s\" --no-sandbox \"\$@\"\n" "$chrome" > /tmp/apim-chrome/google-chrome
     chmod +x /tmp/apim-chrome/google-chrome
