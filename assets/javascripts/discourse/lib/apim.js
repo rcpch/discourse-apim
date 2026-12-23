@@ -1,0 +1,115 @@
+import ConfirmSession from "discourse/components/dialog-messages/confirm-session";
+import { ajax } from "discourse/lib/ajax";
+import I18n, { i18n } from "discourse-i18n";
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function t(key, options) {
+  return i18n(`discourse_apim.${key}`, options);
+}
+
+export function formatNumber(value) {
+  return new Intl.NumberFormat(I18n.currentBcp47Locale).format(value ?? 0);
+}
+
+export function formatDate(value, { month = "long", year } = {}) {
+  return new Intl.DateTimeFormat(I18n.currentBcp47Locale, {
+    day: "numeric",
+    month,
+    year,
+    // Usage is counted in UTC days, so don't shift them into another timezone
+    timeZone: DATE_ONLY.test(value) ? "UTC" : undefined,
+  }).format(new Date(value));
+}
+
+// Days of the week are easier to place than dates, but only for the last few
+function formatRecent(value) {
+  if (moment().diff(value, "days") >= 6) {
+    return formatDate(value);
+  }
+
+  return new Intl.DateTimeFormat(I18n.currentBcp47Locale, {
+    weekday: "long",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+// Why a key has the status it does. The scope chooses who it's worded for.
+export function explainStatus(scope, { status, allowance, problem }) {
+  const time = problem?.since ?? problem?.until;
+
+  return t(`${scope}.${status}${problem?.until ? "_before" : ""}`, {
+    date: allowance && formatDate(allowance.ends_at),
+    limit: allowance && formatNumber(allowance.limit),
+    percent: problem?.percent ?? allowance?.percent,
+    calls: formatNumber(problem?.calls),
+    time: time && formatRecent(time),
+  });
+}
+
+export function ago(value) {
+  return moment(value).fromNow();
+}
+
+// Says "<1" rather than 0 when there are some
+export function percentOf(part, whole) {
+  if (!whole || !part) {
+    return "0";
+  }
+
+  const percent = Math.round((part * 100) / whole);
+  return percent === 0 ? "<1" : formatNumber(percent);
+}
+
+// The dashboard's table has shorter wording than elsewhere
+export function describeChange(now, before, wording = "usage") {
+  // Still being fetched
+  if (before === null) {
+    return null;
+  }
+
+  if (!before) {
+    return now ? t(`${wording}.none_before`) : null;
+  }
+
+  const percent = Math.round(((now - before) * 100) / before);
+
+  if (percent === 0) {
+    return t(`${wording}.same`);
+  }
+
+  return t(percent > 0 ? `${wording}.up` : `${wording}.down`, {
+    percent: formatNumber(Math.abs(percent)),
+  });
+}
+
+export function sumDays(days) {
+  return days.reduce(
+    (sum, day) => ({
+      calls: sum.calls + day.success + day.rejected,
+      rejected: sum.rejected + day.rejected,
+    }),
+    { calls: 0, rejected: 0 }
+  );
+}
+
+// Makes a request that hands out or changes a key. The server might first want
+// people to confirm it's them. Returns null if they'd rather not.
+export async function confirmedRequest(dialog, path, type) {
+  const result = await ajax(path, { type });
+
+  if (!result.confirm_session) {
+    return result;
+  }
+
+  return new Promise((resolve, reject) => {
+    dialog.dialog({
+      title: i18n("user.confirm_access.title"),
+      type: "notice",
+      bodyComponent: ConfirmSession,
+      didConfirm: () => ajax(path, { type }).then(resolve, reject),
+      didCancel: () => resolve(null),
+    });
+  });
+}

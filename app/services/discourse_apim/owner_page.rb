@@ -1,0 +1,140 @@
+# frozen_string_literal: true
+
+module DiscourseApim
+  # Everything on a person's or group's API keys page
+  class OwnerPage
+    CHART_DAYS = 30
+
+    def initialize(owner, guardian)
+      @owner = owner
+      @guardian = guardian
+    end
+
+    def as_json(*)
+      {
+        owner: {
+          name: group? ? @owner.name : @owner.username,
+          title: DiscourseApim.owner_name(@owner),
+          is_group: group?,
+          is_self: own?,
+          can_manage: @guardian.can_manage_apim_owner?(@owner),
+        },
+        synced_at: Sync.last_synced_at,
+        out_of_date: Sync.last_synced_at.present? && Sync.last_synced_at < 2.hours.ago,
+        keys: keys,
+        plans: plans,
+        reports: reports,
+      }
+    end
+
+    # nil if there's nothing to choose
+    def reports
+      return if (!group? && !own?) || Recipient.choices.one?
+      recipient = Recipient.for_user(@guardian.user, @owner)
+
+      {
+        choices: Recipient.choices,
+        frequency: recipient.current_choice,
+        go_live_until: recipient.go_live_watch? ? recipient.go_live_until : nil,
+        email: @guardian.user.email,
+        is_member: !group? || GroupUser.exists?(group_id: @owner.id, user_id: @guardian.user.id),
+        mailboxes:
+          group? ? Recipient.for_owner(@owner).mailboxes.order(:email).map { |m| mailbox(m) } : [],
+      }
+    end
+
+    private
+
+    def group?
+      @owner.is_a?(Group)
+    end
+
+    def own?
+      @owner == @guardian.user
+    end
+
+    def mailbox(recipient)
+      {
+        id: recipient.id,
+        email: recipient.email,
+        frequency: recipient.current_choice,
+        confirmed: recipient.confirmed_at.present?,
+      }
+    end
+
+    def owned
+      @owned ||= Key.owned_by(@owner).includes(:plan, :api, :user, :group).to_a
+    end
+
+    def keys
+      stats = Health.for(owned)
+      days = DailyUsage.by_key(owned, (CHART_DAYS - 1).days.ago.utc)
+      apis = Api.all.index_by(&:azure_id)
+
+      owned
+        .map { |key| key_json(key, stats[key.id], days[key.id], apis) }
+        .sort_by { |key| [key[:status] == "suspended" ? 1 : 0, -key[:calls], key[:name].downcase] }
+    end
+
+    def key_json(key, stats, days, apis)
+      {
+        id: key.id,
+        name: key.name,
+        reference: key.azure_id,
+        status: stats.status,
+        active: key.active?,
+        last_called_at: key.last_called_at,
+        calls: stats.calls,
+        rejected: stats.rejected,
+        previous_calls: stats.previous_calls,
+        average_ms: stats.average_ms,
+        problem: stats.problem,
+        allowance: stats.allowance,
+        year: group? ? year(key) : nil,
+        needs_attention: Health::NEEDS_ATTENTION.include?(stats.status),
+        rate_calls: key.plan&.rate_calls,
+        rate_seconds: key.plan&.rate_seconds,
+        apis: apis_for(key, apis),
+        days: days,
+        replacing_since: key.replacing_since,
+        can_reveal: key.active? && @guardian.can_reveal_apim_key?(key),
+      }
+    end
+
+    # Contracts are often by the year, counted from when the key was created
+    def year(key)
+      return if !key.azure_created_at
+
+      from, _to = SubscriptionYear.current_period(created_at: key.azure_created_at)
+      { calls: key.usages.daily.where(starts_at: from.utc.beginning_of_day..).calls, from: from }
+    end
+
+    def apis_for(key, apis)
+      ids = key.plan ? key.plan.api_ids : [key.api_azure_id]
+      apis
+        .values_at(*ids)
+        .compact
+        .map { |api| { name: api.name, base_url: api.base_url, key_header: api.key_header } }
+    end
+
+    def plans
+      return [] if !Sync.last_synced_at || (group? ? !@guardian.is_admin? : !own?)
+
+      plans = Plan.offered.where.not(azure_id: owned.map(&:plan_azure_id).compact).order(:name)
+      plans = plans.where(self_service: true) if !group?
+      plans.map do |plan|
+        {
+          id: plan.azure_id,
+          name: plan.name,
+          description: plan.description,
+          apis: plan.api_names,
+          quota_calls: plan.quota_calls,
+          quota_seconds: plan.quota_seconds,
+          guide_calls_per_month: plan.guide_calls_per_month,
+          rate_calls: plan.rate_calls,
+          rate_seconds: plan.rate_seconds,
+        }
+      end
+    end
+  end
+end

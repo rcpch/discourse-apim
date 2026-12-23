@@ -1,0 +1,123 @@
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { fn } from "@ember/helper";
+import { action } from "@ember/object";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
+import DButton from "discourse/ui-kit/d-button";
+import { formatNumber, t } from "../../lib/apim.js";
+
+const SECONDS_IN_A_DAY = 86400;
+
+export function describeLimits(plan) {
+  const limits = [];
+
+  if (plan.quota_calls) {
+    limits.push(
+      t("plans.quota", {
+        calls: formatNumber(plan.quota_calls),
+        days: formatNumber(Math.round(plan.quota_seconds / SECONDS_IN_A_DAY)),
+      })
+    );
+  } else if (plan.guide_calls_per_month) {
+    limits.push(
+      t("plans.guide", { calls: formatNumber(plan.guide_calls_per_month) })
+    );
+  }
+
+  if (plan.rate_calls) {
+    limits.push(
+      t("plans.rate", {
+        calls: formatNumber(plan.rate_calls),
+        seconds: formatNumber(plan.rate_seconds),
+      })
+    );
+  }
+
+  return limits;
+}
+
+const apiNames = (plan) => t("plans.apis", { names: plan.apis.join(", ") });
+
+export default class ApimPlans extends Component {
+  @tracked creating = null;
+
+  get title() {
+    const { owner, hasKeys } = this.args;
+
+    if (hasKeys) {
+      return t(owner.is_group ? "plans.give" : "plans.other");
+    }
+
+    return t(owner.is_group ? "plans.no_keys_group" : "plans.no_keys");
+  }
+
+  get intro() {
+    if (!this.args.plans.length) {
+      return t("plans.contact");
+    }
+
+    return this.args.hasKeys || this.args.owner.is_group
+      ? null
+      : t("plans.choose");
+  }
+
+  get buttonLabel() {
+    return this.args.owner.is_group
+      ? "discourse_apim.plans.give_key"
+      : "discourse_apim.plans.get_key";
+  }
+
+  @action
+  async create(plan) {
+    this.creating = plan.id;
+
+    try {
+      this.args.onUpdate(
+        await ajax("/apim/keys.json", {
+          type: "POST",
+          data: { ...this.args.query, plan: plan.id },
+        })
+      );
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.creating = null;
+    }
+  }
+
+  <template>
+    <section class="apim-plans">
+      <h3>{{this.title}}</h3>
+      {{#if this.intro}}
+        <p>{{this.intro}}</p>
+      {{/if}}
+
+      <ul>
+        {{#each @plans as |plan|}}
+          <li class="apim-plan" data-plan={{plan.id}}>
+            <div class="apim-plan__about">
+              <h4>{{plan.name}}</h4>
+              {{#if plan.description}}
+                <p>{{plan.description}}</p>
+              {{/if}}
+              {{#each (describeLimits plan) as |limit|}}
+                <p class="apim-note">{{limit}}</p>
+              {{/each}}
+              {{#if plan.apis}}
+                <p class="apim-note">{{apiNames plan}}</p>
+              {{/if}}
+            </div>
+            <DButton
+              class={{if @hasKeys "btn-default" "btn-primary"}}
+              @action={{fn this.create plan}}
+              @disabled={{this.creating}}
+              @isLoading={{eq this.creating plan.id}}
+              @label={{this.buttonLabel}}
+            />
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  </template>
+}

@@ -17,5 +17,13 @@ if [[ $# -eq 0 ]]; then
   set -- plugins/discourse-apim/spec
 fi
 
-exec docker exec -u discourse:discourse -w /src -e RAILS_ENV=test -e LOAD_PLUGINS=1 \
-  "$CONTAINER" bundle exec rspec "$@"
+run() {
+  docker exec -u discourse:discourse -w /src -e RAILS_ENV=test -e LOAD_PLUGINS=1 "$CONTAINER" "$@"
+}
+
+# Browser tests use whatever was last built, so build the plugin's JavaScript and
+# styles first
+run bash -c 'rm -f tmp/stylesheet-cache/test_*/discourse-apim*'
+run bundle exec rails runner 'Plugin::JsManager.new.compile!' > /dev/null
+
+run bundle exec rspec "$@"

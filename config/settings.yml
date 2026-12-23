@@ -24,6 +24,15 @@ discourse_apim:
   discourse_apim_gateway_url:
     type: string
     default: ""
+  discourse_apim_dashboard_groups:
+    type: group_list
+    list_type: compact
+    default: "1"
+    allow_any: false
+    refresh: true
+    disallowed_groups: "0|4|5"
+  discourse_apim_confirm_before_showing_keys:
+    default: true
   discourse_apim_reports_enabled:
     default: false
     client: true

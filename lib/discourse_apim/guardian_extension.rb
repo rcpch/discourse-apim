@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+module DiscourseApim
+  module GuardianExtension
+    # Every customer's plan, usage and contact details, but never their keys
+    def can_see_apim_dashboard?
+      return false if !authenticated? || !DiscourseApim.configured?
+      is_admin? || @user.in_any_groups?(SiteSetting.discourse_apim_dashboard_groups_map)
+    end
+
+    # The page listing a person's or group's keys
+    def can_see_apim_owner?(owner)
+      return false if !authenticated? || !owner || (owner.is_a?(::Group) && owner.automatic)
+      is_admin? || uses_apim_keys_of?(owner)
+    end
+
+    # The key itself. Admins can see a group's, because they set those up, but a
+    # person's is only for them.
+    def can_reveal_apim_key?(key)
+      return false if !authenticated? || !key.owner
+      uses_apim_keys_of?(key.owner) || (key.group.present? && is_admin?)
+    end
+
+    # Replacing a key can take a live system down, so if a group has owners it's up to them
+    def can_manage_apim_owner?(owner)
+      return false if !can_see_apim_owner?(owner)
+      return uses_apim_keys_of?(owner) if owner.is_a?(::User)
+
+      is_admin? || !owner.group_users.exists?(owner: true) ||
+        owner.group_users.exists?(owner: true, user_id: @user.id)
+    end
+
+    private
+
+    def uses_apim_keys_of?(owner)
+      if owner.is_a?(::Group)
+        owner.group_users.exists?(user_id: @user.id)
+      else
+        owner.id == @user.id
+      end
+    end
+  end
+end

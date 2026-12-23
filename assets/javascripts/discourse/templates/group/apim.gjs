@@ -1,25 +1,10 @@
-import { fn } from "@ember/helper";
-import RouteTemplate from "ember-route-template";
-import ApimCredential from "../../components/apim-credential";
-import ApimUsername from "../../components/apim-username";
+import ApimOwnerPage from "../../components/apim/owner-page.gjs";
 
-export default RouteTemplate(
-  <template>
-    <div class="user-content apim" id="user-content">
-      {{#if @model.username}}
-        <ApimUsername
-          @username={{@model.username}}
-          @save={{@controller.saveApimUsername}}
-        />
-      {{/if}}
-      {{#each @model.credentials as |credential|}}
-        <ApimCredential
-          @credential={{credential}}
-          @showApiKey={{fn @controller.showApiKey credential.product}}
-          @showUsageThisYear={{fn @controller.showUsageThisYear credential.product}}
-          @createApiKey={{fn @controller.createApiKey credential.product}}
-        />
-      {{/each}}
-    </div>
-  </template>
-);
+export default <template>
+  <section class="user-content" id="user-content">
+    {{! Starts afresh when moving between people or groups }}
+    {{#each (array @controller.model) as |model|}}
+      <ApimOwnerPage @data={{model.data}} @query={{model.query}} />
+    {{/each}}
+  </section>
+</template>

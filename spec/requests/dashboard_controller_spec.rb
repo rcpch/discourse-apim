@@ -1,0 +1,197 @@
+# frozen_string_literal: true
+
+require_relative "../support/fake_azure"
+
+RSpec.describe DiscourseApim::DashboardController do
+  let(:azure) { FakeAzure.new }
+
+  fab!(:admin)
+  fab!(:staff, :user)
+  fab!(:staff_group) { Fabricate(:group).tap { |group| group.add(staff) } }
+  fab!(:outsider, :user)
+
+  before do
+    set_up_apim
+    SiteSetting.discourse_apim_dashboard_groups = staff_group.id.to_s
+    azure.add_account("customer", email: "customer@example.org")
+    azure.record("free-customer", 1.hour.ago, success: 90, other: 10)
+    sync
+  end
+
+  let(:key_id) { key("free-customer").id }
+
+  it "is for the chosen groups and admins only" do
+    [staff, admin].each do |user|
+      sign_in(user)
+      get "/apim/dashboard.json"
+      expect(response.status).to eq(200)
+    end
+
+    sign_in(outsider)
+    %w[/apim /apim/dashboard.json /apim/dashboard/customers.csv].each do |path|
+      get path
+      expect(response.status).to eq(404)
+    end
+    post "/apim/dashboard/refresh.json"
+    expect(response.status).to eq(404)
+  end
+
+  it "shows totals and every key" do
+    PluginStore.set("discourse-apim", "hourly_from", 2.days.ago.iso8601)
+    sign_in(staff)
+    get "/apim/dashboard.json"
+
+    body = response.parsed_body
+    expect(body["totals"]).to include(
+      "day_calls" => 100,
+      "calls" => 100,
+      "rejected" => 10,
+      "active_keys" => 1,
+    )
+    expect(body["keys"].sole).to include(
+      "name" => "Free",
+      "owner" => nil,
+      "status" => "working",
+      "calls" => 100,
+    )
+    expect(response.body).not_to include("primary")
+  end
+
+  it "lets only admins choose who owns a key" do
+    sign_in(staff)
+    put "/apim/dashboard/keys/#{key_id}.json", params: { owner: staff.username }
+    expect(response.status).to eq(403)
+
+    sign_in(admin)
+    put "/apim/dashboard/keys/#{key_id}.json", params: { owner: staff_group.name }
+    expect(response.parsed_body["owner"]).to include("name" => staff_group.name, "is_group" => true)
+
+    # and the choice survives the next update
+    sync
+    expect(key("free-customer").group).to eq(staff_group)
+
+    put "/apim/dashboard/keys/#{key_id}.json", params: { owner: "" }
+    expect(key("free-customer").reload.owner).to be_nil
+  end
+
+  it "doesn't treat saving a guide as choosing the owner" do
+    owner = Fabricate(:user, email: "customer@example.org")
+    sync
+    sign_in(admin)
+    put "/apim/dashboard/keys/#{key_id}.json",
+        params: {
+          owner: owner.username,
+          guide_calls_per_month: 300,
+        }
+
+    expect(key("free-customer")).to have_attributes(
+      user: owner,
+      assigned: false,
+      guide_calls_per_month: 300,
+    )
+    expect(UserHistory.where(custom_type: "apim_key_assigned")).to be_empty
+    expect(UserHistory.where(custom_type: "apim_guide_changed").count).to eq(1)
+  end
+
+  it "saves nothing if part of it is wrong" do
+    sign_in(admin)
+    put "/apim/dashboard/keys/#{key_id}.json",
+        params: {
+          owner: staff.username,
+          guide_calls_per_month: 0,
+        }
+
+    expect(response.status).to eq(422)
+    expect(key("free-customer").owner).to be_nil
+  end
+
+  it "does not give a key to an automatic group" do
+    sign_in(admin)
+    put "/apim/dashboard/keys/#{key_id}.json", params: { owner: "trust_level_0" }
+
+    expect(response.status).to eq(422)
+    expect(key("free-customer").owner).to be_nil
+  end
+
+  it "lets admins set a guide for one customer, which wins over their plan's" do
+    DiscourseApim::Plan.find_by!(azure_id: "free").update!(
+      quota_calls: nil,
+      guide_calls_per_month: 50,
+    )
+    sign_in(staff)
+    put "/apim/dashboard/keys/#{key_id}.json", params: { guide_calls_per_month: 80 }
+    expect(response.status).to eq(403)
+
+    sign_in(admin)
+    get "/apim/dashboard.json"
+    expect(response.parsed_body["keys"].sole).to include(
+      "status" => "over_guide",
+      "needs_attention" => false,
+    )
+
+    put "/apim/dashboard/keys/#{key_id}.json", params: { guide_calls_per_month: 5000 }
+    expect(response.parsed_body).to include("status" => "working")
+    expect(response.parsed_body["allowance"]).to include("limit" => 5000, "enforced" => false)
+    expect(response.parsed_body["owner"]).to be_nil
+
+    sync
+    expect(key("free-customer").guide_calls_per_month).to eq(5000)
+  end
+
+  it "lets admins set a guide limit" do
+    plan = DiscourseApim::Plan.find_by!(azure_id: "paid")
+    sign_in(staff)
+    put "/apim/dashboard/plans/#{plan.id}.json", params: { guide_calls_per_month: 2000 }
+    expect(response.status).to eq(403)
+
+    sign_in(admin)
+    put "/apim/dashboard/plans/#{plan.id}.json", params: { guide_calls_per_month: 2000 }
+    expect(plan.reload.guide_calls_per_month).to eq(2000)
+
+    put "/apim/dashboard/plans/#{plan.id}.json", params: { guide_calls_per_month: -1 }
+    expect(response.status).to eq(422)
+
+    DiscourseApim::Sync.new.catalogue
+    expect(plan.reload.guide_calls_per_month).to eq(2000)
+  end
+
+  it "updates in the background, then tells open dashboards" do
+    Jobs.run_immediately!
+    azure.record("free-customer", 1.minute.ago, success: 5)
+    sign_in(staff)
+
+    message =
+      MessageBus
+        .track_publish(DiscourseApim::Dashboard::CHANNEL) { post "/apim/dashboard/refresh.json" }
+        .sole
+    expect(response.status).to eq(200)
+    expect(message.group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins], staff_group.id)
+
+    get "/apim/dashboard.json"
+    expect(response.parsed_body["totals"]).to include("calls" => 105)
+  end
+
+  it "says when Azure can't be reached, keeping the last figures" do
+    Jobs.run_immediately!
+    azure.stubs(:list_users).raises(AzureAPIMError.new("Forbidden", "AuthorizationFailed"))
+    sign_in(staff)
+    messages =
+      MessageBus.track_publish(DiscourseApim::Dashboard::CHANNEL) do
+        post "/apim/dashboard/refresh.json"
+      end
+    expect(messages.size).to eq(1)
+
+    get "/apim/dashboard.json"
+    expect(response.parsed_body).to include("error" => "Forbidden")
+    expect(response.parsed_body["keys"].size).to eq(1)
+  end
+
+  it "exports customers without letting names run as formulas" do
+    azure.users["customer"]["properties"]["email"] = "=cmd@example.org"
+    sync
+    sign_in(staff)
+    get "/apim/dashboard/customers.csv"
+
+    expect(response.body).to include("'=cmd@example.org")
+  end
+end

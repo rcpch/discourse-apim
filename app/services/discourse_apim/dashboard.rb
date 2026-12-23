@@ -1,0 +1,176 @@
+# frozen_string_literal: true
+
+module DiscourseApim
+  # The service as a whole, and every customer in it
+  class Dashboard
+    CHART_DAYS = 30
+    CHANNEL = "/apim/dashboard"
+
+    # Tells open dashboards there's something new to show
+    def self.publish_update
+      groups = [Group::AUTO_GROUPS[:admins], *SiteSetting.discourse_apim_dashboard_groups_map]
+      MessageBus.publish(CHANNEL, {}, group_ids: groups.uniq)
+    end
+
+    def initialize(guardian)
+      @guardian = guardian
+    end
+
+    def as_json(*)
+      {
+        message_bus_last_id: MessageBus.last_id(CHANNEL),
+        synced_at: Sync.last_synced_at,
+        history_from: Sync.daily_from,
+        history_loading: !Sync.history_ready?,
+        error: Sync.last_error,
+        widespread: AlertCheck.widespread,
+        can_manage: @guardian.is_admin?,
+        totals: totals,
+        days: DailyUsage.new(Key.select(:id)).since((CHART_DAYS - 1).days.ago),
+        keys: rows,
+        plans: plans,
+      }
+    end
+
+    def row_for(key)
+      key = Key.includes(:plan, :api, :user, :group).find(key.id)
+      row(key, Health.for([key])[key.id])
+    end
+
+    def csv_rows
+      header = %w[
+        customer
+        owner
+        email
+        plan
+        status
+        calls
+        previous_calls
+        rejected
+        used
+        limit
+        last_call
+        created
+        reference
+      ]
+      rows
+        .map do |row|
+          [
+            row[:customer],
+            row[:owner]&.fetch(:name),
+            row[:azure_email],
+            row[:name],
+            I18n.t("discourse_apim.status.#{row[:status]}"),
+            row[:calls],
+            row[:previous_calls],
+            row[:rejected],
+            row[:allowance]&.used,
+            row[:allowance]&.limit,
+            row[:last_called_at]&.iso8601,
+            row[:created_at]&.iso8601,
+            row[:reference],
+          ]
+        end
+        .unshift(header.map { |name| I18n.t("discourse_apim.csv.#{name}") })
+    end
+
+    private
+
+    def keys
+      @keys ||= Key.includes(:plan, :api, :user, :group).to_a
+    end
+
+    def stats
+      @stats ||= Health.for(keys)
+    end
+
+    def rows
+      @rows ||= keys.map { |key| row(key, stats[key.id]) }
+    end
+
+    def row(key, stats)
+      {
+        id: key.id,
+        name: key.name,
+        reference: key.azure_id,
+        customer: customer(key),
+        owner: owner(key),
+        azure_name: key.azure_user_name,
+        azure_email: key.azure_user_email,
+        label: key.display_name,
+        status: stats.status,
+        needs_attention: Health::NEEDS_ATTENTION.include?(stats.status),
+        problem: stats.problem,
+        guide_calls_per_month: key.guide_calls_per_month,
+        plan_id: key.plan&.id,
+        calls: stats.calls,
+        previous_calls: stats.previous_calls,
+        rejected: stats.rejected,
+        average_ms: stats.average_ms,
+        allowance: stats.allowance,
+        last_called_at: key.last_called_at,
+        created_at: key.azure_created_at,
+      }
+    end
+
+    def customer(key)
+      return DiscourseApim.owner_name(key.owner) if key.owner
+
+      name = key.display_name.presence
+      email = key.azure_user_email.presence
+
+      # We name the keys we make after the plan and email address. Ones made by hand
+      # in Azure are often named after the customer.
+      email && (!name || name.include?(email)) ? email : name || key.azure_id
+    end
+
+    def owner(key)
+      if key.group
+        { name: key.group.name, is_group: true, path: DiscourseApim.owner_path(key.group) }
+      elsif key.user
+        { name: key.user.username, is_group: false, path: DiscourseApim.owner_path(key.user) }
+      end
+    end
+
+    def totals
+      calls = rows.sum { |row| row[:calls] }
+      timed = rows.select { |row| row[:average_ms] }
+
+      {
+        # Until we've fetched it, nil rather than looking like there were none
+        day_calls: Sync.day_ready? ? stats.values.sum(&:day_calls) : nil,
+        calls: calls,
+        previous_calls: Sync.history_ready? ? rows.sum { |row| row[:previous_calls] } : nil,
+        rejected: rows.sum { |row| row[:rejected] },
+        active_keys: rows.count { |row| row[:calls] > 0 },
+        keys: rows.size,
+        average_ms: calls.zero? ? nil : timed.sum { |row| row[:average_ms] * row[:calls] } / calls,
+      }
+    end
+
+    def plans
+      by_plan = keys.group_by(&:plan_azure_id)
+
+      Plan
+        .order(:name)
+        .map do |plan|
+          plan_keys = by_plan[plan.azure_id] || []
+          {
+            id: plan.id,
+            name: plan.name,
+            self_service: plan.self_service,
+            published: plan.published,
+            hidden: plan.hidden,
+            quota_calls: plan.quota_calls,
+            quota_seconds: plan.quota_seconds,
+            guide_calls_per_month: plan.guide_calls_per_month,
+            rate_calls: plan.rate_calls,
+            rate_seconds: plan.rate_seconds,
+            keys: plan_keys.size,
+            calls: plan_keys.sum { |key| stats[key.id].calls },
+          }
+        end
+        .sort_by { |plan| -plan[:calls] }
+    end
+  end
+end

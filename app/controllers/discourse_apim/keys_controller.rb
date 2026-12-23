@@ -1,0 +1,121 @@
+# frozen_string_literal: true
+
+module DiscourseApim
+  class KeysController < BaseController
+    skip_before_action :check_xhr, only: :export
+    before_action :find_key, except: %i[index create]
+
+    def index
+      render json: OwnerPage.new(find_owner, guardian)
+    end
+
+    def create
+      owner = find_owner
+      plan = Plan.offered.find_by(azure_id: params.require(:plan))
+      # Plans that need approval are for admins to give to groups
+      allowed =
+        owner.is_a?(Group) ? guardian.is_admin? : plan&.self_service && owner == current_user
+      raise Discourse::NotFound if !plan || !allowed
+
+      RateLimiter.new(current_user, "apim-sign-up", 10, 1.hour).performed!
+      key = SignUp.new(owner, plan).run
+      audit("key_created", key, plan: plan.name)
+
+      render json: OwnerPage.new(owner, guardian)
+    rescue SignUp::Suspended
+      render_json_error(I18n.t("discourse_apim.errors.suspended"), status: 403)
+    end
+
+    def show
+      if !guardian.can_see_apim_dashboard? && !guardian.can_see_apim_owner?(@key.owner)
+        raise Discourse::NotFound
+      end
+
+      days = params[:days].to_i.clamp(7, 400)
+      render json: {
+               days: DailyUsage.new(@key).since((days - 1).days.ago),
+               can_message: @key.owner.present? && guardian.can_send_private_message?(@key.owner),
+             }
+    end
+
+    def export
+      if !guardian.can_see_apim_dashboard? && !guardian.can_see_apim_owner?(@key.owner)
+        raise Discourse::NotFound
+      end
+
+      rows =
+        @key.usages.daily.order(:starts_at).pluck(:starts_at, :success, :blocked, :failed, :other)
+      header =
+        %w[date successful blocked failed other].map { |name| I18n.t("discourse_apim.csv.#{name}") }
+      send_csv("api-usage", [header] + rows.map { |day, *counts| [day.to_date.iso8601, *counts] })
+    end
+
+    def reveal
+      return if !confirmed?
+      show_secrets("key_shown")
+    end
+
+    # Hands out the spare key. Both work until the old one is turned off.
+    def start_replacement
+      return if !confirmed?(manage: true)
+
+      @key.update!(replacing_since: Time.now) if !@key.replacing_since
+      show_secrets("key_replacement_started")
+    end
+
+    def finish_replacement
+      return if !confirmed?(manage: true)
+      raise Discourse::InvalidParameters.new(:id) if !@key.replacing_since
+
+      old = @key.active_slot
+      AzureAPIM.instance.replace_key(sid: @key.azure_id, slot: old)
+      @key.update!(active_slot: @key.spare_slot, replacing_since: nil)
+      audit("key_replaced", @key, turned_off: old)
+
+      render json: success_json
+    end
+
+    def cancel_replacement
+      raise Discourse::NotFound if !guardian.can_manage_apim_owner?(@key.owner)
+      @key.update!(replacing_since: nil)
+      render json: success_json
+    end
+
+    private
+
+    def find_key
+      @key = Key.find(params[:id])
+    end
+
+    def confirmed?(manage: false)
+      raise Discourse::NotFound if !guardian.can_reveal_apim_key?(@key)
+      raise Discourse::InvalidAccess if manage && !guardian.can_manage_apim_owner?(@key.owner)
+      raise Discourse::InvalidAccess if !@key.active?
+      RateLimiter.new(current_user, "apim-show-key", 30, 10.minutes).performed!
+
+      return true if session_confirmed?
+      render json: { confirm_session: true }
+      false
+    end
+
+    # The same check Discourse makes before showing security settings. People who
+    # log in through another service have no password here to confirm.
+    def session_confirmed?
+      return true if !SiteSetting.discourse_apim_confirm_before_showing_keys
+      return true if SiteSetting.enable_discourse_connect || !SiteSetting.enable_local_logins
+      return true if current_user.created_at > 5.minutes.ago
+      server_session["confirmed-session-#{current_user.id}"] == "true"
+    end
+
+    def show_secrets(action)
+      secrets = AzureAPIM.instance.show_api_keys(sid: @key.azure_id)
+      audit(action, @key)
+
+      response.headers["Cache-Control"] = "no-store"
+      render json: {
+               current: secrets["#{@key.active_slot}Key"],
+               replacement: @key.replacing_since && secrets["#{@key.spare_slot}Key"],
+             }
+    end
+  end
+end

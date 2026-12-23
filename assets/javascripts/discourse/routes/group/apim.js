@@ -1,27 +1,14 @@
-import Route from "@ember/routing/route";
-import { action } from '@ember/object';
 import { ajax } from "discourse/lib/ajax";
-import { ApimCredential } from "../../lib/apim-credential";
-import { ApimUsername } from "../../lib/apim-username";
+import DiscourseRoute from "discourse/routes/discourse";
+import { t } from "../../lib/apim.js";
 
-export default class GroupApimRoute extends Route {
+export default class GroupApimRoute extends DiscourseRoute {
   async model() {
-    const { name } = this.modelFor("group");
-    const { api_keys, username } = await ajax(`/apim/groups/${name}`);
-
-    const credentials = api_keys.map(params => new ApimCredential(params));
-
-    return {
-      name,
-      credentials,
-      // Only returned for admins - gates the username editor. It's empty if the
-      // group isn't linked to an APIM user yet
-      username: username === undefined ? null : new ApimUsername(username)
-    };
+    const query = { group_name: this.modelFor("group").name };
+    return { query, data: await ajax("/apim/keys.json", { data: query }) };
   }
 
-  @action
-  refreshModel() {
-    this.refresh()
+  titleToken() {
+    return t("title");
   }
 }

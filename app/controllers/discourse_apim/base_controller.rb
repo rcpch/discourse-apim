@@ -1,0 +1,57 @@
+# frozen_string_literal: true
+
+module DiscourseApim
+  class BaseController < ::ApplicationController
+    requires_plugin PLUGIN_NAME
+
+    before_action :ensure_logged_in
+    before_action :ensure_configured
+
+    rescue_from AzureAPIMError do |error|
+      Rails.logger.error("discourse-apim: #{error.message}")
+      render_json_error(I18n.t("discourse_apim.errors.azure"), status: 502)
+    end
+
+    private
+
+    def ensure_configured
+      raise Discourse::NotFound if !DiscourseApim.configured?
+    end
+
+    def find_owner
+      owner =
+        if params[:group_name].present?
+          Group.find_by("LOWER(name) = ?", params[:group_name].to_s.downcase)
+        elsif params[:username].present?
+          User.find_by_username(params[:username].to_s)
+        end
+      raise Discourse::NotFound if !guardian.can_see_apim_owner?(owner)
+
+      owner
+    end
+
+    def audit(action, key, details = {})
+      StaffActionLogger.new(current_user).log_custom(
+        "apim_#{action}",
+        {
+          key: key.azure_id,
+          owner: key.group&.name || key.user&.username,
+          target_user_id: key.user_id,
+        }.merge(details).compact,
+      )
+    end
+
+    def send_csv(filename, rows)
+      # Spreadsheets run cells starting with these as formulas
+      safe =
+        rows.map do |row|
+          row.map { |cell| cell.is_a?(String) && cell.match?(/\A[=+\-@\t\r]/) ? "'#{cell}" : cell }
+        end
+      send_data(
+        "\uFEFF" + safe.map { |row| CSV.generate_line(row) }.join,
+        type: "text/csv; charset=utf-8",
+        filename: "#{filename}-#{Date.today.iso8601}.csv",
+      )
+    end
+  end
+end

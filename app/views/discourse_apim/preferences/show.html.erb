@@ -1,0 +1,30 @@
+<% content_for(:title) { t("discourse_apim.preferences.title") } %>
+<div class="container apim-preferences">
+  <h1><%= t("discourse_apim.preferences.title") %></h1>
+
+  <% if @saved %>
+    <p role="status"><strong><%= t("discourse_apim.preferences.saved") %></strong></p>
+  <% end %>
+
+  <p>
+    <%= t(
+      @recipient.owner_group ? "discourse_apim.preferences.about_group" : "discourse_apim.preferences.about_own",
+      email: @recipient.address,
+      group: DiscourseApim.owner_name(@recipient.owner),
+      site: SiteSetting.title,
+    ) %>
+  </p>
+
+  <%= form_tag("#{Discourse.base_path}/apim/preferences/#{@recipient.token}") do %>
+    <fieldset style="border: 0; margin: 0 0 1.5em; padding: 0;">
+      <legend style="font-weight: bold; margin-bottom: 0.5em;"><%= t("discourse_apim.preferences.question") %></legend>
+      <% DiscourseApim::Recipient.choices.each do |frequency| %>
+        <label style="display: block; padding: 0.35em 0; font-weight: normal; color: var(--primary);">
+          <%= radio_button_tag :frequency, frequency, @selected == frequency %>
+          <%= t("discourse_apim.frequency.#{frequency}") %>
+        </label>
+      <% end %>
+    </fieldset>
+    <%= submit_tag t(@recipient.mailbox? && !@recipient.confirmed_at ? "discourse_apim.preferences.confirm" : "discourse_apim.preferences.save"), class: "btn btn-primary" %>
+  <% end %>
+</div>

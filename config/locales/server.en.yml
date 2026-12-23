@@ -1,6 +1,6 @@
 en:
   site_settings:
-    discourse_apim_enabled: "Give members API keys, usage and alerts from Azure API Management. Nothing appears until the three Azure settings below are filled in."
+    discourse_apim_enabled: "Give members API keys, usage and alerts from Azure API Management. Nothing appears until the three Azure settings below are filled in. After that, open the API dashboard from the sidebar."
     discourse_apim_azure_service_name: "Name of your Azure API Management service, as in https://NAME.azure-api.net"
     discourse_apim_azure_subscription_id: "ID of the Azure subscription the service is in"
     discourse_apim_azure_resource_group_name: "Name of the Azure resource group the service is in"
@@ -8,6 +8,8 @@ en:
     discourse_apim_azure_client_id: "Only if this site isn't hosted in Azure: client ID of an app registration that can manage the service"
     discourse_apim_azure_client_secret: "Only if this site isn't hosted in Azure: a client secret for that app registration. Leave blank to use the server's managed identity."
     discourse_apim_gateway_url: "Address people call your APIs on, if you use your own domain, such as https://api.example.com. Leave blank to use https://NAME.azure-api.net."
+    discourse_apim_dashboard_groups: "Groups that can see the API dashboard: every customer, with their plan, usage, status and contact details. They can't see API keys. Admins always have access."
+    discourse_apim_confirm_before_showing_keys: "Ask people to confirm their password or passkey before showing an API key, if they haven't recently. Doesn't apply on sites where people only log in through another service."
     discourse_apim_reports_enabled: "Email people reports about their API usage. Each person chooses how often. Reports for periods that finished more than a few days ago aren't sent."
     discourse_apim_alerts_enabled: "Tell people when they're close to a limit, most of their calls are being rejected, or a key goes unusually quiet"
     discourse_apim_default_report_frequency: "How often people get usage reports until they choose for themselves. Anyone who has turned off all email from this site gets none."
@@ -15,6 +17,11 @@ en:
     discourse_apim_history_days: "How many days of usage history to fetch from Azure"
   discourse_apim:
     all_apis: "All APIs"
+    errors:
+      azure: "Azure didn't respond as expected. Please try again in a few minutes."
+      suspended: "Your key for this plan has been suspended. Please contact us."
+      too_many_mailboxes: "A group can have up to %{count} shared mailboxes."
+      bad_owner: "Choose a person, or a group that isn't one of Discourse's automatic groups."
     status:
       working: "Working normally"
       limit_reached: "Limit reached, calls are being blocked"
@@ -30,6 +37,25 @@ en:
       monthly: "Monthly"
       attention: "Only when something needs attention"
       never: "Never"
+    csv:
+      date: "Date (UTC)"
+      successful: "Successful"
+      blocked: "Blocked (401, 403, 429)"
+      failed: "Failed (400, 5xx)"
+      other: "Other (such as 404, 422)"
+      customer: "Customer"
+      owner: "Discourse owner"
+      email: "Azure email"
+      plan: "Plan or API"
+      status: "Status"
+      calls: "Calls, last 30 days"
+      previous_calls: "Calls, previous 30 days"
+      rejected: "Rejected, last 30 days"
+      used: "Used of limit"
+      limit: "Limit"
+      last_call: "Last call"
+      created: "Created"
+      reference: "Azure subscription ID"
     report:
       calls:
         one: "%{number} call"
@@ -104,3 +130,11 @@ en:
         attention: "You only hear from us when something needs attention."
         never: "You asked not to get these."
       change: "Change to:"
+    preferences:
+      title: "API usage emails"
+      about_own: "For your API keys on %{site}, sent to %{email}."
+      about_group: "For the API keys of %{group} on %{site}, sent to %{email}."
+      question: "How often would you like to hear about your API usage?"
+      save: "Save"
+      confirm: "Start sending emails here"
+      saved: "Saved. You can close this page."

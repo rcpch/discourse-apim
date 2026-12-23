@@ -1,0 +1,702 @@
+@use "lib/viewport";
+
+.apim-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+
+  h2,
+  h3,
+  h4,
+  p,
+  dl,
+  dd,
+  ul,
+  ol,
+  fieldset {
+    margin: 0;
+  }
+
+  h2,
+  h3 {
+    font-size: var(--font-up-2);
+  }
+
+  h4 {
+    font-size: var(--font-0);
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+}
+
+.apim-note {
+  color: var(--primary-high);
+  font-size: var(--font-down-1);
+}
+
+.apim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// Looks like a link, but opens something on this page
+.apim-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tertiary);
+  font-weight: bold;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.apim-status {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--primary-high);
+
+  .d-icon {
+    transform: translateY(0.1em);
+  }
+
+  &.--working .d-icon,
+  &.--over_guide .d-icon {
+    color: var(--success);
+  }
+
+  &.--near_limit .d-icon {
+    color: var(--highlight-high);
+  }
+
+  &.--failing,
+  &.--gone_quiet,
+  &.--limit_reached {
+    color: var(--danger);
+    font-weight: bold;
+  }
+}
+
+.apim-advice {
+  padding: var(--space-3) var(--space-4);
+  background: var(--primary-very-low);
+
+  &.--needs-attention {
+    background: var(--danger-low);
+  }
+}
+
+.apim-key {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border: 1px solid var(--content-border-color);
+  border-radius: var(--d-border-radius);
+
+  @include viewport.until(sm) {
+    padding: var(--space-4);
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  &__secret {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}
+
+.apim-allowance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  &__text {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-6);
+  }
+}
+
+.apim-meter {
+  height: 0.625em;
+  overflow: hidden;
+  border-radius: var(--d-border-radius);
+  background: var(--primary-low);
+
+  &__used {
+    height: 100%;
+    background: var(--tertiary);
+  }
+
+  &.--nearly .apim-meter__used {
+    background: var(--highlight-high);
+  }
+
+  &.--full .apim-meter__used {
+    background: var(--danger);
+  }
+}
+
+.apim-secret {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+
+  &__label {
+    font-weight: bold;
+  }
+
+  &__value {
+    padding: var(--space-1) var(--space-2);
+    background: var(--primary-very-low);
+
+    &.--hidden {
+      color: var(--primary-medium);
+    }
+  }
+}
+
+.apim-secret-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+
+.apim-replacing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--tertiary-very-low);
+
+  ol {
+    padding-left: 1.5em;
+  }
+
+  // Lines the two keys up
+  .apim-secret__label {
+    min-width: 4.5em;
+  }
+
+  .apim-secret__value {
+    background: var(--secondary);
+  }
+}
+
+.apim-connect {
+  summary {
+    width: fit-content;
+    padding: var(--space-1) 0;
+    color: var(--tertiary);
+    cursor: pointer;
+  }
+
+  dl,
+  p {
+    margin: var(--space-3) 0 0;
+  }
+
+  dt {
+    font-weight: bold;
+  }
+
+  dd {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-1) var(--space-4);
+
+    @include viewport.until(sm) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  code {
+    width: fit-content;
+  }
+}
+
+.apim-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+}
+
+.apim-figure {
+  dt {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+    font-weight: normal;
+  }
+
+  &__value {
+    display: block;
+    font-size: var(--font-up-3);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-medium);
+  }
+
+  &__note {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+}
+
+.apim-usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--content-border-color);
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__ranges {
+    display: flex;
+    gap: var(--space-1);
+  }
+
+  &__csv {
+    width: fit-content;
+    font-size: var(--font-down-1);
+  }
+}
+
+.apim-chart {
+  position: relative;
+  height: 220px;
+  min-width: 0;
+}
+
+.apim-plans,
+.apim-reports {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  ul {
+    list-style: none;
+  }
+}
+
+.apim-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--content-border-color);
+
+  &__about {
+    flex: 1 1 18em;
+  }
+}
+
+.apim-reports {
+  legend {
+    margin-bottom: var(--space-1);
+    font-weight: bold;
+  }
+
+  .checkbox-label {
+    align-items: center;
+    gap: var(--space-2);
+    width: fit-content;
+    margin: 0;
+    padding: var(--space-2) 0;
+    color: var(--primary);
+
+    input {
+      margin: 0;
+    }
+  }
+
+  &__header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+
+  &__saved {
+    color: var(--success);
+  }
+
+  &__launch,
+  &__mailboxes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-4);
+
+    h4,
+    p,
+    ul {
+      flex-basis: 100%;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-2) 0;
+      border-top: 1px solid var(--content-border-color);
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2);
+      margin: 0;
+    }
+
+    label,
+    input {
+      margin: 0;
+    }
+  }
+
+  &__mailbox {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.apim-dashboard {
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+
+    h1 {
+      margin: 0;
+    }
+
+    .apim-actions {
+      margin-left: auto;
+
+      @include viewport.until(sm) {
+        margin-left: 0;
+      }
+    }
+  }
+
+  .alert {
+    margin: 0;
+
+    // Azure's error messages have long IDs in them
+    overflow-wrap: anywhere;
+  }
+}
+
+.apim-attention {
+  container: apim-attention / inline-size;
+
+  ul {
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(10em, 1fr) 12em 2fr;
+    gap: var(--space-1) var(--space-6);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--content-border-color);
+  }
+}
+
+@container apim-attention (width < 46rem) {
+  .apim-attention li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .apim-attention__reason {
+    grid-column: 1 / -1;
+  }
+}
+
+.apim-customers {
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    .filter-input-container {
+      flex: 1 1 18em;
+    }
+
+    // Plan names can be long
+    select {
+      flex: 0 1 18em;
+      width: auto;
+      min-width: 0;
+
+      @include viewport.until(sm) {
+        flex-grow: 1;
+      }
+    }
+  }
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}
+
+.apim-table-container {
+  container: apim-table / inline-size;
+}
+
+.apim-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  tbody tr {
+    border-top: 1px solid var(--content-border-color);
+  }
+
+  td,
+  th {
+    padding: var(--space-2) var(--space-4) var(--space-2) 0;
+    text-align: left;
+    vertical-align: top;
+
+    &:last-child {
+      padding-right: 0;
+    }
+  }
+
+  th {
+    color: var(--primary-high);
+    font-weight: normal;
+    vertical-align: bottom;
+    white-space: nowrap;
+  }
+
+  .--calls,
+  .--rejected {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .--rejected.--high {
+    color: var(--danger);
+    font-weight: bold;
+  }
+
+  .--status,
+  .--calls,
+  .--last_call,
+  .--limit {
+    white-space: nowrap;
+  }
+
+  td.--limit {
+    min-width: 8em;
+  }
+
+  .apim-meter {
+    margin-top: 0.4em;
+  }
+
+  .--edit {
+    text-align: right;
+  }
+
+  &__sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  &__about,
+  &__line {
+    display: block;
+  }
+
+  &__about {
+    color: var(--primary-high);
+    font-size: var(--font-down-1);
+  }
+
+  &__no-owner {
+    margin-left: var(--space-2);
+    padding: 0 var(--space-1);
+    background: var(--primary-low);
+    white-space: nowrap;
+  }
+
+  &__label,
+  &__narrow {
+    display: none;
+  }
+
+  &__label {
+    color: var(--primary-high);
+  }
+}
+
+// Without room for columns, each row becomes a short summary. The rest is in the
+// window that opens from it.
+@container apim-table (width < 46rem) {
+  .apim-table {
+    &,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--space-1) var(--space-4);
+      padding: var(--space-3) 0;
+    }
+
+    td {
+      padding: 0;
+    }
+
+    .apim-meter,
+    .apim-table__wide,
+    .--rejected,
+    .--last_call {
+      display: none;
+    }
+
+    &.--customers .--calls {
+      text-align: left;
+
+      .apim-table__narrow,
+      .apim-table__about {
+        display: inline;
+      }
+    }
+
+    td.--limit {
+      min-width: 0;
+      text-align: right;
+    }
+
+    &.--plans {
+      .--name {
+        font-weight: bold;
+      }
+
+      .--edit {
+        grid-row: 1;
+        grid-column: 2;
+      }
+
+      td:not(.--name, .--edit) {
+        display: flex;
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        gap: var(--space-4);
+        text-align: right;
+      }
+
+      .apim-table__label {
+        display: inline;
+        text-align: left;
+      }
+    }
+  }
+}
+
+.apim-customer-modal,
+.apim-plan-modal {
+  .apim-page {
+    gap: var(--space-5);
+    margin: 0;
+  }
+
+  label:not(.checkbox-label) {
+    margin-bottom: var(--space-1);
+  }
+
+  input[type="number"] {
+    margin-bottom: var(--space-1);
+  }
+}
+
+.apim-customer-modal {
+  .d-modal__container {
+    width: 48rem;
+    max-width: 100%;
+  }
+
+  .email-group-user-chooser {
+    width: 100%;
+    margin-bottom: var(--space-1);
+  }
+
+  &__manage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+    margin: 0;
+
+    @include viewport.until(sm) {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+.apim-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-5);
+
+  dt {
+    color: var(--primary-high);
+    font-weight: normal;
+  }
+
+  dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.apim-preferences {
+  max-width: 40em;
+}

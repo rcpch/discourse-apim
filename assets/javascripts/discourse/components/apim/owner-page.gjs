@@ -1,0 +1,88 @@
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import DFlashMessage from "discourse/ui-kit/d-flash-message";
+import { ago, t } from "../../lib/apim.js";
+import ApimKeyCard from "./key-card.gjs";
+import ApimPlans from "./plans.gjs";
+import ApimReportSettings from "./report-settings.gjs";
+
+// A person's or group's keys
+export default class ApimOwnerPage extends Component {
+  @tracked newData = null;
+
+  get data() {
+    return this.newData ?? this.args.data;
+  }
+
+  get notReady() {
+    return this.data.synced_at ? null : t("not_ready");
+  }
+
+  get outOfDate() {
+    const { out_of_date, synced_at } = this.data;
+    return out_of_date ? t("out_of_date", { ago: ago(synced_at) }) : null;
+  }
+
+  get updated() {
+    const { out_of_date, synced_at, keys } = this.data;
+    return synced_at && !out_of_date && keys.length
+      ? t("updated", { ago: ago(synced_at) })
+      : null;
+  }
+
+  // Someone with keys and nothing more to choose from doesn't need the list
+  get showPlans() {
+    const { owner, plans, keys, synced_at } = this.data;
+
+    if (!synced_at) {
+      return false;
+    }
+
+    return plans.length > 0 || (!keys.length && (owner.is_self || owner.is_group));
+  }
+
+  @action
+  update(data) {
+    this.newData = data;
+  }
+
+  @action
+  updateReports(reports) {
+    this.newData = { ...this.data, reports };
+  }
+
+  <template>
+    <div class="apim-page">
+      <DFlashMessage role="status" @flash={{this.notReady}} @type="info" />
+      <DFlashMessage role="status" @flash={{this.outOfDate}} @type="warning" />
+
+      {{#each this.data.keys key="id" as |apiKey|}}
+        <ApimKeyCard @apiKey={{apiKey}} @owner={{this.data.owner}} />
+      {{/each}}
+
+      {{#if this.showPlans}}
+        <ApimPlans
+          @hasKeys={{this.data.keys.length}}
+          @onUpdate={{this.update}}
+          @owner={{this.data.owner}}
+          @plans={{this.data.plans}}
+          @query={{@query}}
+        />
+      {{/if}}
+
+      {{#if (and this.data.reports this.data.keys.length)}}
+        <ApimReportSettings
+          @onUpdate={{this.updateReports}}
+          @owner={{this.data.owner}}
+          @query={{@query}}
+          @reports={{this.data.reports}}
+        />
+      {{/if}}
+
+      {{#if this.updated}}
+        <p class="apim-note">{{this.updated}}</p>
+      {{/if}}
+    </div>
+  </template>
+}

@@ -1,0 +1,118 @@
+import Component from "@glimmer/component";
+import { ago, explainStatus, t } from "../../lib/apim.js";
+import ApimAllowance from "./allowance.gjs";
+import ApimKeySecret from "./key-secret.gjs";
+import ApimStatus from "./status.gjs";
+import ApimUsage from "./usage.gjs";
+
+const WITH_ADVICE = [
+  "limit_reached",
+  "near_limit",
+  "failing",
+  "gone_quiet",
+  "never_used",
+  "suspended",
+];
+
+export default class ApimKeyCard extends Component {
+  get headingId() {
+    return `apim-key-${this.args.apiKey.id}`;
+  }
+
+  get lastCall() {
+    const { last_called_at } = this.args.apiKey;
+
+    return last_called_at
+      ? t("last_call", { ago: ago(last_called_at) })
+      : t("no_calls_yet");
+  }
+
+  get advice() {
+    const { apiKey } = this.args;
+    return WITH_ADVICE.includes(apiKey.status)
+      ? explainStatus("advice", apiKey)
+      : null;
+  }
+
+  get rate() {
+    const { rate_calls, rate_seconds } = this.args.apiKey;
+
+    return (
+      rate_calls &&
+      t("connect.rate", { calls: rate_calls, seconds: rate_seconds })
+    );
+  }
+
+  get private() {
+    return t("key.private", { name: this.args.owner.title });
+  }
+
+  get reference() {
+    return t("key.reference", { reference: this.args.apiKey.reference });
+  }
+
+  <template>
+    <section
+      aria-labelledby={{this.headingId}}
+      class="apim-key"
+      data-key-id={{@apiKey.id}}
+    >
+      <header class="apim-key__header">
+        <div>
+          <h3 id={{this.headingId}}>{{@apiKey.name}}</h3>
+          <p class="apim-note">{{this.lastCall}}</p>
+        </div>
+        <ApimStatus @status={{@apiKey.status}} />
+      </header>
+
+      {{#if this.advice}}
+        <p
+          class="apim-advice
+            {{if @apiKey.needs_attention '--needs-attention'}}"
+        >{{this.advice}}</p>
+      {{/if}}
+
+      {{#if @apiKey.allowance}}
+        <ApimAllowance @allowance={{@apiKey.allowance}} />
+      {{/if}}
+
+      {{#if @apiKey.active}}
+        <div class="apim-key__secret">
+          {{#if @apiKey.can_reveal}}
+            <ApimKeySecret
+              @apiKey={{@apiKey}}
+              @canManage={{@owner.can_manage}}
+            />
+          {{else}}
+            <p class="apim-note">{{this.private}}</p>
+          {{/if}}
+
+          {{#if @apiKey.apis}}
+            <details class="apim-connect">
+              <summary>{{t "connect.title"}}</summary>
+              {{#each @apiKey.apis as |api|}}
+                <dl>
+                  <dt>{{api.name}}</dt>
+                  <dd>
+                    <span>{{t "connect.address"}}</span>
+                    <code>{{api.base_url}}</code>
+                    {{#if api.key_header}}
+                      <span>{{t "connect.header"}}</span>
+                      <code>{{api.key_header}}</code>
+                    {{/if}}
+                  </dd>
+                </dl>
+              {{/each}}
+              {{#if this.rate}}
+                <p class="apim-note">{{this.rate}}</p>
+              {{/if}}
+              <p class="apim-note">{{this.reference}}</p>
+            </details>
+          {{/if}}
+        </div>
+      {{/if}}
+
+      <ApimUsage @days={{@apiKey.days}} @usageKey={{@apiKey}} />
+    </section>
+  </template>
+}

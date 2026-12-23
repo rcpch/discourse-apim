@@ -49,6 +49,8 @@ module DiscourseApim
     rescue AzureAPIMError => e
       note_error(e)
       nil
+    ensure
+      Dashboard.publish_update
     end
 
     def self.note_error(error)

@@ -1,0 +1,292 @@
+import Component from "@glimmer/component";
+import { tracked } from "@glimmer/tracking";
+import { action } from "@ember/object";
+import { service } from "@ember/service";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
+import getURL from "discourse/lib/get-url";
+import DButton from "discourse/ui-kit/d-button";
+import DEmptyState from "discourse/ui-kit/d-empty-state";
+import DFlashMessage from "discourse/ui-kit/d-flash-message";
+import dIcon from "discourse/ui-kit/helpers/d-icon";
+import {
+  ago,
+  describeChange,
+  formatDate,
+  formatNumber,
+  percentOf,
+  t,
+} from "../../lib/apim.js";
+import ApimCustomer from "../modal/apim-customer.gjs";
+import ApimPlan from "../modal/apim-plan.gjs";
+import ApimAttentionList from "./attention-list.gjs";
+import ApimCustomerTable from "./customer-table.gjs";
+import ApimFigure from "./figure.gjs";
+import ApimPlanTable from "./plan-table.gjs";
+import ApimUsageChart from "./usage-chart.gjs";
+
+const CHANNEL = "/apim/dashboard";
+
+export default class ApimDashboard extends Component {
+  @service messageBus;
+  @service modal;
+  @service siteSettings;
+
+  @tracked newData = null;
+  @tracked refreshing = false;
+
+  exportUrl = getURL("/apim/dashboard/customers.csv");
+  settingsUrl = getURL("/admin/plugins/discourse-apim/settings");
+
+  constructor() {
+    super(...arguments);
+    this.messageBus.subscribe(
+      CHANNEL,
+      this.reload,
+      this.args.data.message_bus_last_id
+    );
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.messageBus.unsubscribe(CHANNEL, this.reload);
+  }
+
+  get data() {
+    return this.newData ?? this.args.data;
+  }
+
+  get updated() {
+    return t("updated", { ago: ago(this.data.synced_at) });
+  }
+
+  get error() {
+    const { error } = this.data;
+    return error ? t("dashboard.error", { error }) : null;
+  }
+
+  get widespreadNote() {
+    const { widespread } = this.data;
+    return widespread ? t(`dashboard.widespread.${widespread}`) : null;
+  }
+
+  // They start off, so make sure that's not overlooked
+  get emailsNote() {
+    const {
+      discourse_apim_reports_enabled: reports,
+      discourse_apim_alerts_enabled: alerts,
+    } = this.siteSettings;
+
+    if (!this.data.can_manage || (reports && alerts)) {
+      return null;
+    }
+
+    return t(
+      `dashboard.${reports ? "alerts_off" : alerts ? "reports_off" : "both_off"}`
+    );
+  }
+
+  get historyNote() {
+    const { history_loading, history_from } = this.data;
+
+    return history_loading && history_from && this.data.keys.length
+      ? t("dashboard.history", { date: formatDate(history_from) })
+      : null;
+  }
+
+  get dayCalls() {
+    const { day_calls } = this.data.totals;
+    return day_calls === null ? null : formatNumber(day_calls);
+  }
+
+  get change() {
+    const { calls, previous_calls } = this.data.totals;
+    return describeChange(calls, previous_calls);
+  }
+
+  get rejectedNote() {
+    const { rejected, calls } = this.data.totals;
+    return t("dashboard.rejected_share", {
+      percent: percentOf(rejected, calls),
+    });
+  }
+
+  get average() {
+    const { average_ms } = this.data.totals;
+    return (
+      average_ms &&
+      t("usage.milliseconds", { number: formatNumber(average_ms) })
+    );
+  }
+
+  get keyCount() {
+    return t("dashboard.of_all", { count: this.data.totals.keys });
+  }
+
+  // Starts an update. We hear when it's finished.
+  @action
+  async refresh() {
+    this.refreshing = true;
+
+    try {
+      await ajax("/apim/dashboard/refresh.json", { type: "POST" });
+    } catch (error) {
+      this.refreshing = false;
+      popupAjaxError(error);
+    }
+  }
+
+  @action
+  async reload() {
+    try {
+      this.newData = await ajax("/apim/dashboard.json");
+    } catch {
+      // There'll be another update in a few minutes
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
+  @action
+  openCustomer(apiKey) {
+    this.modal.show(ApimCustomer, {
+      model: {
+        apiKey,
+        canManage: this.data.can_manage,
+        onUpdate: this.updateKey,
+      },
+    });
+  }
+
+  @action
+  openPlan(plan) {
+    this.modal.show(ApimPlan, { model: { plan, onUpdate: this.update } });
+  }
+
+  @action
+  update(data) {
+    this.newData = data;
+  }
+
+  @action
+  updateKey(changed) {
+    this.newData = {
+      ...this.data,
+      keys: this.data.keys.map((key) =>
+        key.id === changed.id ? changed : key
+      ),
+    };
+  }
+
+  <template>
+    <div class="apim-page apim-dashboard">
+      <header class="apim-dashboard__header">
+        <h1>{{t "dashboard.title"}}</h1>
+        {{#if this.data.synced_at}}
+          <span class="apim-note">{{this.updated}}</span>
+          <div class="apim-actions">
+            <DButton
+              class="btn-default"
+              @action={{this.refresh}}
+              @icon="rotate"
+              @isLoading={{this.refreshing}}
+              @label="discourse_apim.dashboard.refresh"
+            />
+            <a
+              class="btn btn-default btn-icon-text"
+              data-auto-route="true"
+              href={{this.exportUrl}}
+            >
+              {{dIcon "download"}}
+              <span class="d-button-label">{{t "dashboard.export"}}</span>
+            </a>
+            {{#if this.data.can_manage}}
+              <DButton
+                class="btn-default"
+                @href={{this.settingsUrl}}
+                @icon="gear"
+                @label="discourse_apim.dashboard.settings"
+              />
+            {{/if}}
+          </div>
+        {{/if}}
+      </header>
+
+      <DFlashMessage role="alert" @flash={{this.error}} @type="error" />
+      <DFlashMessage
+        role="status"
+        @flash={{this.widespreadNote}}
+        @type="warning"
+      />
+      <DFlashMessage role="status" @flash={{this.historyNote}} @type="info" />
+      {{#if this.emailsNote}}
+        <p class="apim-note">{{this.emailsNote}}</p>
+      {{/if}}
+
+      {{#if this.data.synced_at}}
+        <ApimAttentionList
+          @keys={{this.data.keys}}
+          @onOpen={{this.openCustomer}}
+        />
+
+        <section>
+          <h2>{{t "usage.title"}}</h2>
+          <dl class="apim-figures">
+            {{#if this.dayCalls}}
+              <ApimFigure
+                @label={{t "dashboard.day_calls"}}
+                @value={{this.dayCalls}}
+              />
+            {{/if}}
+            <ApimFigure
+              @label={{t "dashboard.month_calls"}}
+              @note={{this.change}}
+              @value={{formatNumber this.data.totals.calls}}
+            />
+            <ApimFigure
+              @label={{t "usage.rejected"}}
+              @note={{this.rejectedNote}}
+              @value={{formatNumber this.data.totals.rejected}}
+            />
+            <ApimFigure
+              @label={{t "dashboard.in_use"}}
+              @note={{this.keyCount}}
+              @value={{formatNumber this.data.totals.active_keys}}
+            />
+            {{#if this.average}}
+              <ApimFigure
+                @label={{t "usage.average"}}
+                @value={{this.average}}
+              />
+            {{/if}}
+          </dl>
+          {{#if this.data.totals.calls}}
+            <ApimUsageChart @days={{this.data.days}} />
+          {{/if}}
+        </section>
+
+        <ApimCustomerTable
+          @keys={{this.data.keys}}
+          @onOpen={{this.openCustomer}}
+          @plans={{this.data.plans}}
+        />
+
+        <ApimPlanTable
+          @canManage={{this.data.can_manage}}
+          @onEdit={{this.openPlan}}
+          @plans={{this.data.plans}}
+        />
+      {{else}}
+        <DEmptyState
+          @body={{t "dashboard.first_about"}}
+          @ctaAction={{this.refresh}}
+          @ctaDisabled={{this.refreshing}}
+          @ctaLabel={{t "dashboard.first_button"}}
+          @identifier="apim"
+          @tipText={{if this.refreshing (t "dashboard.first_wait")}}
+          @title={{t "dashboard.first_title"}}
+        />
+      {{/if}}
+    </div>
+  </template>
+}

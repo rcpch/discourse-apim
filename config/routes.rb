@@ -1,0 +1,49 @@
+# frozen_string_literal: true
+
+DiscourseApim::Engine.routes.draw do
+  get "/" => "dashboard#page"
+  get "/dashboard" => "dashboard#index", :defaults => { format: :json }
+  get "/dashboard/customers.csv" => "dashboard#export", :defaults => { format: :csv }
+  post "/dashboard/refresh" => "dashboard#refresh"
+  put "/dashboard/keys/:id" => "dashboard#update_key"
+  put "/dashboard/plans/:id" => "dashboard#update_plan"
+
+  scope defaults: { format: :json } do
+    get "/keys" => "keys#index"
+    post "/keys" => "keys#create"
+    get "/keys/:id" => "keys#show"
+    post "/keys/:id/reveal" => "keys#reveal"
+    post "/keys/:id/replacement" => "keys#start_replacement"
+    put "/keys/:id/replacement" => "keys#finish_replacement"
+    delete "/keys/:id/replacement" => "keys#cancel_replacement"
+
+    put "/reports" => "reports#update"
+    post "/reports/example" => "reports#example"
+    post "/reports/mailboxes" => "reports#add_mailbox"
+    delete "/reports/mailboxes/:id" => "reports#remove_mailbox"
+  end
+  get "/keys/:id/usage.csv" => "keys#export", :defaults => { format: :csv }
+
+  # Opened from emails, without logging in
+  get "/preferences/:token" => "preferences#show", :as => :preferences
+  post "/preferences/:token" => "preferences#update"
+end
+
+Discourse::Application.routes.draw do
+  mount DiscourseApim::Engine, at: "/apim"
+
+  %w[users u].each do |root_path|
+    get "#{root_path}/:username/apim" => "users#show",
+        :constraints => {
+          username: RouteFormat.username,
+        }
+  end
+
+  # Declared the way core declares its own group pages, as GroupsController#show
+  # treats params[:id] as a numeric ID
+  %w[groups g].each do |root_path|
+    scope path: "#{root_path}/:name", constraints: { name: RouteFormat.username } do
+      get "apim" => "groups#show"
+    end
+  end
+end

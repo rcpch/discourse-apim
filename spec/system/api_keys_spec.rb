@@ -1,0 +1,83 @@
+# frozen_string_literal: true
+
+require_relative "../support/fake_azure"
+
+RSpec.describe "API keys pages" do
+  fab!(:jane) do
+    Fabricate(:user, username: "jane", password: "correct horse 9", created_at: 1.year.ago)
+  end
+  fab!(:hospital) do
+    Fabricate(:group, name: "hospital", full_name: "Northshire Hospital").tap { |g| g.add(jane) }
+  end
+
+  let(:azure) { FakeAzure.new }
+  let(:dialog) { PageObjects::Components::Dialog.new }
+
+  before { set_up_apim }
+
+  def give_hospital_a_key
+    azure.add_account("northshire", email: "it@northshire.example", product: "paid")
+    azure.record("paid-northshire", 2.hours.ago, success: 1234, other: 6)
+    sync
+    key("paid-northshire").update!(group_id: hospital.id, assigned: true)
+  end
+
+  it "gives a newcomer a key, once they've confirmed it's them" do
+    sync
+    sign_in(jane)
+
+    visit("/u/jane/summary")
+    find(".user-nav__apim a").click
+    find(".apim-plan[data-plan='free'] .btn").click
+    find(".apim-show-key").click
+
+    expect(dialog).to have_content(I18n.t("js.user.confirm_access.title"))
+    find(".dialog-container #password").fill_in(with: "correct horse 9")
+    find(".dialog-container .btn-primary").click
+
+    expect(page).to have_css(
+      "code",
+      text: "#{key("free-#{azure.users.keys.sole}").azure_id} primary",
+    )
+    find(".apim-show-key").click
+    expect(page).to have_no_css("code", text: "primary")
+  end
+
+  it "replaces a group's key without downtime" do
+    SiteSetting.discourse_apim_confirm_before_showing_keys = false
+    give_hospital_a_key
+    sign_in(jane)
+
+    visit("/g/hospital")
+    find(".group-nav__apim a").click
+    expect(page).to have_css(".apim-figure", text: "1,240")
+
+    find(".apim-replace-key").click
+    dialog.click_yes
+    expect(page).to have_css(".apim-replacing code", text: "paid-northshire primary 0")
+    expect(page).to have_css(".apim-replacing code", text: "paid-northshire secondary 0")
+    expect(azure.replaced).to be_empty
+
+    find(".apim-finish-replacing").click
+    dialog.click_danger
+    expect(page).to have_no_css(".apim-replacing")
+    expect(azure.replaced).to eq([%w[paid-northshire primary]])
+
+    find(".apim-show-key").click
+    expect(page).to have_css("code", text: "paid-northshire secondary 0")
+  end
+
+  it "lets each person choose how often they get reports" do
+    SiteSetting.discourse_apim_reports_enabled = true
+    give_hospital_a_key
+    sign_in(jane)
+
+    visit("/g/hospital/apim")
+    expect(page).to have_checked_field("apim-report-frequency", with: "monthly")
+    choose("apim-report-frequency", option: "weekly")
+    expect(page).to have_css(".apim-reports__saved .d-icon")
+
+    recipient = DiscourseApim::Recipient.find_by!(user: jane, owner_group: hospital)
+    expect(recipient.frequency).to eq("weekly")
+  end
+end

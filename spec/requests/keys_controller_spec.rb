@@ -1,0 +1,383 @@
+# frozen_string_literal: true
+
+require_relative "../support/fake_azure"
+
+RSpec.describe DiscourseApim::KeysController do
+  let(:azure) { FakeAzure.new }
+
+  fab!(:jane) { Fabricate(:user, email: "jane.smith@example.com") }
+  fab!(:lookalike) { Fabricate(:user, email: "jane7smith@example.com") }
+  fab!(:admin)
+
+  let(:old_id) { "jane-smith-example-com" }
+
+  before do
+    set_up_apim
+    SiteSetting.discourse_apim_confirm_before_showing_keys = false
+  end
+
+  def store_id(owner, id)
+    owner.custom_fields["apim"] = { "username" => id }
+    owner.save_custom_fields
+  end
+
+  def page(params)
+    get "/apim/keys.json", params: params
+    response.parsed_body
+  end
+
+  def references(user)
+    sign_in(user)
+    page(username: user.username)["keys"].map { |key| key["reference"] }
+  end
+
+  def sign_up(user, plan: "free")
+    sign_in(user)
+    post "/apim/keys.json", params: { username: user.username, plan: plan }
+  end
+
+  it "asks logged out visitors to log in" do
+    get "/apim/keys.json", params: { username: jane.username }
+
+    expect(response.status).to eq(403)
+  end
+
+  it "does nothing until Azure is set up" do
+    SiteSetting.discourse_apim_azure_service_name = ""
+    sign_in(jane)
+
+    expect(page(username: jane.username)["keys"]).to be_nil
+    expect(response.status).to eq(404)
+  end
+
+  describe "matching people to keys" do
+    it "shows people the keys they already have, including ones that aren't on a plan" do
+      azure.add_account(old_id, email: "Jane.Smith@example.com")
+      azure.add_account(
+        old_id,
+        email: "Jane.Smith@example.com",
+        product: "direct",
+        scope: "/apis/growth",
+      )
+      sync
+
+      expect(references(jane)).to contain_exactly("free-#{old_id}", "direct-#{old_id}")
+    end
+
+    it "never gives someone's keys to a person with a similar email" do
+      azure.add_account(old_id, email: jane.email)
+      store_id(jane, old_id)
+      store_id(lookalike, old_id)
+      sync
+
+      expect(references(lookalike)).to be_empty
+      post "/apim/keys/#{key("free-#{old_id}").id}/reveal.json"
+      expect(response.status).to eq(404)
+      expect(references(jane)).to eq(["free-#{old_id}"])
+    end
+
+    it "gives people with similar emails separate Azure users" do
+      azure.add_account(old_id, email: jane.email)
+      store_id(lookalike, old_id)
+      sync
+
+      sign_up(lookalike)
+
+      expect(response.status).to eq(200)
+      expect(references(lookalike)).to match([/\Afree-discourse-user-#{lookalike.id}-\h{8}\z/])
+      expect(azure.find_user(user: old_id).dig("properties", "email")).to eq(jane.email)
+    end
+
+    it "keeps someone's keys when they change email, even if the old address is reused" do
+      azure.add_account(old_id, email: jane.email)
+      sync
+
+      jane.update!(email: "jane@example.org")
+      newcomer = Fabricate(:user, email: "jane.smith@example.com")
+      2.times { sync }
+
+      expect(references(newcomer)).to be_empty
+      expect(references(jane)).to eq(["free-#{old_id}"])
+      expect(AzureUserId.find(newcomer)).to be_nil
+    end
+
+    it "doesn't match an address that hasn't been verified" do
+      azure.add_account(old_id, email: jane.email)
+      jane.update!(active: false)
+      sync
+
+      expect(key("free-#{old_id}").user_id).to be_nil
+    end
+
+    it "gives people who come back with a new account their Azure user back" do
+      sync
+      sign_up(lookalike)
+      original = references(lookalike)
+      email = lookalike.email
+      UserDestroyer.new(admin).destroy(lookalike)
+      sync
+      returner = Fabricate(:user, email: email)
+      sync
+
+      expect(references(returner)).to eq(original)
+      expect(azure.users.size).to eq(1)
+    end
+
+    it "keeps groups with similar names apart" do
+      team1 = Fabricate(:group, name: "team1")
+      team2 = Fabricate(:group, name: "team2")
+      azure.add_account(
+        "team-",
+        email: "p@example.com",
+        first_name: "team1",
+        last_name: "discourse group",
+      )
+      [team1, team2].each { |team| store_id(team, "team-") }
+      sync
+
+      expect(key("free-team-").group).to eq(team1)
+    end
+
+    it "keeps using the Azure user an admin once chose for a group" do
+      team = Fabricate(:group, name: "team2")
+      azure.add_account("made-by-hand", email: "customer@example.org")
+      store_id(team, "made-by-hand")
+      sync
+
+      expect(key("free-made-by-hand").group).to eq(team)
+    end
+  end
+
+  describe "who can see a page" do
+    fab!(:group)
+    fab!(:member) { Fabricate(:user).tap { |user| group.add(user) } }
+
+    before do
+      azure.add_account(old_id, email: jane.email)
+      azure.add_account("customer", email: "customer@example.org")
+      sync
+      key("free-customer").update!(group_id: group.id, assigned: true)
+    end
+
+    it "is only the person themselves and admins" do
+      sign_in(lookalike)
+      page(username: jane.username)
+      expect(response.status).to eq(404)
+
+      sign_in(admin)
+      row = page(username: jane.username)["keys"].sole
+      expect(row["can_reveal"]).to eq(false)
+      post "/apim/keys/#{row["id"]}/reveal.json"
+      expect(response.status).to eq(404)
+    end
+
+    it "is only members and admins for a group" do
+      sign_in(jane)
+      page(group_name: group.name)
+      expect(response.status).to eq(404)
+
+      [member, admin].each do |user|
+        sign_in(user)
+        expect(page(group_name: group.name)["keys"].sole["can_reveal"]).to eq(true)
+        post "/apim/keys/#{key("free-customer").id}/reveal.json"
+        expect(response.parsed_body["current"]).to eq("free-customer primary 0")
+      end
+    end
+
+    it "only links to it from a group's page for people it's useful to" do
+      show_tab = ->(user, group) do
+        sign_in(user)
+        get "/g/#{group.name}.json"
+        response.parsed_body["group"]["show_apim_keys"]
+      end
+      other = Fabricate(:group).tap { |g| g.add(member) }
+
+      expect(show_tab.call(member, group)).to eq(true)
+      expect(show_tab.call(member, other)).to eq(false)
+      expect(show_tab.call(jane, group)).to eq(false)
+      expect(show_tab.call(admin, other)).to eq(true)
+      expect(show_tab.call(admin, Group[:trust_level_0])).to eq(false)
+    end
+
+    it "is never for one of Discourse's automatic groups" do
+      sign_in(admin)
+      page(group_name: "trust_level_0")
+      expect(response.status).to eq(404)
+    end
+
+    it "lets dashboard groups see usage but not keys" do
+      staff = Fabricate(:user)
+      staff_group = Fabricate(:group).tap { |g| g.add(staff) }
+      SiteSetting.discourse_apim_dashboard_groups = staff_group.id.to_s
+      sign_in(staff)
+
+      get "/apim/keys/#{key("free-customer").id}.json", params: { days: 30 }
+      expect(response.status).to eq(200)
+      post "/apim/keys/#{key("free-customer").id}/reveal.json"
+      expect(response.status).to eq(404)
+
+      sign_in(lookalike)
+      get "/apim/keys/#{key("free-customer").id}.json", params: { days: 30 }
+      expect(response.status).to eq(404)
+      get "/apim/keys/#{key("free-customer").id}/usage.csv"
+      expect(response.status).to eq(404)
+    end
+  end
+
+  describe "signing up" do
+    before { sync }
+
+    it "refuses plans that need approval, are unpublished, hidden or don't exist" do
+      azure.add_product("draft", approval: false, published: false)
+      azure.add_product("secret", approval: false)
+      DiscourseApim::Sync.new.catalogue
+      DiscourseApim::Plan.find_by(azure_id: "secret").update!(hidden: true)
+
+      %w[paid draft secret nonsense].each do |plan|
+        sign_up(jane, plan: plan)
+        expect(response.status).to eq(404)
+      end
+      expect(azure.users).to be_empty
+    end
+
+    it "can't be done for someone else" do
+      sign_in(admin)
+      post "/apim/keys.json", params: { username: jane.username, plan: "free" }
+
+      expect(response.status).to eq(404)
+    end
+
+    it "gives you one key per plan" do
+      2.times { sign_up(jane) }
+
+      expect(azure.subscriptions.size).to eq(1)
+      expect(response.parsed_body["keys"].size).to eq(1)
+      expect(response.parsed_body["plans"]).to be_empty
+    end
+
+    it "doesn't reactivate a suspended key, even one suspended since our last update" do
+      sign_up(jane)
+      azure.subscriptions.values.sole["properties"]["state"] = "suspended"
+      DiscourseApim::Key.delete_all
+
+      sign_up(jane)
+
+      expect(response.status).to eq(403)
+      expect(azure.subscriptions.values.sole["properties"]["state"]).to eq("suspended")
+    end
+
+    it "is for admins only on behalf of a group, on any plan" do
+      group = Fabricate(:group, name: "customer")
+      group.add(jane)
+      sign_in(jane)
+      post "/apim/keys.json", params: { group_name: "customer", plan: "free" }
+      expect(response.status).to eq(404)
+
+      sign_in(admin)
+      post "/apim/keys.json", params: { group_name: "customer", plan: "paid" }
+      expect(response.status).to eq(200)
+      expect(DiscourseApim::Key.sole.group).to eq(group)
+    end
+  end
+
+  describe "confirming it's you" do
+    before do
+      SiteSetting.discourse_apim_confirm_before_showing_keys = true
+      azure.add_account(old_id, email: jane.email)
+      sync
+      jane.update!(created_at: 1.day.ago, password: "correct horse battery")
+      sign_in(jane)
+    end
+
+    it "is needed before a key is shown" do
+      path = "/apim/keys/#{key("free-#{old_id}").id}/reveal.json"
+      post path
+      expect(response.parsed_body).to eq("confirm_session" => true)
+
+      post "/u/confirm-session.json", params: { password: "correct horse battery" }
+      post path
+      expect(response.parsed_body["current"]).to eq("free-#{old_id} primary 0")
+      expect(response.headers["Cache-Control"]).to include("no-store")
+    end
+
+    it "is skipped where people can't have a password" do
+      SiteSetting.enable_local_logins = false
+      post "/apim/keys/#{key("free-#{old_id}").id}/reveal.json"
+
+      expect(response.parsed_body["current"]).to be_present
+    end
+  end
+
+  describe "replacing a key" do
+    let(:sid) { "free-#{old_id}" }
+    let(:path) { "/apim/keys/#{key(sid).id}" }
+
+    before do
+      azure.add_account(old_id, email: jane.email)
+      sync
+      sign_in(jane)
+    end
+
+    it "keeps the old key working until it's turned off" do
+      post "#{path}/replacement.json"
+      expect(response.parsed_body).to eq(
+        "current" => "#{sid} primary 0",
+        "replacement" => "#{sid} secondary 0",
+      )
+      expect(azure.replaced).to be_empty
+
+      put "#{path}/replacement.json"
+      expect(azure.replaced).to eq([[sid, "primary"]])
+
+      post "#{path}/reveal.json"
+      expect(response.parsed_body).to eq("current" => "#{sid} secondary 0", "replacement" => nil)
+
+      # and round again
+      post "#{path}/replacement.json"
+      expect(response.parsed_body["replacement"]).to eq("#{sid} primary 1")
+    end
+
+    it "can't turn a key off without handing out the new one first" do
+      put "#{path}/replacement.json"
+
+      expect(response.status).to eq(400)
+      expect(azure.replaced).to be_empty
+    end
+
+    it "is up to a group's owners, if it has any" do
+      group = Fabricate(:group)
+      member = Fabricate(:user)
+      group.add(member)
+      key(sid).update!(user_id: nil, group_id: group.id, assigned: true)
+
+      sign_in(member)
+      post "#{path}/replacement.json"
+      expect(response.status).to eq(200)
+
+      group.add_owner(jane)
+      put "#{path}/replacement.json"
+      expect(response.status).to eq(403)
+      expect(azure.replaced).to be_empty
+    end
+
+    it "is recorded" do
+      post "#{path}/replacement.json"
+      put "#{path}/replacement.json"
+
+      expect(UserHistory.where(acting_user_id: jane.id).pluck(:custom_type)).to eq(
+        %w[apim_key_replacement_started apim_key_replaced],
+      )
+    end
+  end
+
+  it "exports usage" do
+    azure.add_account(old_id, email: jane.email)
+    azure.record("free-#{old_id}", Time.now.utc, success: 5, blocked: 1)
+    sync
+    sign_in(jane)
+
+    get "/apim/keys/#{key("free-#{old_id}").id}/usage.csv"
+
+    expect(response.body.lines.last).to eq("#{Time.now.utc.to_date.iso8601},5,1,0,0\n")
+  end
+end
