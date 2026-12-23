@@ -112,6 +112,8 @@ module DiscourseApim
     end
 
     def keys
+      # Someone could get a key while we're asking, and it wouldn't be in the answer
+      known = Key.ids
       users = @azure.list_users.index_by { |user| user["name"].downcase }
       subscriptions = @azure.list_subscriptions
       # More likely a fault than everyone leaving at once, and we'd forget who owns each key
@@ -120,7 +122,8 @@ module DiscourseApim
       end
 
       customers = subscriptions.reject { |subscription| subscription["name"] == BUILT_IN_KEY }
-      replace(Key, customers.map { |subscription| key_attributes(subscription, users) })
+      rows = customers.map { |subscription| key_attributes(subscription, users) }
+      replace(Key, rows, known: Key.where(id: known))
       Usage.where.not(key_id: Key.select(:id)).delete_all
       Alert.where.not(key_id: Key.select(:id)).delete_all
       Owners.new(users.values).update
@@ -195,9 +198,9 @@ module DiscourseApim
     end
 
     # Makes our table match what Azure has, without touching our own columns
-    def replace(model, rows)
+    def replace(model, rows, known: model.all)
       model.transaction do
-        model.where.not(azure_id: rows.map { |row| row[:azure_id] }).delete_all
+        known.where.not(azure_id: rows.map { |row| row[:azure_id] }).delete_all
         upsert(model, rows)
       end
     end

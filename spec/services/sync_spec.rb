@@ -187,6 +187,21 @@ RSpec.describe DiscourseApim::Sync do
     expect(DiscourseApim::Usage.count).to eq(0)
   end
 
+  it "keeps a key that someone gets while it's asking Azure for the list" do
+    sync
+    newcomer = Fabricate(:user)
+    before = azure.list_subscriptions
+    azure
+      .stubs(:list_subscriptions)
+      .with do
+        DiscourseApim::SignUp.new(newcomer, DiscourseApim::Plan.find_by(azure_id: "free")).run
+      end
+      .returns(before)
+    sync
+
+    expect(DiscourseApim::Key.owned_by(newcomer).count).to eq(1)
+  end
+
   it "leaves out the built-in key that opens every API" do
     azure.subscriptions["master"] = {
       "name" => "master",
