@@ -1,4 +1,4 @@
-<template>
+export default <template>
   <div class="apim-figure" ...attributes>
     <dt>{{@label}}</dt>
     <dd>

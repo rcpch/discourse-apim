@@ -103,7 +103,11 @@ export default class ApimUsage extends Component {
   <template>
     <div class="apim-usage">
       <div class="apim-usage__header">
-        <h4>{{t "usage.title"}}</h4>
+        {{#if @inWindow}}
+          <h2>{{t "usage.title"}}</h2>
+        {{else}}
+          <h4>{{t "usage.title"}}</h4>
+        {{/if}}
         <div
           aria-label={{t "usage.range"}}
           class="apim-usage__ranges"

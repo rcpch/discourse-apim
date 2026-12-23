@@ -219,49 +219,49 @@ export default class ApimDashboard extends Component {
 
       {{#if this.data.ready}}
         {{#if this.data.synced_at}}
-        <ApimAttentionList
-          @keys={{this.data.keys}}
-          @onOpen={{this.openCustomer}}
-        />
+          <ApimAttentionList
+            @keys={{this.data.keys}}
+            @onOpen={{this.openCustomer}}
+          />
 
-        <section>
-          <h2>{{t "usage.title"}}</h2>
-          <dl class="apim-figures">
-            {{#if this.dayCalls}}
+          <section>
+            <h2>{{t "usage.title"}}</h2>
+            <dl class="apim-figures">
+              {{#if this.dayCalls}}
+                <ApimFigure
+                  @label={{t "dashboard.day_calls"}}
+                  @value={{this.dayCalls}}
+                />
+              {{/if}}
               <ApimFigure
-                @label={{t "dashboard.day_calls"}}
-                @value={{this.dayCalls}}
+                @label={{t "dashboard.month_calls"}}
+                @note={{this.change}}
+                @value={{formatNumber this.data.totals.calls}}
+              />
+              <ApimFigure
+                @label={{t "usage.rejected"}}
+                @note={{this.rejectedNote}}
+                @value={{formatNumber this.data.totals.rejected}}
+              />
+              <ApimFigure
+                @label={{t "dashboard.in_use"}}
+                @note={{this.keyCount}}
+                @value={{formatNumber this.data.totals.active_keys}}
+              />
+              {{#if this.average}}
+                <ApimFigure
+                  @label={{t "usage.average"}}
+                  @value={{this.average}}
+                />
+              {{/if}}
+            </dl>
+            {{#if this.data.totals.calls}}
+              <ApimUsageChart
+                @days={{this.data.days}}
+                @knownFrom={{this.data.known_from}}
               />
             {{/if}}
-            <ApimFigure
-              @label={{t "dashboard.month_calls"}}
-              @note={{this.change}}
-              @value={{formatNumber this.data.totals.calls}}
-            />
-            <ApimFigure
-              @label={{t "usage.rejected"}}
-              @note={{this.rejectedNote}}
-              @value={{formatNumber this.data.totals.rejected}}
-            />
-            <ApimFigure
-              @label={{t "dashboard.in_use"}}
-              @note={{this.keyCount}}
-              @value={{formatNumber this.data.totals.active_keys}}
-            />
-            {{#if this.average}}
-              <ApimFigure
-                @label={{t "usage.average"}}
-                @value={{this.average}}
-              />
-            {{/if}}
-          </dl>
-          {{#if this.data.totals.calls}}
-            <ApimUsageChart
-              @days={{this.data.days}}
-              @knownFrom={{this.data.known_from}}
-            />
-          {{/if}}
-        </section>
+          </section>
         {{/if}}
 
         <ApimCustomerTable

@@ -2,7 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
-import { ago, t } from "../../lib/apim.js";
+import { ago, focusAfterRender, t } from "../../lib/apim.js";
 import ApimKeyCard from "./key-card.gjs";
 import ApimPlans from "./plans.gjs";
 import ApimReportSettings from "./report-settings.gjs";
@@ -39,12 +39,21 @@ export default class ApimOwnerPage extends Component {
       return false;
     }
 
-    return plans.length > 0 || (!keys.length && (owner.is_self || owner.is_group));
+    return (
+      plans.length > 0 || (!keys.length && (owner.is_self || owner.is_group))
+    );
   }
 
+  // Takes them to their new key, as it might be a long way up from the plans
   @action
-  update(data) {
+  showNewKey(data) {
+    const existing = this.data.keys.map((key) => key.id);
+    const added = data.keys.find((key) => !existing.includes(key.id));
     this.newData = data;
+
+    if (added) {
+      focusAfterRender(`#apim-key-${added.id}`);
+    }
   }
 
   @action
@@ -68,7 +77,7 @@ export default class ApimOwnerPage extends Component {
       {{#if this.showPlans}}
         <ApimPlans
           @hasKeys={{this.data.keys.length}}
-          @onUpdate={{this.update}}
+          @onCreate={{this.showNewKey}}
           @owner={{this.data.owner}}
           @plans={{this.data.plans}}
           @query={{@query}}

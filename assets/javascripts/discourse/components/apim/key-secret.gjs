@@ -5,7 +5,7 @@ import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
-import { confirmedRequest, t } from "../../lib/apim.js";
+import { confirmedRequest, focusAfterRender, t } from "../../lib/apim.js";
 import ApimSecretField from "./secret-field.gjs";
 
 export default class ApimKeySecret extends Component {
@@ -18,6 +18,14 @@ export default class ApimKeySecret extends Component {
 
   get path() {
     return `/apim/keys/${this.args.apiKey.id}`;
+  }
+
+  get replacingId() {
+    return `apim-replacing-${this.args.apiKey.id}`;
+  }
+
+  get showButton() {
+    return `[data-key-id="${this.args.apiKey.id}"] .apim-show-key`;
   }
 
   get showIcon() {
@@ -50,6 +58,7 @@ export default class ApimKeySecret extends Component {
     this.secrets = this.secrets
       ? null
       : ((await this.request("reveal", "POST")) ?? null);
+    focusAfterRender(this.showButton, { onlyIfLost: true });
   }
 
   @action
@@ -64,9 +73,16 @@ export default class ApimKeySecret extends Component {
         if (secrets) {
           this.secrets = secrets;
           this.replacing = true;
+          focusAfterRender(`#${this.replacingId}`);
         }
       },
     });
+  }
+
+  stopReplacing() {
+    this.secrets = null;
+    this.replacing = false;
+    focusAfterRender(this.showButton);
   }
 
   @action
@@ -77,8 +93,7 @@ export default class ApimKeySecret extends Component {
       confirmButtonLabel: "discourse_apim.replace.finish",
       didConfirm: async () => {
         if (await this.request("replacement", "PUT")) {
-          this.secrets = null;
-          this.replacing = false;
+          this.stopReplacing();
           this.toasts.success({
             duration: "long",
             data: { message: t("replace.finished") },
@@ -92,8 +107,7 @@ export default class ApimKeySecret extends Component {
   async cancelReplacing() {
     try {
       await ajax(`${this.path}/replacement.json`, { type: "DELETE" });
-      this.secrets = null;
-      this.replacing = false;
+      this.stopReplacing();
     } catch (error) {
       popupAjaxError(error);
     }
@@ -102,7 +116,7 @@ export default class ApimKeySecret extends Component {
   <template>
     {{#if this.replacing}}
       <div class="apim-replacing">
-        <h4>{{t "replace.title"}}</h4>
+        <h4 id={{this.replacingId}} tabindex="-1">{{t "replace.title"}}</h4>
         <ol>
           <li>{{t "replace.step_1"}}</li>
           <li>{{t "replace.step_2"}}</li>
@@ -118,7 +132,8 @@ export default class ApimKeySecret extends Component {
         />
         <div class="apim-actions">
           <DButton
-            class="{{if this.secrets 'btn-default' 'btn-primary'}} apim-show-key"
+            class="{{if this.secrets 'btn-default' 'btn-primary'}}
+              apim-show-key"
             @action={{this.toggle}}
             @icon={{this.showIcon}}
             @isLoading={{this.loading}}

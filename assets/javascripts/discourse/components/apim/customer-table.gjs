@@ -10,6 +10,7 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
   describeChange,
   describeLastCall,
+  focusAfterRender,
   formatNumber,
   percentOf,
   t,
@@ -45,8 +46,7 @@ const COLUMNS = {
 const WITHOUT_USAGE = ["customer", "status"];
 
 const columnLabel = (column) => t(`dashboard.columns.${column}`);
-const calls = (key) =>
-  t("dashboard.calls", { calls: formatNumber(key.calls) });
+const calls = (key) => t("dashboard.calls", { calls: formatNumber(key.calls) });
 const change = (key) =>
   describeChange(key.calls, key.previous_calls, "dashboard");
 const rejected = (key) =>
@@ -180,7 +180,9 @@ export default class ApimCustomerTable extends Component {
 
   @action
   showMore() {
+    const next = this.matches[this.shown];
     this.shown += PAGE_SIZE;
+    focusAfterRender(`[data-key-id="${next.id}"] .apim-link`);
   }
 
   <template>
@@ -220,8 +222,7 @@ export default class ApimCustomerTable extends Component {
       >
         {{#each this.filters key="id" as |filter|}}
           <DButton
-            class="btn-small
-              {{if filter.selected 'btn-primary' 'btn-default'}}"
+            class="btn-small {{if filter.selected 'btn-primary' 'btn-default'}}"
             data-filter={{filter.id}}
             @action={{fn this.chooseFilter filter.id}}
             @ariaPressed={{filter.selected}}
@@ -273,30 +274,32 @@ export default class ApimCustomerTable extends Component {
                       {{/unless}}
                     </span>
                   </td>
-                  <td class="--status"><ApimStatus @status={{key.status}} /></td>
+                  <td class="--status"><ApimStatus
+                      @status={{key.status}}
+                    /></td>
                   {{#if @usageKnown}}
-                  <td class="--calls">
-                    <span class="apim-table__wide">
-                      {{formatNumber key.calls}}
-                    </span>
-                    <span class="apim-table__narrow">{{calls key}}</span>
-                    <span class="apim-table__about">{{change key}}</span>
-                  </td>
-                  <td
-                    class="--rejected {{if (highRejected key) '--high'}}"
-                  >{{rejected key}}</td>
-                  <td class="--limit">
-                    {{#if key.allowance}}
-                      <ApimMeter
-                        @allowance={{key.allowance}}
-                        @text={{limit key}}
-                      />
-                      <span class="apim-table__about">{{limit key}}</span>
-                    {{else}}
-                      <span class="apim-table__wide">–</span>
-                    {{/if}}
-                  </td>
-                  <td class="--last_call">{{describeLastCall key}}</td>
+                    <td class="--calls">
+                      <span class="apim-table__wide">
+                        {{formatNumber key.calls}}
+                      </span>
+                      <span class="apim-table__narrow">{{calls key}}</span>
+                      <span class="apim-table__about">{{change key}}</span>
+                    </td>
+                    <td
+                      class="--rejected {{if (highRejected key) '--high'}}"
+                    >{{rejected key}}</td>
+                    <td class="--limit">
+                      {{#if key.allowance}}
+                        <ApimMeter
+                          @allowance={{key.allowance}}
+                          @text={{limit key}}
+                        />
+                        <span class="apim-table__about">{{limit key}}</span>
+                      {{else}}
+                        <span class="apim-table__wide">–</span>
+                      {{/if}}
+                    </td>
+                    <td class="--last_call">{{describeLastCall key}}</td>
                   {{/if}}
                 </tr>
               {{/each}}

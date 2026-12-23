@@ -73,7 +73,7 @@ export default class ApimPlans extends Component {
     this.creating = plan.id;
 
     try {
-      this.args.onUpdate(
+      this.args.onCreate(
         await ajax("/apim/keys.json", {
           type: "POST",
           data: { ...this.args.query, plan: plan.id },

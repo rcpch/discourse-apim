@@ -1,7 +1,7 @@
 import DCopyButton from "discourse/ui-kit/d-copy-button";
 import { t } from "../../lib/apim.js";
 
-<template>
+export default <template>
   <div class="apim-secret">
     <span class="apim-secret__label">{{@label}}</span>
     {{#if @value}}

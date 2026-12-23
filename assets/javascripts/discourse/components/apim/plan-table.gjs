@@ -20,13 +20,15 @@ function signUp(plan) {
   }
 
   return t(
-    plan.self_service ? "dashboard.plans.self_service" : "dashboard.plans.by_admin"
+    plan.self_service
+      ? "dashboard.plans.self_service"
+      : "dashboard.plans.by_admin"
   );
 }
 
 const editLabel = (plan) => t("dashboard.plans.set", { name: plan.name });
 
-<template>
+export default <template>
   <section class="apim-plan-table">
     <h2>{{t "dashboard.plans.title"}}</h2>
     <div class="apim-table-container">

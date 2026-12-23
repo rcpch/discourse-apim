@@ -105,13 +105,16 @@ export default class ApimCustomer extends Component {
     this.saving = true;
 
     try {
-      this.savedKey = await ajax(`/apim/dashboard/keys/${this.apiKey.id}.json`, {
-        type: "PUT",
-        data: {
-          owner: this.owner[0] ?? "",
-          ...(this.canSetGuide && { guide_calls_per_month: this.guide }),
-        },
-      });
+      this.savedKey = await ajax(
+        `/apim/dashboard/keys/${this.apiKey.id}.json`,
+        {
+          type: "PUT",
+          data: {
+            owner: this.owner[0] ?? "",
+            ...(this.canSetGuide && { guide_calls_per_month: this.guide }),
+          },
+        }
+      );
       this.args.model.onUpdate(this.apiKey);
       this.flash = t("dashboard.details.saved");
       this.flashType = "success";
@@ -223,7 +226,11 @@ export default class ApimCustomer extends Component {
 
           {{#if @model.usageKnown}}
             <DConditionalLoadingSpinner @condition={{not this.days}}>
-              <ApimUsage @days={{this.days}} @usageKey={{this.apiKey}} />
+              <ApimUsage
+                @days={{this.days}}
+                @inWindow={{true}}
+                @usageKey={{this.apiKey}}
+              />
             </DConditionalLoadingSpinner>
           {{/if}}
         </div>

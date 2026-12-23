@@ -1,3 +1,4 @@
+import { schedule } from "@ember/runloop";
 import ConfirmSession from "discourse/components/dialog-messages/confirm-session";
 import { ajax } from "discourse/lib/ajax";
 import I18n, { i18n } from "discourse-i18n";
@@ -105,6 +106,16 @@ export function sumDays(days) {
     }),
     { calls: 0, rejected: 0 }
   );
+}
+
+// People using a keyboard or screen reader lose their place when what they've just used is
+// removed or disabled, so this says where to go next
+export function focusAfterRender(selector, { onlyIfLost = false } = {}) {
+  schedule("afterRender", () => {
+    if (!onlyIfLost || document.activeElement === document.body) {
+      document.querySelector(selector)?.focus();
+    }
+  });
 }
 
 // Makes a request that hands out or changes a key. The server might first want

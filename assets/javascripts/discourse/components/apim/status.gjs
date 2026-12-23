@@ -17,7 +17,7 @@ const ICONS = {
 const iconFor = (status) => ICONS[status];
 const labelFor = (status) => t(`status.${status}`);
 
-<template>
+export default <template>
   <span class="apim-status --{{@status}}" ...attributes>
     {{dIcon (iconFor @status)}}
     <span>{{labelFor @status}}</span>

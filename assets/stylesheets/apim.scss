@@ -26,6 +26,11 @@
     font-size: var(--font-0);
   }
 
+  // We move people to some headings, which the site's header would otherwise cover
+  [tabindex="-1"] {
+    scroll-margin-top: calc(var(--header-offset) + var(--space-8));
+  }
+
   code {
     overflow-wrap: anywhere;
   }
@@ -47,7 +52,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--tertiary);
+  color: var(--d-link-color);
   font-weight: bold;
   text-align: left;
   overflow-wrap: anywhere;
@@ -77,11 +82,16 @@
     color: var(--highlight-high);
   }
 
+  // Only the icon is red, as in some palettes red text is hard to read
   &.--failing,
   &.--gone_quiet,
   &.--limit_reached {
-    color: var(--danger);
+    color: var(--primary);
     font-weight: bold;
+
+    .d-icon {
+      color: var(--danger);
+    }
   }
 }
 
@@ -205,8 +215,13 @@
   summary {
     width: fit-content;
     padding: var(--space-1) 0;
-    color: var(--tertiary);
+    color: var(--d-link-color);
     cursor: pointer;
+
+    // Discourse's details plugin removes the usual one
+    &:focus-visible {
+      outline: 2px solid var(--d-input-focused-color);
+    }
   }
 
   dl,
@@ -265,6 +280,10 @@
   gap: var(--space-4);
   padding-top: var(--space-5);
   border-top: 1px solid var(--content-border-color);
+
+  h2 {
+    font-size: var(--font-0);
+  }
 
   &__header {
     display: flex;
@@ -341,7 +360,7 @@
     gap: var(--space-4);
   }
 
-  &__saved {
+  &__saved .d-icon {
     color: var(--success);
   }
 
@@ -513,7 +532,6 @@
   }
 
   .--rejected.--high {
-    color: var(--danger);
     font-weight: bold;
   }
 
@@ -604,6 +622,7 @@
 
     &.--customers .--calls {
       text-align: left;
+      white-space: normal;
 
       .apim-table__narrow,
       .apim-table__about {

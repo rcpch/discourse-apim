@@ -80,4 +80,31 @@ RSpec.describe "API keys pages" do
     recipient = DiscourseApim::Recipient.find_by!(user: jane, owner_group: hospital)
     expect(recipient.frequency).to eq("weekly")
   end
+
+  it "keeps people's place when they use a keyboard" do
+    SiteSetting.discourse_apim_confirm_before_showing_keys = false
+    SiteSetting.discourse_apim_reports_enabled = true
+    sync
+    sign_in(jane)
+    visit("/u/jane/apim")
+
+    find(".apim-plan[data-plan='free'] .btn").send_keys(:enter)
+    expect(page).to have_css(".apim-key h3:focus")
+
+    find(".apim-show-key").send_keys(:enter)
+    expect(page).to have_css("code", text: "primary")
+    expect(page).to have_css(".apim-show-key:focus")
+
+    find(".apim-replace-key").send_keys(:enter)
+    dialog.click_yes
+    expect(page).to have_css(".apim-replacing h4:focus")
+
+    # The second might come before the first is saved
+    find(".apim-reports input[value='monthly']").send_keys(:down, :down)
+    expect(page).to have_css(".apim-reports input[value='never']:checked:focus")
+    try_until_success do
+      expect(DiscourseApim::Recipient.find_by!(user: jane).frequency).to eq("never")
+    end
+    expect(page).to have_css(".apim-reports input[value='never']:checked:focus")
+  end
 end

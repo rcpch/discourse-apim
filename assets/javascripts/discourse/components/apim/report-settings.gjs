@@ -8,7 +8,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
-import { formatDate, t } from "../../lib/apim.js";
+import { focusAfterRender, formatDate, t } from "../../lib/apim.js";
 
 const choiceLabel = (choice) => t(`reports.${choice}`);
 const removeLabel = (mailbox) =>
@@ -18,9 +18,15 @@ export default class ApimReportSettings extends Component {
   @service siteSettings;
 
   @tracked saved = false;
-  @tracked busy = false;
-  @tracked exampleSent = false;
+  @tracked choice = null;
+  @tracked exampleStatus = null;
   @tracked newMailbox = "";
+  busy = false;
+
+  // What they've just chosen, until it's saved
+  get frequency() {
+    return this.choice ?? this.args.reports.frequency;
+  }
 
   get about() {
     const { owner, reports } = this.args;
@@ -54,22 +60,30 @@ export default class ApimReportSettings extends Component {
       : "discourse_apim.reports.launch_start";
   }
 
-  get exampleText() {
-    return t("reports.example_sent", { email: this.args.reports.email });
-  }
-
   async request(path, type, data = {}) {
-    this.busy = true;
     this.saved = false;
 
     try {
-      const result = await ajax(`/apim/reports${path}.json`, {
+      return await ajax(`/apim/reports${path}.json`, {
         type,
         data: { ...this.args.query, ...data },
       });
-      return result;
     } catch (error) {
       popupAjaxError(error);
+    }
+  }
+
+  // Ignores a second click before the first has finished. Disabling the button would do
+  // that too, but anyone using a keyboard would lose their place.
+  async once(work) {
+    if (this.busy) {
+      return;
+    }
+
+    this.busy = true;
+
+    try {
+      await work();
     } finally {
       this.busy = false;
     }
@@ -86,21 +100,42 @@ export default class ApimReportSettings extends Component {
     return reports;
   }
 
+  // The arrow keys pass through each choice, so they can be on to the next before the last
+  // one is saved
   @action
-  choose(frequency) {
-    return this.change("", "PUT", { frequency });
+  async choose(frequency) {
+    const saving = this.choice !== null;
+    this.choice = frequency;
+
+    if (saving) {
+      return;
+    }
+
+    let reports;
+
+    do {
+      frequency = this.choice;
+      reports = await this.change("", "PUT", { frequency });
+    } while (reports && this.choice !== frequency);
+
+    this.choice = null;
   }
 
   @action
   toggleLaunch() {
-    return this.change("", "PUT", {
-      go_live: !this.args.reports.go_live_until,
-    });
+    return this.once(() =>
+      this.change("", "PUT", { go_live: !this.args.reports.go_live_until })
+    );
   }
 
   @action
-  async sendExample() {
-    this.exampleSent = Boolean(await this.request("/example", "POST"));
+  sendExample() {
+    return this.once(async () => {
+      this.exampleStatus = t("reports.example_sending");
+      this.exampleStatus = (await this.request("/example", "POST"))
+        ? t("reports.example_sent", { email: this.args.reports.email })
+        : null;
+    });
   }
 
   @action
@@ -109,17 +144,23 @@ export default class ApimReportSettings extends Component {
   }
 
   @action
-  async addMailbox(event) {
+  addMailbox(event) {
     event.preventDefault();
 
-    if (await this.change("/mailboxes", "POST", { email: this.newMailbox })) {
-      this.newMailbox = "";
-    }
+    return this.once(async () => {
+      if (await this.change("/mailboxes", "POST", { email: this.newMailbox })) {
+        this.newMailbox = "";
+      }
+    });
   }
 
   @action
   removeMailbox(mailbox) {
-    return this.change(`/mailboxes/${mailbox.id}`, "DELETE");
+    return this.once(async () => {
+      if (await this.change(`/mailboxes/${mailbox.id}`, "DELETE")) {
+        focusAfterRender("#apim-mailbox");
+      }
+    });
   }
 
   <template>
@@ -133,12 +174,12 @@ export default class ApimReportSettings extends Component {
 
       {{#if @reports.is_member}}
         <p class="apim-note">{{this.about}}</p>
-        <fieldset disabled={{this.busy}}>
+        <fieldset>
           <legend>{{t "reports.question"}}</legend>
           {{#each @reports.choices as |choice|}}
             <label class="checkbox-label">
               <input
-                checked={{eq choice @reports.frequency}}
+                checked={{eq choice this.frequency}}
                 name="apim-report-frequency"
                 type="radio"
                 value={{choice}}
@@ -159,18 +200,14 @@ export default class ApimReportSettings extends Component {
             <DButton
               class="btn-default"
               @action={{this.toggleLaunch}}
-              @disabled={{this.busy}}
               @label={{this.launchLabel}}
             />
             <DButton
               class="btn-flat"
               @action={{this.sendExample}}
-              @disabled={{this.busy}}
               @label="discourse_apim.reports.example"
             />
-            <span role="status">
-              {{#if this.exampleSent}}{{this.exampleText}}{{/if}}
-            </span>
+            <span role="status">{{this.exampleStatus}}</span>
           </div>
         {{/if}}
       {{/if}}
@@ -197,7 +234,6 @@ export default class ApimReportSettings extends Component {
                     <DButton
                       class="btn-flat btn-small"
                       @action={{fn this.removeMailbox mailbox}}
-                      @disabled={{this.busy}}
                       @icon="trash-can"
                       @translatedAriaLabel={{removeLabel mailbox}}
                       @translatedTitle={{removeLabel mailbox}}
@@ -221,7 +257,6 @@ export default class ApimReportSettings extends Component {
               />
               <DButton
                 class="btn-default"
-                @disabled={{this.busy}}
                 @label="discourse_apim.reports.mailbox_add"
                 @type="submit"
               />

@@ -129,6 +129,7 @@ en:
         launch_on: "You'll get a report every morning until %{date}."
         launch_stop: "Stop daily reports"
         example: "Email me an example"
+        example_sending: "Sending..."
         example_sent: "Example sent to %{email}"
         mailboxes: "Shared mailboxes"
         mailboxes_about: "Send this group's reports to another address, such as your support team's. We'll email it a link to confirm and choose how often."

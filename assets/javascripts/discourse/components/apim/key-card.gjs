@@ -66,7 +66,7 @@ export default class ApimKeyCard extends Component {
     >
       <header class="apim-key__header">
         <div>
-          <h3 id={{this.headingId}}>{{@apiKey.name}}</h3>
+          <h3 id={{this.headingId}} tabindex="-1">{{@apiKey.name}}</h3>
           {{#if @usageKnown}}
             <p class="apim-note">{{this.lastCall}}</p>
           {{/if}}
@@ -76,8 +76,7 @@ export default class ApimKeyCard extends Component {
 
       {{#if this.advice}}
         <p
-          class="apim-advice
-            {{if @apiKey.needs_attention '--needs-attention'}}"
+          class="apim-advice {{if @apiKey.needs_attention '--needs-attention'}}"
         >{{this.advice}}</p>
       {{/if}}
 
