@@ -131,7 +131,9 @@ module DiscourseApim
       rows = customers.map { |subscription| key_attributes(subscription, users) }
       before = keys_by_azure_id
       replace(Key, rows, known: Key.where(id: known))
-      [Usage, CallError, Alert].each { |model| model.where.not(key_id: Key.select(:id)).delete_all }
+      [Usage, CallError, EndpointUsage, Alert].each do |model|
+        model.where.not(key_id: Key.select(:id)).delete_all
+      end
       Owners.new(users.values).update
       # They're all new to us the first time
       TeamNotice.changed_in_azure(before, keys_by_azure_id) if self.class.keys_synced_at
@@ -163,6 +165,13 @@ module DiscourseApim
           [since, @now - CallError::RETENTION].max.beginning_of_day,
           DAYS_AT_ONCE,
         ) { |range| store_call_errors(@azure.call_errors(**range)) }
+      end
+
+      read_logs("endpoints_synced_at", "endpoints_known_from") do |since|
+        in_batches(
+          [since, @now - EndpointUsage::RETENTION].max.beginning_of_day,
+          DAYS_AT_ONCE,
+        ) { |range| store_endpoint_calls(@azure.endpoint_calls(**range)) }
       end
 
       Key.where(id: unused).where.not(last_called_at: nil).each(&:announce_first_call)
@@ -200,24 +209,39 @@ module DiscourseApim
     end
 
     def store_call_errors(rows)
+      store(CallError, rows, "idx_discourse_apim_call_errors_unique") do |row|
+        {
+          api_azure_id: row["api"].to_s,
+          operation_azure_id: row["operation"].to_s,
+          code: row["code"],
+          reason: row["reason"].to_s,
+          calls: row["calls"],
+          last_at: row["last_at"],
+        }
+      end
+    end
+
+    def store_endpoint_calls(rows)
+      store(EndpointUsage, rows, "idx_discourse_apim_endpoint_usages_unique") do |row|
+        {
+          api_azure_id: row["api"].to_s,
+          operation_azure_id: row["operation"].to_s,
+          calls: row["calls"],
+        }
+      end
+    end
+
+    # Writes over what we have for the same key and time
+    def store(model, rows, index)
       ids = Key.pluck(:azure_id, :id).to_h
       rows = rows.select { |row| ids.key?(row["key"]) }
 
       rows.each_slice(5000) do |slice|
-        CallError.upsert_all(
+        model.upsert_all(
           slice.map do |row|
-            {
-              key_id: ids[row["key"]],
-              starts_at: row["starts_at"],
-              api_azure_id: row["api"].to_s,
-              operation_azure_id: row["operation"].to_s,
-              code: row["code"],
-              reason: row["reason"].to_s,
-              calls: row["calls"],
-              last_at: row["last_at"],
-            }
+            { key_id: ids[row["key"]], starts_at: row["starts_at"], **yield(row) }
           end,
-          unique_by: "idx_discourse_apim_call_errors_unique",
+          unique_by: index,
         )
       end
     end

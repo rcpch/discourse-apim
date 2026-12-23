@@ -23,6 +23,7 @@ module DiscourseApim
     has_many :alerts, class_name: "DiscourseApim::Alert", dependent: :delete_all
     # "errors" is taken, as Rails uses it for validation
     has_many :call_errors, class_name: "DiscourseApim::CallError", dependent: :delete_all
+    has_many :endpoint_usages, class_name: "DiscourseApim::EndpointUsage", dependent: :delete_all
 
     validates :guide_calls_per_month,
               numericality: {

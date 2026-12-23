@@ -140,6 +140,7 @@ export default class ApimKeyCard extends Component {
       {{#if @usageKnown}}
         <ApimUsage
           @days={{@apiKey.days}}
+          @endpoints={{@apiKey.endpoints}}
           @problems={{@apiKey.problems}}
           @problemsKnownFrom={{@apiKey.problems_known_from}}
           @usageKey={{@apiKey}}

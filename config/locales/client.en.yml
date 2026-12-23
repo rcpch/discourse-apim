@@ -102,6 +102,9 @@ en:
         chart_weekly: "%{calls} calls between %{from} and %{to}, shown by week. Download the CSV for the figures."
         week_of: "Week of %{date}"
         known_from: "Calls before %{date} aren't included, as our records don't go back that far."
+      endpoints:
+        title: "Endpoints used"
+        unknown: "Addresses that don't exist"
       problems:
         title: "What went wrong"
         title_all: "Why calls go wrong"

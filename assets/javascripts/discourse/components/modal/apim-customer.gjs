@@ -232,6 +232,7 @@ export default class ApimCustomer extends Component {
             <DConditionalLoadingSpinner @condition={{not this.details}}>
               <ApimUsage
                 @days={{this.details.days}}
+                @endpoints={{this.details.endpoints}}
                 @inWindow={{true}}
                 @problems={{this.details.problems}}
                 @problemsKnownFrom={{this.details.problems_known_from}}

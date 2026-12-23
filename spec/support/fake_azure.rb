@@ -89,8 +89,9 @@ class FakeAzure
     )
   end
 
-  def record(sid, time, success: 0, blocked: 0, failed: 0, other: 0)
-    @calls[sid] << [time, { success: success, blocked: blocked, failed: failed, other: other }]
+  def record(sid, time, operation: "", api: "growth", **counts)
+    counts = { success: 0, blocked: 0, failed: 0, other: 0, **counts }
+    @calls[sid] << { time:, api:, operation:, counts: }
   end
 
   # Calls that went wrong, which count as usage too
@@ -104,7 +105,7 @@ class FakeAzure
         code >= 500 ? :failed : :other
       end
 
-    record(sid, time, kind => calls)
+    record(sid, time, operation:, api:, kind => calls)
     @errors << { key: sid, time:, code:, operation:, reason:, api:, calls: }
   end
 
@@ -192,16 +193,33 @@ class FakeAzure
   def usage(from:, to:, hourly:)
     @calls.flat_map do |sid, calls|
       calls
-        .select { |time, _| time >= from && time < to }
-        .group_by { |time, _| hourly ? time.beginning_of_hour : time.beginning_of_day }
+        .select { |call| call[:time] >= from && call[:time] < to }
+        .group_by { |call| hourly ? call[:time].beginning_of_hour : call[:time].beginning_of_day }
         .map do |starts_at, batch|
-          sums = batch.map(&:last).reduce { |a, b| a.merge(b) { |_, x, y| x + y } }
+          sums = batch.pluck(:counts).reduce { |a, b| a.merge(b) { |_, x, y| x + y } }
           sums.stringify_keys.merge(
             "key" => sid,
             "starts_at" => starts_at.utc.iso8601,
             "average_ms" => 80.0,
-            "last_call" => batch.map(&:first).max.utc.iso8601(7),
+            "last_call" => batch.pluck(:time).max.utc.iso8601(7),
           )
+        end
+    end
+  end
+
+  def endpoint_calls(from:, to:)
+    @calls.flat_map do |sid, calls|
+      calls
+        .select { |call| call[:time] >= from && call[:time] < to }
+        .group_by { |call| [call[:time].beginning_of_day, call[:api], call[:operation]] }
+        .map do |(starts_at, api, operation), batch|
+          {
+            "key" => sid,
+            "starts_at" => starts_at.utc.iso8601,
+            "api" => api,
+            "operation" => operation,
+            "calls" => batch.sum { |call| call[:counts].values.sum },
+          }
         end
     end
   end

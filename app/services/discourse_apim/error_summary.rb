@@ -46,7 +46,7 @@ module DiscourseApim
 
     # Most common first, except for callers hanging up, which might be on purpose
     def describe(rows)
-      operations = operations_for(rows)
+      names = EndpointNames.new(@guardian, rows)
 
       rows
         .group_by do |row|
@@ -62,33 +62,11 @@ module DiscourseApim
             calls: group.sum(&:calls),
             keys: group.map(&:key_id).uniq.size,
             last_at: group.map(&:last_at).max,
-            api: apis[api_id]&.name,
-            endpoint: operations[[api_id, operation_id]]&.label || operation_id.presence,
-            path: path(api_id, operations[[api_id, operation_id]]),
+            **names.describe(api_id, operation_id),
           }
         end
         .sort_by { |problem| [problem[:cause] == "hung_up" ? 1 : 0, -problem[:calls]] }
         .first(MOST)
-    end
-
-    def operations_for(rows)
-      Operation
-        .select(:api_azure_id, :azure_id, :http_method, :path)
-        .where(azure_id: rows.map(&:operation_azure_id).uniq)
-        .index_by { |operation| [operation.api_azure_id, operation.azure_id] }
-    end
-
-    def path(api_id, operation)
-      return if !visible.include?(api_id)
-      DiscourseApim.reference_path(api_id, operation&.azure_id)
-    end
-
-    def apis
-      @apis ||= Api.all.index_by(&:azure_id)
-    end
-
-    def visible
-      @visible ||= Api.visible_to(@guardian).pluck(:azure_id).to_set
     end
   end
 end

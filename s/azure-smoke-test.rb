@@ -99,6 +99,9 @@ if since
     apim.usage(from: 1.day.ago, to: Time.now, hourly: true)
   end
   check("Read why calls went wrong", logs) { apim.call_errors(from: 1.day.ago, to: Time.now) }
+  check("Read which endpoints were used", logs) do
+    apim.endpoint_calls(from: 1.day.ago, to: Time.now)
+  end
 end
 
 exit 1 if @failed

@@ -241,6 +241,22 @@ RSpec.describe DiscourseApim::Sync do
     end
   end
 
+  it "adds up calls to each endpoint by day, without counting twice" do
+    azure.record(sid, Time.utc(2026, 12, 21, 9), operation: "calculate", success: 2)
+    azure.record(sid, Time.utc(2026, 12, 22, 9), operation: "calculate", success: 3)
+    azure.record(sid, Time.utc(2026, 12, 22, 13), operation: "calculate", other: 4)
+    azure.record("deleted-key", Time.utc(2026, 12, 22, 13), operation: "calculate", success: 9)
+    2.times { sync }
+
+    columns = %i[starts_at api_azure_id operation_azure_id calls]
+    expect(DiscourseApim::EndpointUsage.order(:starts_at).pluck(*columns)).to eq(
+      [
+        [Time.utc(2026, 12, 21), "growth", "calculate", 2],
+        [Time.utc(2026, 12, 22), "growth", "calculate", 7],
+      ],
+    )
+  end
+
   it "tells people when a new key's first call arrives" do
     owner = Fabricate(:user, email: "customer@example.org")
     sync

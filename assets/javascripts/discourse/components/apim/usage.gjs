@@ -15,6 +15,7 @@ import {
   sumDays,
   t,
 } from "../../lib/apim.js";
+import ApimEndpoints from "./endpoints.gjs";
 import ApimFigure from "./figure.gjs";
 import ApimProblems from "./problems.gjs";
 import ApimUsageChart from "./usage-chart.gjs";
@@ -37,6 +38,14 @@ export default class ApimUsage extends Component {
 
   get problems() {
     return this.other?.problems ?? this.args.problems;
+  }
+
+  get endpoints() {
+    return this.other?.endpoints ?? this.args.endpoints;
+  }
+
+  get endpointsId() {
+    return `apim-endpoints-${this.args.usageKey.id}`;
   }
 
   get problemsId() {
@@ -175,6 +184,14 @@ export default class ApimUsage extends Component {
         {{dIcon "download"}}
         {{t "usage.csv"}}
       </a>
+
+      <ApimEndpoints @endpoints={{this.endpoints}} @id={{this.endpointsId}}>
+        {{#if @inWindow}}
+          <h2>{{t "endpoints.title"}}</h2>
+        {{else}}
+          <h4>{{t "endpoints.title"}}</h4>
+        {{/if}}
+      </ApimEndpoints>
 
       <ApimProblems
         @id={{this.problemsId}}

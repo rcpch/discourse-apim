@@ -297,6 +297,36 @@ RSpec.describe DiscourseApim::KeysController do
     end
   end
 
+  it "shows which endpoints a key is used for" do
+    azure.add_endpoint("growth", "post", "/calculate", id: "calculate")
+    azure.add_account(old_id, email: jane.email)
+    azure.record("free-#{old_id}", 2.days.ago, operation: "calculate", success: 5, other: 1)
+    azure.record("free-#{old_id}", 1.hour.ago, operation: "calculate", success: 2)
+    azure.record("free-#{old_id}", 1.hour.ago, other: 3)
+    azure.record("free-#{old_id}", 60.days.ago, operation: "calculate", success: 100)
+    sync
+    sign_in(jane)
+
+    used = [
+      {
+        "calls" => 8,
+        "api" => "Growth API",
+        "endpoint" => "POST /calculate",
+        "path" => "/apim/reference/growth/calculate",
+      },
+      {
+        "calls" => 3,
+        "api" => "Growth API",
+        "endpoint" => nil,
+        "path" => "/apim/reference/growth",
+      },
+    ]
+    expect(page(username: jane.username)["keys"].sole["endpoints"]).to eq(used)
+
+    get "/apim/keys/#{key("free-#{old_id}").id}.json", params: { days: 90 }
+    expect(response.parsed_body["endpoints"].first).to include("calls" => 108)
+  end
+
   describe "confirming it's you" do
     before do
       SiteSetting.discourse_apim_confirm_before_showing_keys = true

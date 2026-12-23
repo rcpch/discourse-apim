@@ -85,6 +85,7 @@ module DiscourseApim
       stats = Health.for(owned)
       from = (CHART_DAYS - 1).days.ago.utc
       days = DailyUsage.by_key(owned, from)
+      endpoints = EndpointSummary.new(@guardian, from).by_key(owned)
       summary = ErrorSummary.new(@guardian, from)
       problems = summary.by_key(owned)
       apis = Api.all.index_by(&:azure_id)
@@ -93,6 +94,7 @@ module DiscourseApim
         .map do |key|
           key_json(key, stats[key.id], apis).merge(
             days: days[key.id],
+            endpoints: endpoints[key.id] || [],
             problems: problems[key.id] || [],
             problems_known_from: summary.known_from,
             first_call: (reference.first_call(key) if stats[key.id].status == "never_used"),

@@ -454,6 +454,18 @@ class AzureAPIM
     KQL
   end
 
+  # Calls to each endpoint between two times, by key and UTC day, whether or not they worked
+  def endpoint_calls(from:, to:)
+    query_logs(<<~KQL)
+      ApiManagementGatewayLogs
+      | where TimeGenerated >= datetime(#{from.utc.iso8601}) and TimeGenerated < datetime(#{to.utc.iso8601})
+      | where isnotempty(ApimSubscriptionId)
+      | distinct CorrelationId, TimeGenerated, ApimSubscriptionId, ApiId, OperationId
+      | summarize calls = count()
+        by key = ApimSubscriptionId, starts_at = bin(TimeGenerated, 1d), api = ApiId, operation = OperationId
+    KQL
+  end
+
   # Rows from a query over this service's own logs. They get there through a diagnostic
   # setting on the service, and reading them needs a role that nothing else here does.
   # https://learn.microsoft.com/en-us/azure/azure-monitor/logs/api/azure-resource-queries
