@@ -81,7 +81,7 @@ export default class ApimDashboard extends Component {
       discourse_apim_alerts_enabled: alerts,
     } = this.siteSettings;
 
-    if (!this.data.can_manage || (reports && alerts)) {
+    if (!this.data.can_change_settings || (reports && alerts)) {
       return null;
     }
 
@@ -223,7 +223,7 @@ export default class ApimDashboard extends Component {
               {{dIcon "download"}}
               <span class="d-button-label">{{t "dashboard.export"}}</span>
             </a>
-            {{#if this.data.can_manage}}
+            {{#if this.data.can_change_settings}}
               <DButton
                 class="btn-default"
                 @href={{this.settingsUrl}}

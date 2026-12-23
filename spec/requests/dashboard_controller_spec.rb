@@ -173,6 +173,47 @@ RSpec.describe DiscourseApim::DashboardController do
     expect(plan.reload.guide_calls_per_month).to eq(2000)
   end
 
+  describe "people who manage it without being admins" do
+    fab!(:manager, :user)
+    fab!(:managers) { Fabricate(:group, users: [manager]) }
+
+    before do
+      SiteSetting.discourse_apim_manager_groups = managers.id.to_s
+      sign_in(manager)
+    end
+
+    let(:plan) { DiscourseApim::Plan.find_by!(azure_id: "paid") }
+
+    it "can change everything on it, but only if they can see it" do
+      put "/apim/dashboard/keys/#{key_id}.json", params: { arrangement: "paying" }
+      expect(response.status).to eq(404)
+
+      staff_group.add(manager)
+      put "/apim/dashboard/keys/#{key_id}.json",
+          params: {
+            owner: staff_group.name,
+            arrangement: "paying",
+          }
+      expect(response.parsed_body).to include("arrangement" => "paying", "plan_agreed" => "free")
+      put "/apim/dashboard/plans/#{plan.id}.json", params: { hidden: true, arrangement: "paying" }
+      expect(plan.reload).to have_attributes(hidden: true, arrangement: "paying")
+
+      get "/apim/dashboard.json"
+      expect(response.parsed_body).to include("can_manage" => true, "can_change_settings" => false)
+      expect(UserHistory.where(acting_user_id: manager.id).pluck(:custom_type)).to eq(
+        %w[apim_key_assigned apim_arrangement_changed apim_plan_changed],
+      )
+    end
+
+    it "still can't do what's only for admins" do
+      staff_group.add(manager)
+      post "/apim/keys.json", params: { group_name: staff_group.name, plan: "paid" }
+      expect(response.status).to eq(404)
+      put "/apim/apis.json", params: { api: "growth" }
+      expect(response.status).to eq(403)
+    end
+  end
+
   it "remembers who to write to, and what your team knows about a customer" do
     sign_in(admin)
     details = {

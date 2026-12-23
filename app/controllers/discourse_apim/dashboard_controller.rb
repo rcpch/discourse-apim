@@ -4,7 +4,7 @@ module DiscourseApim
   class DashboardController < BaseController
     skip_before_action :check_xhr, only: %i[page export]
     before_action :ensure_can_see_dashboard
-    before_action :ensure_admin, only: %i[update_key update_plan]
+    before_action :ensure_can_manage, only: %i[update_key update_plan]
 
     def page
       render "default/empty"
@@ -89,6 +89,10 @@ module DiscourseApim
 
     def ensure_can_see_dashboard
       raise Discourse::NotFound if !guardian.can_see_apim_dashboard?
+    end
+
+    def ensure_can_manage
+      raise Discourse::InvalidAccess if !guardian.can_manage_apim?
     end
   end
 end

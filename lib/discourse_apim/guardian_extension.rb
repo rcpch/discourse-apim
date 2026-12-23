@@ -8,6 +8,13 @@ module DiscourseApim
       is_admin? || @user.in_any_groups?(SiteSetting.discourse_apim_dashboard_groups_map)
     end
 
+    # Who each key belongs to, what they've agreed to, guides and plans. Anyone who can choose
+    # who a key belongs to could give it to themselves.
+    def can_manage_apim?
+      return false if !can_see_apim_dashboard?
+      is_admin? || @user.in_any_groups?(SiteSetting.discourse_apim_manager_groups_map)
+    end
+
     # The APIs on offer. People can always read about the ones they have a key for.
     def can_see_apim_reference?
       return false if !DiscourseApim.configured?
