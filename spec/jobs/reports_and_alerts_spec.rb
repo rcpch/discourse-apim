@@ -163,6 +163,15 @@ RSpec.describe "Sending reports and alerts", type: :job do
     expect(run_reports.flat_map(&:to)).to eq([stayer.email])
   end
 
+  it "asks what a key is for, until somebody says" do
+    ask = I18n.t("discourse_apim.report.ask_purpose")
+    expect(run_reports.sole.text_part.decoded).to include(ask)
+
+    DiscourseApim::Recipient.update_all(last_period: nil)
+    key(sid).update!(purpose: "Charts")
+    expect(run_reports.sole.text_part.decoded).not_to include(ask)
+  end
+
   it "sends alerts by email and notification" do
     azure.record(sid, 1.minute.ago, success: 240)
     Jobs::DiscourseApimSync.new.execute({})

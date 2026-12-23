@@ -31,9 +31,16 @@ RSpec.describe DiscourseApim::KeysController do
     page(username: user.username)["keys"].map { |key| key["reference"] }
   end
 
-  def sign_up(user, plan: "free")
+  def sign_up(user, plan: "free", **details)
     sign_in(user)
-    post "/apim/keys.json", params: { username: user.username, plan: plan }
+    post "/apim/keys.json",
+         params: {
+           username: user.username,
+           plan: plan,
+           organisation: "Northshire Hospital",
+           purpose: "Charts in our patient record",
+           **details,
+         }
   end
 
   it "asks logged out visitors to log in" do
@@ -264,6 +271,30 @@ RSpec.describe DiscourseApim::KeysController do
       expect(response.status).to eq(404)
     end
 
+    it "asks which organisation it's for, and what they'll do with it" do
+      [{ organisation: " " }, { purpose: "" }].each do |missing|
+        sign_up(jane, **missing)
+        expect(response.status).to eq(422)
+      end
+      sign_up(jane, organisation: "a" * 201)
+      expect(response.status).to eq(422)
+      expect(azure.users).to be_empty
+
+      sign_up(jane)
+      expect(response.parsed_body["keys"].sole).to include(
+        "organisation" => "Northshire Hospital",
+        "purpose" => "Charts in our patient record",
+      )
+    end
+
+    it "doesn't have to" do
+      SiteSetting.discourse_apim_ask_purpose = false
+      sign_up(jane, organisation: nil, purpose: nil)
+
+      expect(response.status).to eq(200)
+      expect(DiscourseApim::Key.sole).to have_attributes(organisation: nil, purpose: nil)
+    end
+
     it "gives you one key per plan" do
       2.times { sign_up(jane) }
 
@@ -294,6 +325,52 @@ RSpec.describe DiscourseApim::KeysController do
       post "/apim/keys.json", params: { group_name: "customer", plan: "paid" }
       expect(response.status).to eq(200)
       expect(DiscourseApim::Key.sole.group).to eq(group)
+    end
+  end
+
+  describe "saying what a key is for" do
+    let(:path) { "/apim/keys/#{key("free-#{old_id}").id}.json" }
+
+    before do
+      azure.add_account(old_id, email: jane.email)
+      sync
+    end
+
+    it "is up to whoever owns it" do
+      sign_in(jane)
+      put path, params: { organisation: "Clinic", purpose: " Charts ", arrangement: "paying" }
+      expect(response.parsed_body["key"]).to eq("organisation" => "Clinic", "purpose" => "Charts")
+      expect(key("free-#{old_id}").arrangement).to be_nil
+
+      put path, params: { purpose: "a" * 2001 }
+      expect(response.status).to eq(422)
+
+      [lookalike, admin].each do |user|
+        sign_in(user)
+        put path, params: { purpose: "Mine" }
+        expect(response.status).to eq(404)
+      end
+      expect(key("free-#{old_id}").purpose).to eq("Charts")
+    end
+
+    it "is up to a group's owners, if it has any" do
+      member = Fabricate(:user)
+      group = Fabricate(:group, users: [member]).tap { |g| g.add_owner(jane) }
+      key("free-#{old_id}").update!(user: nil, group: group, assigned: true)
+
+      { member => 404, jane => 200 }.each do |user, status|
+        sign_in(user)
+        put path, params: { purpose: "Charts" }
+        expect(response.status).to eq(status)
+      end
+    end
+
+    it "never keeps an API key that's pasted in" do
+      sign_in(jane)
+      post path.sub(".json", "/reveal.json")
+      put path, params: { purpose: "Charts, with #{response.parsed_body["current"]}" }
+
+      expect(key("free-#{old_id}").purpose).to eq("Charts, with [API key removed]")
     end
   end
 
@@ -376,8 +453,7 @@ RSpec.describe DiscourseApim::KeysController do
     end
 
     it "says when someone gets a key, and who gave it to them" do
-      sign_in(jane)
-      post "/apim/keys.json", params: { username: jane.username, plan: "free" }
+      sign_up(jane)
       expect(told(member)).to eq([["team.created_by", jane.name, "Free", jane.username]])
 
       sign_in(admin)
@@ -390,8 +466,7 @@ RSpec.describe DiscourseApim::KeysController do
     end
 
     it "says when someone replaces theirs" do
-      sign_in(jane)
-      post "/apim/keys.json", params: { username: jane.username, plan: "free" }
+      sign_up(jane)
       path = "/apim/keys/#{DiscourseApim::Key.owned_by(jane).sole.id}/replacement.json"
       post path
       expect(told(member).size).to eq(1)

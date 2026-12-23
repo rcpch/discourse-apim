@@ -56,7 +56,7 @@ RSpec.describe "API reference" do
     sign_in(jane)
 
     visit("/u/jane/apim")
-    find(".apim-plan[data-plan='free'] .btn").click
+    get_free_key
     expect(page).to have_css(".apim-first-call .--done", count: 1)
     expect(page).to have_css(".apim-request pre", text: "Subscription-Key: YOUR_KEY")
     find(".apim-request__key").click

@@ -31,6 +31,10 @@ module DiscourseApim
                 less_than: 1_000_000_000,
               },
               allow_nil: true
+    validates :organisation, length: { maximum: 200 }
+    validates :purpose, length: { maximum: 2000 }
+
+    before_save :keep_keys_out_of_details
 
     scope :owned_by, ->(owner) { where(owner.is_a?(Group) ? :group_id : :user_id => owner.id) }
 
@@ -109,6 +113,14 @@ module DiscourseApim
       leaks
         .where.not("details->>'fingerprint' IN (?)", fingerprints)
         .update_all(resolved_at: Time.now)
+    end
+
+    # In case somebody pastes one in
+    def keep_keys_out_of_details
+      return if !KeyGuard.on?
+      %w[organisation purpose].each do |name|
+        self[name] = KeyGuard.clean(self[name]) if will_save_change_to_attribute?(name)
+      end
     end
 
     def rejected_share(from, to = Time.now.utc)

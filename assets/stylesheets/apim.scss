@@ -47,6 +47,33 @@
   gap: var(--space-2);
 }
 
+.apim-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 36em;
+  margin: 0;
+
+  label {
+    margin-bottom: var(--space-1);
+    font-weight: bold;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    margin: 0 0 var(--space-1);
+  }
+
+  // Discourse makes these red before anyone's had a chance to fill them in
+  :is(input, textarea):focus:required:invalid:not(:user-invalid) {
+    border-color: var(--d-input-focused-color);
+    outline: 2px solid var(--d-input-focused-color);
+  }
+}
+
 // Looks like a link, but opens something on this page
 .apim-link {
   padding: 0;
@@ -127,6 +154,25 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+  }
+}
+
+// What people have written, so keep their line breaks
+.apim-about__purpose {
+  max-width: 46em;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.apim-about {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  &.apim-advice {
+    flex-wrap: wrap;
+    align-items: center;
   }
 }
 
@@ -665,6 +711,16 @@
 
   &__about {
     flex: 1 1 18em;
+  }
+
+  // Below what the plan is, rather than beside it
+  .apim-form {
+    flex: 1 0 100%;
+    max-width: none;
+
+    > * {
+      max-width: 36em;
+    }
   }
 }
 

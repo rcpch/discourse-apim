@@ -54,6 +54,15 @@ en:
         reference: "Reference: %{reference}"
         leaked: "This key was in something posted here on %{date}. We took it out before anyone saw it. If it might have been shared anywhere else, replace it."
         leaked_seen: "This key was in a post here that other people could read. We took it out on %{date}, but please replace the key in case anyone copied it."
+      about:
+        ask: "What do you use this key for? If we know, we can tell you about changes that affect you."
+        add: "Tell us"
+        edit: "Change what this key is for"
+        organisation: "Which organisation is it for?"
+        organisation_note: "If it's only for you, put your own name."
+        purpose: "What will it be used for?"
+        purpose_note: "Such as what you're building, and who'll use it. Our team can see this, so we know who to talk to before we change anything."
+        save: "Save"
       connect:
         title: "How to connect"
         address: "Address"

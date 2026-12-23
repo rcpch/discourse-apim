@@ -19,8 +19,14 @@ module DiscourseApim
         owner.is_a?(Group) ? guardian.is_admin? : plan&.self_service && owner == current_user
       raise Discourse::NotFound if !plan || !allowed
 
+      details = details_from_params
+      return render_json_error(I18n.t("discourse_apim.errors.purpose_missing")) if ask?(details)
+      # Before there's a key in Azure
+      checked = Key.new(details)
+      return render_json_error(checked) if checked.invalid?
+
       RateLimiter.new(current_user, "apim-sign-up", 10, 1.hour).performed!
-      key = SignUp.new(owner, plan).run
+      key = SignUp.new(owner, plan, details).run
       audit("key_created", key, plan: plan.name)
       TeamNotice.tell("created_by", key, by: current_user)
 
@@ -43,6 +49,14 @@ module DiscourseApim
                problems_known_from: problems.known_from,
                can_message: @key.owner.present? && guardian.can_send_private_message?(@key.owner),
              }
+    end
+
+    # What it's for, which customers can say for themselves
+    def update
+      raise Discourse::NotFound if !guardian.can_manage_apim_owner?(@key.owner)
+      return render_json_error(@key) if !@key.update(details_from_params)
+
+      render json: { key: @key.slice(:organisation, :purpose) }
     end
 
     def export
@@ -120,6 +134,19 @@ module DiscourseApim
 
     def find_key
       @key = Key.find(params[:id])
+    end
+
+    def details_from_params
+      params
+        .permit(:organisation, :purpose)
+        .to_h
+        .transform_values { |text| text.to_s.strip.presence }
+    end
+
+    # Only of people getting their own. An admin who's giving a group one can add it later.
+    def ask?(details)
+      SiteSetting.discourse_apim_ask_purpose && params[:group_name].blank? &&
+        details.values_at(:organisation, :purpose).any?(&:blank?)
     end
 
     def confirmed?(manage: false)

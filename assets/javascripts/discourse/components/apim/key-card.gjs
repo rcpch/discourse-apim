@@ -11,6 +11,7 @@ import ApimAllowance from "./allowance.gjs";
 import ApimAskForHelp from "./ask-for-help.gjs";
 import ApimConnection from "./connection.gjs";
 import ApimFirstCall from "./first-call.gjs";
+import ApimKeyAbout from "./key-about.gjs";
 import ApimKeySecret from "./key-secret.gjs";
 import { describeLimits } from "./plans.gjs";
 import ApimStatus from "./status.gjs";
@@ -82,6 +83,8 @@ export default class ApimKeyCard extends Component {
         </div>
         <ApimStatus @status={{@apiKey.status}} />
       </header>
+
+      <ApimKeyAbout @apiKey={{@apiKey}} @canManage={{@owner.can_manage}} />
 
       {{#if this.advice}}
         <p

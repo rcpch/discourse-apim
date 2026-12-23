@@ -46,6 +46,9 @@ discourse_apim:
     type: category
     default: ""
     client: true
+  discourse_apim_ask_purpose:
+    default: true
+    client: true
   discourse_apim_confirm_before_showing_keys:
     default: true
   discourse_apim_remove_posted_keys:

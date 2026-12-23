@@ -31,6 +31,7 @@ module DiscourseApim
           watch:
             recipient.go_live_watch? ? t("report.watch", date: date(recipient.go_live_until)) : nil,
           lines: lines,
+          ask: ask_purpose?(report) ? t("report.ask_purpose") : nil,
           url: url(recipient),
           button: t("report.button"),
         }
@@ -172,6 +173,11 @@ module DiscourseApim
               date: date(allowance.ends_at.in_time_zone(TimeWindows.zone).to_date),
             ),
       }
+    end
+
+    def ask_purpose?(report)
+      SiteSetting.discourse_apim_ask_purpose &&
+        report.lines.any? { |line| line.calls > 0 && line.key.purpose.blank? }
     end
 
     def limit_wording(allowance, report)

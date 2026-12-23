@@ -108,6 +108,8 @@ module DiscourseApim
         id: key.id,
         name: key.name,
         reference: key.azure_id,
+        organisation: key.organisation,
+        purpose: key.purpose,
         status: stats.status,
         active: key.active?,
         last_called_at: key.last_called_at,

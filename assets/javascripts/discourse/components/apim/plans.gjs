@@ -2,11 +2,13 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { fn } from "@ember/helper";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
-import { formatNumber, t } from "../../lib/apim.js";
+import { focusAfterRender, formatNumber, t } from "../../lib/apim.js";
+import ApimAboutForm from "./about-form.gjs";
 import ApimAskForHelp from "./ask-for-help.gjs";
 
 const PERIODS = Object.entries({
@@ -47,8 +49,15 @@ export function describeLimits(plan) {
 
 const apiNames = (plan) => t("plans.apis", { names: plan.apis.join(", ") });
 
+const ABOUT_ID = "apim-about-new";
+
 export default class ApimPlans extends Component {
+  @service siteSettings;
+
   @tracked creating = null;
+
+  // The plan they've chosen, while they say what it's for
+  @tracked chosen = null;
 
   get title() {
     const { owner, hasKeys } = this.args;
@@ -76,22 +85,47 @@ export default class ApimPlans extends Component {
       : "discourse_apim.plans.get_key";
   }
 
+  // An admin giving a key to a group might not know what it's for
+  get askWhatFor() {
+    return (
+      this.siteSettings.discourse_apim_ask_purpose && !this.args.owner.is_group
+    );
+  }
+
   @action
-  async create(plan) {
+  async create(plan, details) {
+    this.args.onCreate(
+      await ajax("/apim/keys.json", {
+        type: "POST",
+        data: { ...this.args.query, ...details, plan: plan.id },
+      })
+    );
+    this.chosen = null;
+  }
+
+  @action
+  async choose(plan) {
+    if (this.askWhatFor) {
+      this.chosen = plan.id;
+      focusAfterRender(`#${ABOUT_ID}`);
+      return;
+    }
+
     this.creating = plan.id;
 
     try {
-      this.args.onCreate(
-        await ajax("/apim/keys.json", {
-          type: "POST",
-          data: { ...this.args.query, plan: plan.id },
-        })
-      );
+      await this.create(plan);
     } catch (error) {
       popupAjaxError(error);
     } finally {
       this.creating = null;
     }
+  }
+
+  @action
+  cancel(plan) {
+    this.chosen = null;
+    focusAfterRender(`[data-plan="${plan.id}"] .btn`);
   }
 
   <template>
@@ -116,13 +150,23 @@ export default class ApimPlans extends Component {
                 <p class="apim-note">{{apiNames plan}}</p>
               {{/if}}
             </div>
-            <DButton
-              class={{if @hasKeys "btn-default" "btn-primary"}}
-              @action={{fn this.create plan}}
-              @disabled={{this.creating}}
-              @isLoading={{eq this.creating plan.id}}
-              @label={{this.buttonLabel}}
-            />
+            {{#if (eq this.chosen plan.id)}}
+              <ApimAboutForm
+                @buttonLabel={{this.buttonLabel}}
+                @id={{ABOUT_ID}}
+                @onCancel={{fn this.cancel plan}}
+                @onSave={{fn this.create plan}}
+                @organisation={{@organisation}}
+              />
+            {{else}}
+              <DButton
+                class={{if @hasKeys "btn-default" "btn-primary"}}
+                @action={{fn this.choose plan}}
+                @disabled={{this.creating}}
+                @isLoading={{eq this.creating plan.id}}
+                @label={{this.buttonLabel}}
+              />
+            {{/if}}
           </li>
         {{/each}}
       </ul>

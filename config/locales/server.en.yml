@@ -13,6 +13,7 @@ en:
     discourse_apim_team_notices: "Tell your API team when a key is created, replaced, suspended, deleted or moved to another plan, or someone posts one here. Only members who can see the API dashboard are told."
     discourse_apim_reference_groups: "Groups that can read the API reference, for the APIs in plans you offer. To let people read it without logging in, add anonymous_users, or everyone if that isn't there. Anyone with a key can always read about its APIs."
     discourse_apim_questions_category: "Category to suggest when someone asks a question from the API reference. Leave blank to let them choose."
+    discourse_apim_ask_purpose: "Ask people what they'll use a key for, and which organisation they're from, before they get one"
     discourse_apim_confirm_before_showing_keys: "Ask people to confirm it's them before showing an API key, such as with their password or a passkey, if they haven't recently. Doesn't apply on sites where people only log in through another service."
     discourse_apim_remove_posted_keys: "Take API keys out of posts, messages and chat before they're saved, and tell whoever wrote them. That includes keys your team tries to send people, so choose who owns the key on the dashboard instead, and they'll see it on their own page. To recognise keys, this reads each one from Azure every day, but only keeps a fingerprint of it."
     discourse_apim_reports_enabled: "Email people reports about their API usage. Each person chooses how often. Reports for periods that finished more than a few days ago aren't sent."
@@ -26,6 +27,7 @@ en:
       suspended: "Your key for this plan has been suspended. Please contact us."
       too_many_mailboxes: "A group can have up to %{count} shared mailboxes."
       bad_owner: "Choose a person, or a group that isn't one of Discourse's automatic groups."
+      purpose_missing: "Say which organisation you're from, and what you'll use the key for."
       logs_forbidden: "This site isn't allowed to read your service's logs, which is where usage figures come from. In Azure, give the identity it signs in with the Monitoring Reader role on your API Management service."
       logs_missing: "There are no calls in your service's logs, which is where usage figures come from. If it's being used, check in Azure that it has a diagnostic setting sending gateway logs to a Log Analytics workspace as resource-specific tables, and that the identity this site signs in with has the Monitoring Reader role on the service. New logs can take two hours to appear."
     status:
@@ -143,6 +145,7 @@ en:
       limit: "%{used} of %{limit} calls used since the last reset. The next is on %{date}."
       guide_month: "%{used} successful calls, from a guide of %{limit} a month. Calls are never blocked for going over it."
       guide_so_far: "%{used} successful calls so far this month, from a guide of %{limit}. Calls are never blocked for going over it."
+      ask_purpose: "What do you use the API for? If you tell us on your API keys page, we'll know who to speak to before we change anything."
       button: "See the details"
     alert:
       button: "See your keys"

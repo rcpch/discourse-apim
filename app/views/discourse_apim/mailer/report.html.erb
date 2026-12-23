@@ -41,6 +41,10 @@
     </table>
   <% end %>
 
+  <% if ask %>
+    <p style="margin: 16px 0 0; padding-top: 16px; border-top: 1px solid #dddddd;"><%= ask %></p>
+  <% end %>
+
   <%= render partial: "discourse_apim/mailer/button", formats: [:html], locals: { url: url, label: button } %>
   <%= render partial: "discourse_apim/mailer/footer", formats: [:html], locals: { footer: footer } %>
 </div>

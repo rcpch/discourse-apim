@@ -29,7 +29,8 @@ RSpec.describe "API keys pages" do
     visit("/u/jane/summary")
     find(".user-nav__apim a").click
     expect(page).to have_css(".apim-plan strong", text: "small")
-    find(".apim-plan[data-plan='free'] .btn").click
+    get_free_key
+    expect(page).to have_css(".apim-key .apim-about", text: "Charts in our patient record")
     find(".apim-show-key").click
 
     expect(dialog).to have_content(I18n.t("js.user.confirm_access.title"))
@@ -145,7 +146,20 @@ RSpec.describe "API keys pages" do
     visit("/u/jane/apim")
 
     find(".apim-plan[data-plan='free'] .btn").send_keys(:enter)
+    expect(page).to have_css("#apim-about-new:focus")
+    find(".apim-plan .btn-flat").send_keys(:enter)
+    expect(page).to have_css(".apim-plan[data-plan='free'] .btn:focus")
+
+    find(".apim-plan[data-plan='free'] .btn").send_keys(:enter)
+    find("#apim-about-new-purpose").fill_in(with: "Charts")
+    find("#apim-about-new").send_keys("Hospital", :enter)
     expect(page).to have_css(".apim-key h3:focus")
+
+    find(".apim-about .btn").send_keys(:enter)
+    expect(page).to have_css(".apim-key input:focus")
+    find(".apim-key input").send_keys(" 2", :enter)
+    expect(page).to have_css(".apim-about", text: "Hospital 2")
+    expect(page).to have_css(".apim-about .btn:focus")
 
     find(".apim-show-key").send_keys(:enter)
     expect(page).to have_css("code", text: azure.secret("free-#{azure.users.keys.sole}"))

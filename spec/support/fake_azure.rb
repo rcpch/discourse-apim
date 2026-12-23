@@ -245,6 +245,14 @@ module ApimHelpers
   def add_usage(key, time, hourly:, **counts)
     DiscourseApim::Usage.create!(key: key, hourly: hourly, starts_at: time, **counts)
   end
+
+  # In a browser, on someone's own page
+  def get_free_key
+    find(".apim-plan[data-plan='free'] .btn").click
+    fill_in("apim-about-new", with: "Northshire Hospital")
+    fill_in("apim-about-new-purpose", with: "Charts in our patient record")
+    find(".apim-plan[data-plan='free'] .btn-primary").click
+  end
 end
 
 RSpec.configure { |config| config.include ApimHelpers }

@@ -6,9 +6,11 @@ module DiscourseApim
     class Suspended < StandardError
     end
 
-    def initialize(owner, plan)
+    # details are what they've said about who they are and what it's for
+    def initialize(owner, plan, details = {})
       @owner = owner
       @plan = plan
+      @details = details
       @azure = AzureAPIM.instance
     end
 
@@ -16,8 +18,15 @@ module DiscourseApim
       # They might already have one through a different Azure user
       key = Key.owned_by(@owner).find_by(plan_azure_id: @plan.azure_id)
       raise Suspended if key && !key.active?
-      return key if key
 
+      key ||= create_key
+      key.update!(@details.compact)
+      key
+    end
+
+    private
+
+    def create_key
       azure_user = AzureUserId.find_or_create(@owner)
       subscription = existing(azure_user)
 
@@ -40,8 +49,6 @@ module DiscourseApim
       key.update!(:user_id => nil, :group_id => nil, owner_column => @owner.id) if !key.assigned
       key
     end
-
-    private
 
     def group?
       @owner.is_a?(Group)

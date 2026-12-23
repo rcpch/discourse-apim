@@ -45,6 +45,11 @@ export default class ApimOwnerPage extends Component {
     );
   }
 
+  // Saves typing it again for another key
+  get organisation() {
+    return this.data.keys.find((key) => key.organisation)?.organisation;
+  }
+
   // Takes them to their new key, as it might be a long way up from the plans
   @action
   showNewKey(data) {
@@ -87,6 +92,7 @@ export default class ApimOwnerPage extends Component {
           @hasKeys={{this.data.keys.length}}
           @helpGroup={{this.data.help_group}}
           @onCreate={{this.showNewKey}}
+          @organisation={{this.organisation}}
           @owner={{this.data.owner}}
           @plans={{this.data.plans}}
           @query={{@query}}

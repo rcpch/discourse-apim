@@ -24,6 +24,7 @@ DiscourseApim::Engine.routes.draw do
     get "/keys" => "keys#index"
     post "/keys" => "keys#create"
     get "/keys/:id" => "keys#show"
+    put "/keys/:id" => "keys#update"
     post "/keys/:id/try" => "keys#try"
     post "/keys/:id/reveal" => "keys#reveal"
     post "/keys/:id/replacement" => "keys#start_replacement"
