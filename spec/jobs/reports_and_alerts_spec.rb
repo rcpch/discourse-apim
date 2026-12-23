@@ -1,0 +1,184 @@
+# frozen_string_literal: true
+
+require_relative "../support/fake_azure"
+
+RSpec.describe "Sending reports and alerts", type: :job do
+  let(:azure) { FakeAzure.new }
+  let(:sid) { "free-jane" }
+
+  fab!(:jane) { Fabricate(:user, email: "jane@example.com") }
+
+  before do
+    freeze_time Time.utc(2027, 1, 4, 9, 30) # a Monday, and the first weekday after New Year's Day
+    set_up_apim
+    SiteSetting.discourse_apim_reports_enabled = true
+    SiteSetting.discourse_apim_alerts_enabled = true
+    azure.add_account("jane", email: jane.email)
+    azure.record(sid, Time.utc(2026, 11, 10), success: 1000)
+    azure.record(sid, Time.utc(2026, 12, 10), success: 1200, other: 34)
+    update
+    Jobs.run_immediately!
+    ActionMailer::Base.deliveries.clear
+  end
+
+  def update
+    # A long gap takes a few runs to catch up
+    loop do
+      DiscourseApim::Sync.run
+      break if DiscourseApim::Sync.last_synced_at >= Time.now
+    end
+    nil while DiscourseApim::Sync.new.backfill
+  end
+
+  def run_reports
+    ActionMailer::Base.deliveries.clear
+    Jobs::DiscourseApimScheduleReports.new.execute({})
+    ActionMailer::Base.deliveries.dup
+  end
+
+  def choose(frequency, **options)
+    DiscourseApim::Recipient.for_user(jane, jane).update!(frequency: frequency, **options)
+  end
+
+  it "sends last month's report once" do
+    email = run_reports.sole
+
+    expect(email.to).to eq([jane.email])
+    expect(email.subject).to include("Your API usage for December 2026: 1,234 calls")
+    text = email.text_part.decoded
+    expect(text).to include(
+      "up 23% from 1,000 the month before",
+      "34 calls rejected (3%)",
+      "/u/#{jane.username}/apim",
+    )
+    expect(email.html_part.decoded).to include("1,234 calls", "/apim/preferences/")
+    expect(email.header["List-Unsubscribe"].value).to include("/apim/preferences/")
+    expect(email.to_s).not_to include("#{sid} primary", "#{sid} secondary")
+
+    expect(run_reports).to be_empty
+  end
+
+  it "compares a guide limit with the month it's about" do
+    DiscourseApim::Plan.find_by!(azure_id: "free").update!(
+      quota_calls: nil,
+      guide_calls_per_month: 1000,
+    )
+    add_usage(key(sid), Time.utc(2027, 1, 2), hourly: false, success: 5)
+
+    expect(run_reports.sole.text_part.decoded).to include(
+      "1,200 successful calls, from a guide of 1,000 a month.",
+    )
+
+    choose("weekly")
+    expect(run_reports.sole.text_part.decoded).to include("5 successful calls so far this month")
+  end
+
+  it "waits for a weekday, the morning, and Azure's figures" do
+    freeze_time Time.utc(2027, 1, 4, 7, 30)
+    expect(run_reports).to be_empty
+
+    freeze_time Time.utc(2027, 1, 4, 12)
+    expect(run_reports).to be_empty # no update for hours
+
+    [Time.utc(2027, 1, 1, 12), Time.utc(2027, 1, 2, 12)].each do |time| # New Year's Day and a Saturday
+      freeze_time time
+      PluginStore.set("discourse-apim", "last_synced_at", time.iso8601)
+      expect(run_reports).to be_empty
+    end
+  end
+
+  it "doesn't send old reports when they're first turned on" do
+    freeze_time Time.utc(2027, 1, 20, 9, 30)
+    update
+    expect(run_reports).to be_empty
+  end
+
+  it "does nothing when turned off" do
+    SiteSetting.discourse_apim_reports_enabled = false
+    expect(run_reports).to be_empty
+  end
+
+  it "respects each person's choice" do
+    %w[never attention].each do |frequency|
+      choose(frequency)
+      expect(run_reports).to be_empty
+    end
+
+    choose("weekly")
+    add_usage(key(sid), Time.utc(2027, 1, 1), hourly: false, success: 7)
+    expect(run_reports.sole.subject).to include("the week of 28 December: 7 calls")
+  end
+
+  it "sends one email when a key stops being used, then nothing" do
+    freeze_time Time.utc(2027, 2, 1, 9)
+    update
+    expect(run_reports.sole.subject).to include("No API calls in January 2027")
+
+    freeze_time Time.utc(2027, 3, 1, 9)
+    update
+    expect(run_reports).to be_empty
+  end
+
+  it "never writes to people who haven't used their key" do
+    other = Fabricate(:user, email: "other@example.com")
+    azure.add_account("other", email: other.email)
+    update
+    expect(run_reports.flat_map(&:to)).to eq([jane.email])
+  end
+
+  it "sends daily during a launch, even with no calls" do
+    choose("never", go_live_until: Date.new(2027, 1, 10))
+    expect(run_reports.sole.subject).to include("No API calls")
+  end
+
+  it "tells everyone in a group, except people who've left" do
+    group = Fabricate(:group)
+    stayer = Fabricate(:user)
+    leaver = Fabricate(:user)
+    [stayer, leaver].each { |user| group.add(user) }
+    key(sid).update!(group_id: group.id, user_id: nil, assigned: true)
+    DiscourseApim::Recipient.for_user(leaver, group).save!
+    group.remove(leaver)
+
+    expect(run_reports.flat_map(&:to)).to eq([stayer.email])
+  end
+
+  it "sends alerts by email and notification" do
+    azure.record(sid, Time.now.utc, success: 240)
+    Jobs::DiscourseApimSync.new.execute({})
+
+    notification = jane.notifications.sole
+    expect(notification.notification_type).to eq(DiscourseApim::NOTIFICATION_TYPE)
+    expect(notification.data_hash[:path]).to eq("/u/#{jane.username}/apim")
+    email = ActionMailer::Base.deliveries.sole
+    expect(email.subject).to match(/API limit reached|% of your API limit used/)
+
+    ActionMailer::Base.deliveries.clear
+    Jobs::DiscourseApimSync.new.execute({})
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
+  it "tells people their calls won't be blocked when they pass a guide limit" do
+    DiscourseApim::Plan.find_by!(azure_id: "free").update!(
+      quota_calls: nil,
+      guide_calls_per_month: 200,
+    )
+    DiscourseApim::Sync.any_instance.stubs(:catalogue_stale?).returns(false)
+    azure.record(sid, Time.now.utc, success: 240)
+    Jobs::DiscourseApimSync.new.execute({})
+
+    email = ActionMailer::Base.deliveries.sole
+    expect(email.subject).to include("You've passed your plan's guide of 200 API calls")
+    expect(email.text_part.decoded).to include("Nothing will be blocked")
+    expect(email.text_part.decoded).not_to include("being blocked")
+  end
+
+  it "doesn't send alerts to people who asked for nothing" do
+    choose("never")
+    azure.record(sid, Time.now.utc, success: 240)
+    Jobs::DiscourseApimSync.new.execute({})
+
+    expect(ActionMailer::Base.deliveries).to be_empty
+    expect(jane.notifications).to be_empty
+  end
+end

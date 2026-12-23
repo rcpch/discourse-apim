@@ -1,0 +1,167 @@
+# frozen_string_literal: true
+
+# Enough of Azure API Management to sync from, sign up to, and read keys back
+class FakeAzure
+  attr_reader :users, :subscriptions, :products, :calls, :replaced
+
+  def initialize
+    @users = {}
+    @subscriptions = {}
+    @calls = Hash.new { |hash, sid| hash[sid] = [] }
+    @replaced = []
+    @products = []
+    add_product("free", approval: false, quota: [250, 2_592_000])
+    add_product("paid", approval: true)
+  end
+
+  def add_product(name, approval:, quota: nil, published: true)
+    @products << {
+      "id" => "/products/#{name}",
+      "name" => name,
+      "policy" =>
+        quota &&
+          "<policies><inbound><quota calls=\"#{quota[0]}\" renewal-period=\"#{quota[1]}\" /></inbound></policies>",
+      "properties" => {
+        "displayName" => name.capitalize,
+        "approvalRequired" => approval,
+        "state" => published ? "published" : "notPublished",
+      },
+    }
+  end
+
+  def add_account(
+    id,
+    email:,
+    product: "free",
+    first_name: "x",
+    last_name: "y",
+    created: "2026-01-01T00:00:00Z",
+    scope: nil
+  )
+    create_or_update_user(user: id, email: email, first_name: first_name, last_name: last_name)
+    create_subscription_to_product(
+      user: id,
+      product: product,
+      email: email,
+      created: created,
+      scope: scope,
+    )
+  end
+
+  def record(sid, time, success: 0, blocked: 0, failed: 0, other: 0)
+    @calls[sid] << [time, { success: success, blocked: blocked, failed: failed, other: other }]
+  end
+
+  def list_apis
+    [
+      {
+        "name" => "growth",
+        "properties" => {
+          "displayName" => "Growth API",
+          "path" => "growth/v1",
+          "subscriptionKeyParameterNames" => {
+            "header" => "Subscription-Key",
+          },
+        },
+      },
+      { "name" => "growth;rev=2", "properties" => { "displayName" => "Growth API" } },
+    ]
+  end
+
+  def list_products = @products
+  def list_apis_for_product(product:) = list_apis.first(1)
+  def product_policy(product:) = @products.find { |p| p["name"] == product }["policy"]
+  def list_users = @users.values
+  def list_subscriptions = @subscriptions.values
+  def find_user(user:) = @users[user]
+
+  def find_user_by_email(email:)
+    @users.values.find { |u| u["properties"]["email"].casecmp?(email) }
+  end
+
+  def list_subscriptions_for_user(user:)
+    raise AzureAPIMError.new("User not found", "ResourceNotFound") if !@users[user]
+    @subscriptions.values.select { |s| s["properties"]["ownerId"].end_with?("/users/#{user}") }
+  end
+
+  def create_or_update_user(user:, email:, first_name:, last_name:)
+    @users[user] = {
+      "name" => user,
+      "properties" => {
+        "email" => email,
+        "firstName" => first_name,
+        "lastName" => last_name,
+      },
+    }
+  end
+
+  def create_subscription_to_product(
+    user:,
+    product:,
+    email:,
+    created: Time.now.utc.iso8601,
+    scope: nil
+  )
+    sid = "#{product}-#{user}"
+    @subscriptions[sid] = {
+      "name" => sid,
+      "properties" => {
+        "displayName" => "#{product} #{email}",
+        "scope" => scope || "/products/#{product}",
+        "ownerId" => "/users/#{user}",
+        "state" => "active",
+        "createdDate" => created,
+      },
+    }
+  end
+
+  def show_api_keys(sid:)
+    version = ->(slot) { @replaced.count([sid, slot]) }
+    {
+      "primaryKey" => "#{sid} primary #{version["primary"]}",
+      "secondaryKey" => "#{sid} secondary #{version["secondary"]}",
+    }
+  end
+
+  def replace_key(sid:, slot:) = @replaced << [sid, slot]
+
+  def usage_by_subscription_between(from:, to:)
+    @subscriptions.keys.map do |sid|
+      sums = @calls[sid].select { |time, _| time >= from && time < to }.map(&:last)
+      total = ->(name) { sums.sum { |counts| counts[name] } }
+      {
+        "subscriptionId" => "/subscriptions/#{sid}",
+        "callCountSuccess" => total[:success],
+        "callCountBlocked" => total[:blocked],
+        "callCountFailed" => total[:failed],
+        "callCountOther" => total[:other],
+        "callCountTotal" => sums.sum { |counts| counts.values.sum },
+        "apiTimeAvg" => 80.0,
+      }
+    end
+  end
+end
+
+module ApimHelpers
+  def set_up_apim
+    SiteSetting.discourse_apim_azure_service_name = "example"
+    SiteSetting.discourse_apim_azure_subscription_id = "1"
+    SiteSetting.discourse_apim_azure_resource_group_name = "group"
+    AzureAPIM.stubs(:instance).returns(azure)
+  end
+
+  def sync
+    DiscourseApim::Sync.new.keys_and_usage
+  end
+
+  def key(azure_id)
+    DiscourseApim::Key.find_by!(azure_id: azure_id)
+  end
+
+  # Straight into our tables, for tests that don't need Azure
+  def add_usage(key, time, hourly:, **counts)
+    DiscourseApim::Usage.create!(key: key, hourly: hourly, starts_at: time, **counts)
+  end
+end
+
+RSpec.configure { |config| config.include ApimHelpers }

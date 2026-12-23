@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+module DiscourseApim
+  # An Azure APIM subscription. Never holds the key itself, only what we know about it.
+  class Key < ActiveRecord::Base
+    self.table_name = "discourse_apim_keys"
+
+    SLOTS = %w[primary secondary]
+
+    belongs_to :user, optional: true
+    belongs_to :group, optional: true
+    belongs_to :plan,
+               class_name: "DiscourseApim::Plan",
+               foreign_key: :plan_azure_id,
+               primary_key: :azure_id,
+               optional: true
+    belongs_to :api,
+               class_name: "DiscourseApim::Api",
+               foreign_key: :api_azure_id,
+               primary_key: :azure_id,
+               optional: true
+    has_many :usages, class_name: "DiscourseApim::Usage", dependent: :delete_all
+    has_many :alerts, class_name: "DiscourseApim::Alert", dependent: :delete_all
+
+    validates :guide_calls_per_month, numericality: { greater_than: 0 }, allow_nil: true
+
+    scope :owned_by, ->(owner) { where(owner.is_a?(Group) ? :group_id : :user_id => owner.id) }
+
+    def owner
+      group || user
+    end
+
+    def active?
+      state == "active"
+    end
+
+    # What it's for, rather than whose it is
+    def name
+      plan&.name || api&.name || I18n.t("discourse_apim.all_apis")
+    end
+
+    def spare_slot
+      (SLOTS - [active_slot]).first
+    end
+
+    def rejected_share(from, to = Time.now.utc)
+      total, rejected =
+        usages
+          .hourly
+          .between(from, to)
+          .pick(Arel.sql("SUM(#{Usage::TOTAL})"), Arel.sql("SUM(#{Usage::REJECTED})"))
+      total.to_i.zero? ? 0 : rejected.to_f / total
+    end
+  end
+end

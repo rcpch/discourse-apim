@@ -4,12 +4,50 @@
 # authors: Michael Barton, RCPCH
 # url: https://github.com/rcpch/discourse-apim
 
+enabled_site_setting :discourse_apim_enabled
+
 register_asset "stylesheets/user-apim.scss"
 
 register_svg_icon "server"
 
+module ::DiscourseApim
+  PLUGIN_NAME = "discourse-apim"
+  NOTIFICATION_TYPE = 2871
+
+  def self.configured?
+    SiteSetting.discourse_apim_enabled && SiteSetting.discourse_apim_azure_service_name.present? &&
+      SiteSetting.discourse_apim_azure_subscription_id.present? &&
+      SiteSetting.discourse_apim_azure_resource_group_name.present?
+  end
+
+  def self.owner_name(owner)
+    owner.try(:full_name).presence || owner.name.presence || owner.username
+  end
+
+  def self.owner_path(owner)
+    if owner.is_a?(::Group)
+      "/g/#{UrlHelper.encode_component(owner.name)}/apim"
+    else
+      "/u/#{owner.encoded_username}/apim"
+    end
+  end
+end
+
+require_relative "lib/discourse_apim/engine"
+
 after_initialize do
   require_relative "app/controllers/apim_controller.rb"
+  require_relative "lib/discourse_apim/time_windows"
+  require_relative "services/azure_apim"
+  require_relative "services/azure_user_id"
+  require_relative "services/subscription_year"
+  require_relative "jobs/scheduled/discourse_apim_sync"
+  require_relative "jobs/scheduled/discourse_apim_schedule_reports"
+  require_relative "jobs/regular/discourse_apim_send_report"
+  require_relative "jobs/regular/discourse_apim_send_alert"
+  require_relative "jobs/regular/discourse_apim_send_mailbox_confirmation"
+
+  Notification.types[:discourse_apim_alert] = DiscourseApim::NOTIFICATION_TYPE
 
   Discourse::Application.routes.append do
     # Pages

@@ -1,0 +1,8 @@
+<%= raw heading %>
+
+<% paragraphs.each do |paragraph| %><%= raw paragraph %>
+
+<% end %><% if about %><%= raw about %>
+
+<% end %><%= raw button %>: <%= raw url %>
+<%= render partial: "discourse_apim/mailer/footer", formats: [:text], locals: { footer: footer } %>

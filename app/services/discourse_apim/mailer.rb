@@ -1,0 +1,244 @@
+# frozen_string_literal: true
+
+module DiscourseApim
+  class Mailer < ActionMailer::Base
+    include Email::BuildEmailHelper
+    include ActiveSupport::NumberHelper
+
+    def report(recipient, report)
+      I18n.with_locale(recipient.locale) do
+        period = period_name(report)
+        subject =
+          if report.calls.zero?
+            t("report.subject_idle", period: period)
+          elsif report.attention.any?
+            t(
+              "report.subject_attention",
+              period: period,
+              calls: calls(report.calls),
+              count: report.attention.size,
+            )
+          else
+            t("report.subject", period: period, calls: calls(report.calls))
+          end
+
+        lines = report.lines.map { |line| present(line, report) }
+        locals = {
+          group: group_name(recipient),
+          heading: t("report.heading", calls: calls(report.calls), period: period),
+          comparison: comparison(report.calls, report.previous_calls, report),
+          idle: report.calls.zero? && report.frequency != "daily" ? t("report.idle") : nil,
+          watch:
+            recipient.go_live_watch? ? t("report.watch", date: date(recipient.go_live_until)) : nil,
+          lines: lines,
+          url: url(recipient),
+          button: t("report.button"),
+        }
+
+        deliver_to(recipient, subject, "report", locals, footer: "report")
+      end
+    end
+
+    def alert(recipient, alert)
+      I18n.with_locale(recipient.locale) do
+        key = alert.key
+        facts = alert_facts(alert)
+        kind = alert.wording
+
+        locals = {
+          heading: t("alert.#{kind}.heading", **facts),
+          paragraphs: [t("alert.#{kind}.text", **facts), t("alert.#{kind}.action", **facts)],
+          about: [group_name(recipient), key.name, key.azure_id].compact.join(", "),
+          url: url(recipient),
+          button: t("alert.button"),
+        }
+
+        deliver_to(recipient, t("alert.#{kind}.subject", **facts), "alert", locals, footer: "alert")
+      end
+    end
+
+    def confirm_mailbox(recipient)
+      I18n.with_locale(recipient.locale) do
+        facts = {
+          group: group_name(recipient),
+          site: SiteSetting.title,
+          inviter: inviter(recipient),
+        }
+
+        locals = {
+          heading: t("mailbox.heading", **facts),
+          paragraphs: [t("mailbox.text", **facts), t("mailbox.ignore", **facts)],
+          about: nil,
+          url: preferences_url(recipient),
+          button: t("mailbox.button"),
+        }
+
+        deliver_to(recipient, t("mailbox.subject"), "alert", locals)
+      end
+    end
+
+    private
+
+    def t(key, **args)
+      I18n.t("discourse_apim.#{key}", **args)
+    end
+
+    # People can be in several groups, so say which one it's about
+    def group_name(recipient)
+      recipient.owner_group&.then { |group| DiscourseApim.owner_name(group) }
+    end
+
+    def deliver_to(recipient, subject, template, locals, footer: nil)
+      group = group_name(recipient)
+      subject = "#{subject} (#{group})" if group
+      locals = locals.merge(footer: footer && footer_links(recipient, footer))
+      options = {
+        subject: "[#{SiteSetting.email_prefix.presence || SiteSetting.title}] #{subject}",
+        body: render_part(template, :text, locals),
+        # MessageBuilder fills in %{...} placeholders, so don't let ours look like one
+        html_override: +render_part(template, :html, locals).gsub("%{", "%&#123;"),
+      }
+      if footer
+        options[:add_unsubscribe_link] = true
+        options[:unsubscribe_url] = preferences_url(recipient)
+      end
+
+      build_email(recipient.address, options)
+    end
+
+    def render_part(template, format, locals)
+      ActionController::Base.render(
+        template: "discourse_apim/mailer/#{template}",
+        formats: [format],
+        layout: false,
+        locals: locals,
+      )
+    end
+
+    def footer_links(recipient, type)
+      current = recipient.go_live_watch? ? "daily" : recipient.current_choice
+
+      {
+        text: t("footer.#{type}.#{current}"),
+        change: t("footer.change"),
+        options:
+          (Recipient.choices - [current]).map do |frequency|
+            [t("frequency.#{frequency}"), preferences_url(recipient, frequency)]
+          end,
+      }
+    end
+
+    def preferences_url(recipient, frequency = nil)
+      url = "#{Discourse.base_url}/apim/preferences/#{recipient.token}"
+      frequency ? "#{url}?frequency=#{frequency}" : url
+    end
+
+    def url(recipient)
+      Discourse.base_url + DiscourseApim.owner_path(recipient.owner)
+    end
+
+    def inviter(recipient)
+      user = User.find_by(id: recipient.invited_by_id)
+      user ? DiscourseApim.owner_name(user) : SiteSetting.title
+    end
+
+    def present(line, report)
+      allowance = line.allowance
+
+      {
+        name: line.key.name,
+        reference: line.key.azure_id,
+        calls: calls(line.calls),
+        comparison: comparison(line.calls, line.previous_calls, report),
+        rejected:
+          if line.rejected > 0
+            percent = (line.rejected * 100.0 / line.calls).round
+            t(
+              "report.rejected",
+              calls: calls(line.rejected),
+              percent: percent.zero? ? "<1" : percent,
+            )
+          end,
+        status: t("status.#{line.status}"),
+        attention: Health::NEEDS_ATTENTION.include?(line.status),
+        percent: allowance && [(allowance.share * 100).floor, 100].min,
+        bar_color: allowance && bar_color(allowance),
+        allowance:
+          allowance &&
+            t(
+              "report.#{limit_wording(allowance, report)}",
+              used: number_to_delimited(allowance.used),
+              limit: number_to_delimited(allowance.limit),
+              date: date(allowance.ends_at.in_time_zone(TimeWindows.zone).to_date),
+            ),
+      }
+    end
+
+    def limit_wording(allowance, report)
+      return "limit" if allowance.enforced
+      report.frequency == "monthly" ? "guide_month" : "guide_so_far"
+    end
+
+    def bar_color(allowance)
+      return "#b3261e" if allowance.blocking?
+      allowance.near_limit? ? "#b26a00" : "#1f5fa8"
+    end
+
+    def calls(count)
+      t("report.calls", count: count, number: number_to_delimited(count))
+    end
+
+    def comparison(calls, previous, report)
+      name = t("report.previous.#{report.frequency}")
+      number = number_to_delimited(previous)
+      return t("report.none_before", period: name) if previous.zero?
+
+      change = ((calls - previous) * 100.0 / previous).round
+      return t("report.same", period: name, number: number) if change.zero?
+
+      t(
+        change.positive? ? "report.up" : "report.down",
+        percent: change.abs,
+        period: name,
+        number: number,
+      )
+    end
+
+    def period_name(report)
+      period = report.period
+
+      case report.frequency
+      when "daily"
+        date(period.from)
+      when "weekly"
+        t("report.week", date: date(period.from))
+      else
+        I18n.l(period.from, format: "%B %Y")
+      end
+    end
+
+    def date(date)
+      I18n.l(date, format: "%-d %B")
+    end
+
+    def alert_facts(alert)
+      details = alert.details
+      zone = TimeWindows.zone
+      time = ->(value) do
+        I18n.l(Time.zone.parse(value).in_time_zone(zone), format: "%-d %B, %H:%M %Z") if value
+      end
+
+      {
+        name: alert.key.name,
+        used: number_to_delimited(details["used"]),
+        limit: number_to_delimited(details["limit"]),
+        percent: details["percent"],
+        resets_at: time.call(details["ends_at"]),
+        since: time.call(details["since"]),
+        usual_calls: number_to_delimited(details["usual_calls"]),
+        calls: number_to_delimited(details["calls"]),
+        rejected: number_to_delimited(details["rejected"]),
+      }
+    end
+  end
+end

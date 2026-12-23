@@ -1,8 +1,106 @@
 en:
   site_settings:
+    discourse_apim_enabled: "Give members API keys, usage and alerts from Azure API Management. Nothing appears until the three Azure settings below are filled in."
     discourse_apim_azure_service_name: "Name of your Azure API Management service, as in https://NAME.azure-api.net"
     discourse_apim_azure_subscription_id: "ID of the Azure subscription the service is in"
     discourse_apim_azure_resource_group_name: "Name of the Azure resource group the service is in"
     discourse_apim_azure_tenant_id: "Only if this site isn't hosted in Azure: ID of your Microsoft Entra tenant"
     discourse_apim_azure_client_id: "Only if this site isn't hosted in Azure: client ID of an app registration that can manage the service"
     discourse_apim_azure_client_secret: "Only if this site isn't hosted in Azure: a client secret for that app registration. Leave blank to use the server's managed identity."
+    discourse_apim_gateway_url: "Address people call your APIs on, if you use your own domain, such as https://api.example.com. Leave blank to use https://NAME.azure-api.net."
+    discourse_apim_reports_enabled: "Email people reports about their API usage. Each person chooses how often. Reports for periods that finished more than a few days ago aren't sent."
+    discourse_apim_alerts_enabled: "Tell people when they're close to a limit, most of their calls are being rejected, or a key goes unusually quiet"
+    discourse_apim_default_report_frequency: "How often people get usage reports until they choose for themselves. Anyone who has turned off all email from this site gets none."
+    discourse_apim_timezone: "Timezone for report dates and times, such as Europe/London. Reports are sent from 8am."
+    discourse_apim_history_days: "How many days of usage history to fetch from Azure"
+  discourse_apim:
+    all_apis: "All APIs"
+    status:
+      working: "Working normally"
+      limit_reached: "Limit reached, calls are being blocked"
+      near_limit: "Close to its limit"
+      over_guide: "Working normally, above its guide limit"
+      failing: "Many calls are being rejected"
+      gone_quiet: "Unusually quiet"
+      idle: "Not used for 90 days"
+      never_used: "Not used yet"
+      suspended: "Suspended"
+    frequency:
+      weekly: "Weekly"
+      monthly: "Monthly"
+      attention: "Only when something needs attention"
+      never: "Never"
+    report:
+      calls:
+        one: "%{number} call"
+        other: "%{number} calls"
+      subject: "Your API usage for %{period}: %{calls}"
+      subject_attention:
+        one: "Your API usage for %{period}: %{calls}, %{count} key needs attention"
+        other: "Your API usage for %{period}: %{calls}, %{count} keys need attention"
+      subject_idle: "No API calls in %{period}. Do you still need your key?"
+      heading: "%{calls} in %{period}"
+      week: "the week of %{date}"
+      up: "up %{percent}% from %{number} %{period}"
+      down: "down %{percent}% from %{number} %{period}"
+      same: "about the same as %{period} (%{number})"
+      none_before: "none %{period}"
+      previous:
+        daily: "the same day last week"
+        weekly: "the week before"
+        monthly: "the month before"
+      idle: "If you expected some, check that your system can still reach the API. If you've finished with it, you don't need to do anything. We won't send another report until your key is used again."
+      watch: "You're watching a launch, so you'll get this every morning until %{date}."
+      rejected: "%{calls} rejected (%{percent}%)"
+      limit: "%{used} of %{limit} calls used since the last reset. The next is on %{date}."
+      guide_month: "%{used} successful calls, from a guide of %{limit} a month. Calls are never blocked for going over it."
+      guide_so_far: "%{used} successful calls so far this month, from a guide of %{limit}. Calls are never blocked for going over it."
+      button: "See the details"
+    alert:
+      button: "See your keys"
+      limit_75: &limit
+        subject: "%{percent}% of your API limit used"
+        heading: "You've used %{percent}% of your limit"
+        text: "That's %{used} of %{limit} successful calls. The limit resets on %{resets_at}."
+        action: "If you reach it, further calls will be blocked until then. If you're likely to need more, contact us about another plan."
+      limit_90: *limit
+      limit_100:
+        subject: "API limit reached, calls are being blocked"
+        heading: "You've reached your limit"
+        text: "You've used all %{limit} calls. Further calls are being blocked until %{resets_at}."
+        action: "If you can't wait until then, contact us about another plan."
+      limit_100_guide:
+        subject: "You've passed your plan's guide of %{limit} API calls"
+        heading: "You've passed your plan's guide of %{limit} calls a month"
+        text: "Nothing will be blocked, and your systems will keep working. You've made %{used} successful calls so far this month."
+        action: "If you expect to need this many regularly, contact us about a bigger plan."
+      errors:
+        subject: "%{percent}% of your API calls are being rejected"
+        heading: "Most of your calls are being rejected"
+        text: "In the last few hours, %{rejected} of %{calls} calls (%{percent}%) weren't successful. That's a lot more than usual for this key."
+        action: "Check whether anything changed in your system recently, and look at the error messages in the API's responses."
+      quiet:
+        subject: "Your API key has gone quiet"
+        heading: "We've had no calls since %{since}"
+        text: "We'd normally have had about %{usual_calls} in that time."
+        action: "If you've stopped using this key or are closed for a holiday, there's nothing to do. Otherwise, check that your system can still reach the API."
+    mailbox:
+      subject: "Confirm this mailbox for API reports"
+      heading: "Send API reports for %{group} here?"
+      text: "%{inviter} asked for API usage reports and alerts for %{group} on %{site} to be sent to this address."
+      ignore: "If you weren't expecting this, ignore it and nothing more will be sent."
+      button: "Choose how often"
+    footer:
+      report:
+        daily: "You get this every morning during a launch."
+        weekly: "You get this report weekly."
+        monthly: "You get this report monthly."
+        attention: "You only hear from us when something needs attention."
+        never: "You asked not to get these, except when you request one."
+      alert:
+        daily: "You get alerts like this, and a report every morning during a launch."
+        weekly: "You get alerts like this, and a weekly report."
+        monthly: "You get alerts like this, and a monthly report."
+        attention: "You only hear from us when something needs attention."
+        never: "You asked not to get these."
+      change: "Change to:"

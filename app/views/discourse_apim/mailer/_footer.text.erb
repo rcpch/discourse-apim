@@ -1,0 +1,5 @@
+<% if footer %>
+---
+<%= raw footer[:text] %> <%= raw footer[:change] %>
+<% footer[:options].each do |name, url| %><%= raw name %>: <%= raw url %>
+<% end %><% end %>

@@ -1,0 +1,25 @@
+# frozen_string_literal: true
+
+module ::Jobs
+  class DiscourseApimSendReport < ::Jobs::Base
+    def execute(args)
+      recipient = DiscourseApim::Recipient.find_by(id: args[:recipient_id])
+      return if !recipient&.entitled? || !recipient.can_be_emailed?
+
+      period =
+        DiscourseApim::TimeWindows.latest(args[:frequency], today: Date.iso8601(args[:today]))
+      report = DiscourseApim::Report.new(recipient.owner, args[:frequency], period)
+
+      if report.calls.zero? && args[:frequency] != "daily"
+        # Say so once, then stay quiet until it's used again
+        return if report.previous_calls.zero? || recipient.idle_notice_at
+        recipient.update!(idle_notice_at: Time.now)
+      elsif recipient.idle_notice_at
+        recipient.update!(idle_notice_at: nil)
+      end
+
+      message = DiscourseApim::Mailer.report(recipient, report)
+      Email::Sender.new(message, :apim_report, recipient.user).send
+    end
+  end
+end

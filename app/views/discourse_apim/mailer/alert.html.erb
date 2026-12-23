@@ -1,0 +1,11 @@
+<div style="max-width: 600px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <h1 style="margin: 0 0 12px; font-size: 22px; line-height: 1.3;"><%= heading %></h1>
+  <% paragraphs.each do |paragraph| %>
+    <p style="margin: 0 0 12px;"><%= paragraph %></p>
+  <% end %>
+  <% if about %>
+    <p style="margin: 0; font-size: 14px; color: #666666;"><%= about %></p>
+  <% end %>
+  <%= render partial: "discourse_apim/mailer/button", formats: [:html], locals: { url: url, label: button } %>
+  <%= render partial: "discourse_apim/mailer/footer", formats: [:html], locals: { footer: footer } %>
+</div>

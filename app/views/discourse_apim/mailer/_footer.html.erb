@@ -1,0 +1,6 @@
+<% if footer %>
+  <p style="margin: 32px 0 0; padding-top: 16px; border-top: 1px solid #dddddd; font-size: 13px; color: #666666;">
+    <%= footer[:text] %> <%= footer[:change] %>
+    <% footer[:options].each_with_index do |(name, url), i| %><%= " · " if i > 0 %><a href="<%= url %>"><%= name %></a><% end %>
+  </p>
+<% end %>

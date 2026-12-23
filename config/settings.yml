@@ -1,4 +1,7 @@
-plugins:
+discourse_apim:
+  discourse_apim_enabled:
+    default: true
+    client: true
   discourse_apim_azure_service_name:
     type: string
     default: ""
@@ -18,3 +21,28 @@ plugins:
     type: string
     default: ""
     secret: true
+  discourse_apim_gateway_url:
+    type: string
+    default: ""
+  discourse_apim_reports_enabled:
+    default: false
+    client: true
+  discourse_apim_alerts_enabled:
+    default: false
+    client: true
+  discourse_apim_default_report_frequency:
+    type: enum
+    default: monthly
+    choices:
+      - weekly
+      - monthly
+      - attention
+      - never
+  discourse_apim_timezone:
+    type: string
+    default: "UTC"
+  discourse_apim_history_days:
+    type: integer
+    default: 730
+    min: 30
+    max: 1500
