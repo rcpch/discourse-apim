@@ -6,11 +6,11 @@ module DiscourseApim
 
     LIMIT_KINDS = { "limit_100" => 1.0, "limit_90" => 0.9, "limit_75" => 0.75 }
 
-    # Nothing is blocked at a guide limit, so there's no need to count down to it
-    GUIDE_KINDS = LIMIT_KINDS.slice("limit_100")
-
+    # There's no need to count down to a guide limit, as nothing is blocked, or to one that
+    # resets every few days
     def self.limit_kinds(allowance)
-      allowance.enforced ? LIMIT_KINDS : GUIDE_KINDS
+      count_down = allowance.enforced && !allowance.resets_often?
+      count_down ? LIMIT_KINDS : LIMIT_KINDS.slice("limit_100")
     end
 
     belongs_to :key, class_name: "DiscourseApim::Key"

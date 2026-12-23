@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { formatDate, formatNumber, t } from "../../lib/apim.js";
+import { formatDate, formatNumber, formatReset, t } from "../../lib/apim.js";
 import ApimMeter from "./meter.gjs";
 
 export default class ApimAllowance extends Component {
@@ -14,7 +14,7 @@ export default class ApimAllowance extends Component {
 
   get resets() {
     return t("allowance.resets", {
-      date: formatDate(this.args.allowance.ends_at),
+      date: formatReset(this.args.allowance),
     });
   }
 

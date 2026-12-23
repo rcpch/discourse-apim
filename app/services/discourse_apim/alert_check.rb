@@ -21,6 +21,9 @@ module DiscourseApim
     WIDESPREAD_QUIET = 1 / 3r
     QUIET_HOURS = 3
 
+    # The least time between alerts about a limit that resets often
+    LIMIT_ALERT_GAP = 1.week
+
     SILENT_AFTER = 3.days
     STALE_AFTER = 14.days
 
@@ -67,7 +70,7 @@ module DiscourseApim
         known =
           Alert.where(key_id: key_id, period: period, kind: Alert::LIMIT_KINDS.keys).pluck(:kind)
         most = reached.first
-        next if known.include?(most)
+        next if known.include?(most) || (allowance.resets_often? && raised_lately?(key_id, most))
 
         details = allowance.as_json.stringify_keys
         reached
@@ -78,6 +81,10 @@ module DiscourseApim
         Alert.open.where(key_id: key_id, kind: known).update_all(resolved_at: @now)
         Alert.raise_once(@keys[key_id], most, period, details)
       end
+    end
+
+    def raised_lately?(key_id, kind)
+      Alert.exists?(key_id: key_id, kind: kind, created_at: (@now - LIMIT_ALERT_GAP)..)
     end
 
     def errors

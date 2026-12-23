@@ -22,9 +22,9 @@ export default class ApimPlan extends Component {
   }
 
   get enforcedNote() {
-    const { quota_calls } = this.args.model.plan;
+    const { quota_calls, quota_tracked } = this.args.model.plan;
     return (
-      quota_calls &&
+      quota_tracked &&
       t("dashboard.plans.guide_enforced", { limit: formatNumber(quota_calls) })
     );
   }

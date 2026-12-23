@@ -9,10 +9,10 @@ class CreateDiscourseApimTables < ActiveRecord::Migration[8.0]
       t.boolean :self_service, null: false, default: false
       t.boolean :published, null: false, default: false
       t.boolean :hidden, null: false, default: false
-      t.integer :quota_calls
-      t.integer :quota_seconds
-      t.integer :rate_calls
-      t.integer :rate_seconds
+      t.bigint :quota_calls
+      t.bigint :quota_seconds
+      t.bigint :rate_calls
+      t.bigint :rate_seconds
       t.integer :guide_calls_per_month
       t.string :api_ids, array: true, null: false, default: []
       t.timestamps

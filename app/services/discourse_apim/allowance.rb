@@ -38,7 +38,7 @@ module DiscourseApim
       plan = key.plan
       guide = key.guide_calls_per_month || plan&.guide_calls_per_month
 
-      if plan&.quota_calls && plan.quota_seconds.to_i > 0
+      if plan&.quota_tracked?
         # Azure counts from when the key was created, not from the start of the month
         created = key.azure_created_at || now
         starts_at = created + ((now - created) / plan.quota_seconds).floor * plan.quota_seconds
@@ -54,7 +54,9 @@ module DiscourseApim
 
       periods =
         allowances.map do |id, a|
-          from = hourly ? a.starts_at.beginning_of_hour : a.starts_at.beginning_of_day
+          # The nearest hour, as these rarely start on one
+          from =
+            hourly ? (a.starts_at + 30.minutes).beginning_of_hour : a.starts_at.beginning_of_day
           times = [from, a.ends_at].map { |time| "'#{time.to_formatted_s(:db)}'::timestamp" }
           "(#{id.to_i}, #{times.join(", ")})"
         end
@@ -93,6 +95,11 @@ module DiscourseApim
       enforced && starts_at >= @now - Usage::HOURLY_RETENTION
     end
 
+    # Such as daily. Getting close to one of these is normal for some keys.
+    def resets_often?
+      ends_at - starts_at < 1.week
+    end
+
     def share
       used.to_f / limit
     end
@@ -102,7 +109,7 @@ module DiscourseApim
     end
 
     def near_limit?
-      enforced && share >= NEARLY && share < 1
+      enforced && !resets_often? && share >= NEARLY && share < 1
     end
 
     def over_guide?
@@ -115,7 +122,7 @@ module DiscourseApim
 
     # When it will run out at the last week's rate, if that's before it resets
     def runs_out_at
-      return if remaining.zero? || !daily_rate.positive?
+      return if resets_often? || remaining.zero? || !daily_rate.positive?
 
       time = @now + (remaining / daily_rate).days
       time if time < ends_at
@@ -130,6 +137,7 @@ module DiscourseApim
         enforced: enforced,
         starts_at: starts_at,
         ends_at: ends_at,
+        resets_often: resets_often?,
         runs_out_at: runs_out_at,
       }
     end

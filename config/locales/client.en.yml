@@ -56,7 +56,6 @@ en:
         title: "How to connect"
         address: "Address"
         header: "Header for your key"
-        rate: "Up to %{calls} calls every %{seconds} seconds."
       replace:
         start: "Replace key"
         confirm_title: "Replace this key without downtime?"
@@ -109,9 +108,22 @@ en:
         get_key: "Get a key"
         give_key: "Give key"
         apis: "Includes %{names}"
-        quota: "Up to %{calls} calls every %{days} days"
         guide: "About %{calls} calls a month"
-        rate: "Up to %{calls} calls every %{seconds} seconds"
+        limit: "Up to %{calls} calls %{period}"
+        period:
+          total: "in total"
+          days:
+            one: "a day"
+            other: "every %{count} days"
+          hours:
+            one: "an hour"
+            other: "every %{count} hours"
+          minutes:
+            one: "a minute"
+            other: "every %{count} minutes"
+          seconds:
+            one: "a second"
+            other: "every %{count} seconds"
       reports:
         title: "Usage emails"
         about: "Sent to %{email}. Everyone in a group chooses for themselves."

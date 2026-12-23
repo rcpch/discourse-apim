@@ -94,13 +94,21 @@ module DiscourseApim
         allowance: stats.allowance,
         year: group? ? year(key, stats.known_from) : nil,
         needs_attention: Health::NEEDS_ATTENTION.include?(stats.status),
-        rate_calls: key.plan&.rate_calls,
-        rate_seconds: key.plan&.rate_seconds,
+        **other_limits(key.plan),
         apis: apis_for(key, apis),
         days: days,
         replacing_since: key.replacing_since,
         can_reveal: key.active? && @guardian.can_reveal_apim_key?(key),
       }
+    end
+
+    # The ones that aren't in the allowance
+    def other_limits(plan)
+      return {} if !plan
+      limits = { rate_calls: plan.rate_calls, rate_seconds: plan.rate_seconds }
+      return limits if plan.quota_tracked?
+
+      limits.merge(quota_calls: plan.quota_calls, quota_seconds: plan.quota_seconds)
     end
 
     # Contracts are often by the year, counted from when the key was created
@@ -133,6 +141,7 @@ module DiscourseApim
           apis: plan.api_names,
           quota_calls: plan.quota_calls,
           quota_seconds: plan.quota_seconds,
+          quota_tracked: plan.quota_tracked?,
           guide_calls_per_month: plan.guide_calls_per_month,
           rate_calls: plan.rate_calls,
           rate_seconds: plan.rate_seconds,

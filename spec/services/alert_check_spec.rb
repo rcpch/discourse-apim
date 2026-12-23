@@ -45,9 +45,9 @@ RSpec.describe DiscourseApim::AlertCheck do
   describe "limits" do
     let(:apim_key) { make_key("k", plan: plan) }
 
-    def use(calls)
+    def use(calls, at: now)
       DiscourseApim::Usage.where(key: apim_key).delete_all
-      add_usage(apim_key, now.beginning_of_hour, hourly: true, success: calls)
+      add_usage(apim_key, at.beginning_of_hour, hourly: true, success: calls)
     end
 
     it "warns once at each level" do
@@ -84,6 +84,21 @@ RSpec.describe DiscourseApim::AlertCheck do
       stats = DiscourseApim::Health.for([apim_key.reload], now: now)[apim_key.id]
       expect(stats.status).to eq("over_guide")
       expect(DiscourseApim::Health::NEEDS_ATTENTION).not_to include("over_guide")
+    end
+
+    it "mentions a daily limit at most once a week, and only when it's been reached" do
+      plan.update!(quota_seconds: 1.day.to_i)
+      use(95)
+      expect(check).to be_empty
+
+      days_with_alerts =
+        [0, 1, 6, 8].select do |days|
+          time = now + days.days
+          freeze_time(time)
+          use(100, at: time)
+          check(time).any?
+        end
+      expect(days_with_alerts).to eq([0, 8])
     end
 
     it "starts again in the next period" do

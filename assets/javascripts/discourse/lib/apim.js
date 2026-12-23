@@ -36,12 +36,17 @@ function formatRecent(value) {
   }).format(new Date(value));
 }
 
+// A date isn't enough for limits that reset every day
+export function formatReset({ ends_at, resets_often }) {
+  return resets_often ? formatRecent(ends_at) : formatDate(ends_at);
+}
+
 // Why a key has the status it does. The scope chooses who it's worded for.
 export function explainStatus(scope, { status, allowance, problem }) {
   const time = problem?.since ?? problem?.until;
 
   return t(`${scope}.${status}${problem?.until ? "_before" : ""}`, {
-    date: allowance && formatDate(allowance.ends_at),
+    date: allowance && formatReset(allowance),
     limit: allowance && formatNumber(allowance.limit),
     percent: problem?.percent ?? allowance?.percent,
     calls: formatNumber(problem?.calls),

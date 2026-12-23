@@ -41,19 +41,19 @@ RSpec.describe DiscourseApim::Sync do
   end
 
   it "ignores limits it can't read" do
+    limits = ->(policy) do
+      xml = "<policies><inbound>#{policy}</inbound></policies>"
+      described_class.policy_limits(xml).compact
+    end
+
     expect(described_class.policy_limits(nil)).to eq({})
-    expect(
-      described_class.policy_limits(
-        "<policies><inbound><quota-by-key calls='5' /></inbound></policies>",
-      )[
-        :quota_calls
-      ],
-    ).to be_nil
-    expect(
-      described_class.policy_limits(
-        "<policies><inbound><rate-limit calls='5' renewal-period='60' /></inbound></policies>",
-      ),
-    ).to include(rate_calls: 5, rate_seconds: 60)
+    expect(limits["<quota-by-key calls='5' renewal-period='60' />"]).to eq({})
+    expect(limits["<quota calls='{{free-calls}}' renewal-period='2592000' />"]).to eq({})
+    expect(limits["<quota bandwidth='500' renewal-period='3600' />"]).to eq({})
+    expect(limits["<rate-limit calls='5' renewal-period='60' />"]).to eq(
+      rate_calls: 5,
+      rate_seconds: 60,
+    )
   end
 
   it "updates the latest figures without counting twice" do

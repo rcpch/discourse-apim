@@ -3,12 +3,16 @@ import DButton from "discourse/ui-kit/d-button";
 import { formatNumber, t } from "../../lib/apim.js";
 import { describeLimits } from "./plans.gjs";
 
-const limitNote = (plan) =>
-  plan.quota_calls
-    ? t("dashboard.plans.blocks")
-    : plan.guide_calls_per_month
-      ? t("dashboard.plans.guide")
-      : null;
+function limitNote({ quota_calls, quota_tracked, guide_calls_per_month }) {
+  const guide = guide_calls_per_month && !quota_tracked;
+
+  // With both, it wouldn't be clear which one the note was about
+  if (!quota_calls === !guide) {
+    return null;
+  }
+
+  return t(guide ? "dashboard.plans.guide" : "dashboard.plans.blocks");
+}
 
 function signUp(plan) {
   if (!plan.published) {

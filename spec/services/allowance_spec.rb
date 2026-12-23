@@ -35,6 +35,44 @@ RSpec.describe DiscourseApim::Allowance do
     expect(allowance).to have_attributes(used: 15, remaining: 235, enforced: true)
   end
 
+  it "counts from the nearest hour when the key wasn't created on one" do
+    [[20, 9], [40, 10]].each do |minute, hour|
+      apim_key.update!(azure_created_at: Time.utc(2026, 10, 1, 9, minute))
+      DiscourseApim::Usage.delete_all
+      (8..10).each { |h| add_usage(apim_key, Time.utc(2026, 11, 30, h), hourly: true, success: 1) }
+
+      used = described_class.for([apim_key], now: now)[apim_key.id].used
+      expect(used).to eq(11 - hour)
+    end
+  end
+
+  it "keeps track of limits that reset every day" do
+    plan.update!(quota_seconds: 1.day.to_i)
+    add_usage(apim_key, Time.utc(2026, 12, 22, 8), hourly: true, success: 100)
+    add_usage(apim_key, Time.utc(2026, 12, 22, 9), hourly: true, success: 240)
+    add_usage(apim_key, Time.utc(2026, 12, 21), hourly: false, success: 240)
+
+    expect(allowance).to have_attributes(
+      used: 240,
+      ends_at: eq_time(Time.utc(2026, 12, 23, 9)),
+      near_limit?: false,
+      runs_out_at: nil,
+    )
+  end
+
+  it "doesn't guess at limits that reset within a day, or never" do
+    [0, 1.hour.to_i].each do |seconds|
+      plan.update!(quota_seconds: seconds)
+      expect(described_class.for([apim_key.reload], now: now)).to be_empty
+    end
+
+    plan.update!(guide_calls_per_month: 2000)
+    expect(described_class.for([apim_key.reload], now: now)[apim_key.id]).to have_attributes(
+      limit: 2000,
+      enforced: false,
+    )
+  end
+
   it "works out when it'll run out, if that's before it resets" do
     add_usage(apim_key, Time.utc(2026, 12, 21, 9), hourly: true, success: 150)
     add_usage(apim_key, Time.utc(2026, 12, 21), hourly: false, success: 140)

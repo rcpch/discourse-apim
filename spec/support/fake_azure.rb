@@ -16,13 +16,16 @@ class FakeAzure
     add_product("paid", approval: true)
   end
 
-  def add_product(name, approval:, quota: nil, published: true)
+  def add_product(name, approval:, quota: nil, rate: nil, published: true)
+    limits =
+      { "quota" => quota, "rate-limit" => rate }.compact.map do |policy, (calls, seconds)|
+        "<#{policy} calls=\"#{calls}\" renewal-period=\"#{seconds}\" />"
+      end
+
     @products << {
       "id" => "/products/#{name}",
       "name" => name,
-      "policy" =>
-        quota &&
-          "<policies><inbound><quota calls=\"#{quota[0]}\" renewal-period=\"#{quota[1]}\" /></inbound></policies>",
+      "policy" => limits.any? ? "<policies><inbound>#{limits.join}</inbound></policies>" : nil,
       "properties" => {
         "displayName" => name.capitalize,
         "approvalRequired" => approval,

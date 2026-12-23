@@ -7,34 +7,40 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
 import { formatNumber, t } from "../../lib/apim.js";
 
-const SECONDS_IN_A_DAY = 86400;
+const PERIODS = Object.entries({
+  days: 86400,
+  hours: 3600,
+  minutes: 60,
+  seconds: 1,
+});
+
+// Such as "a minute", or "every 30 days"
+function describePeriod(seconds) {
+  // Azure's way of saying it never resets
+  if (!seconds) {
+    return t("plans.period.total");
+  }
+
+  const [unit, length] = PERIODS.find((period) => seconds % period[1] === 0);
+  return t(`plans.period.${unit}`, { count: seconds / length });
+}
+
+const describeLimit = (calls, seconds) =>
+  t("plans.limit", {
+    calls: formatNumber(calls),
+    period: describePeriod(seconds),
+  });
 
 export function describeLimits(plan) {
-  const limits = [];
+  const { quota_calls, rate_calls, guide_calls_per_month: guide } = plan;
 
-  if (plan.quota_calls) {
-    limits.push(
-      t("plans.quota", {
-        calls: formatNumber(plan.quota_calls),
-        days: formatNumber(Math.round(plan.quota_seconds / SECONDS_IN_A_DAY)),
-      })
-    );
-  } else if (plan.guide_calls_per_month) {
-    limits.push(
-      t("plans.guide", { calls: formatNumber(plan.guide_calls_per_month) })
-    );
-  }
-
-  if (plan.rate_calls) {
-    limits.push(
-      t("plans.rate", {
-        calls: formatNumber(plan.rate_calls),
-        seconds: formatNumber(plan.rate_seconds),
-      })
-    );
-  }
-
-  return limits;
+  return [
+    quota_calls && describeLimit(quota_calls, plan.quota_seconds),
+    guide &&
+      !plan.quota_tracked &&
+      t("plans.guide", { calls: formatNumber(guide) }),
+    rate_calls && describeLimit(rate_calls, plan.rate_seconds),
+  ].filter(Boolean);
 }
 
 const apiNames = (plan) => t("plans.apis", { names: plan.apis.join(", ") });

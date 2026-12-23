@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { ago, explainStatus, formatDate, t } from "../../lib/apim.js";
 import ApimAllowance from "./allowance.gjs";
 import ApimKeySecret from "./key-secret.gjs";
+import { describeLimits } from "./plans.gjs";
 import ApimStatus from "./status.gjs";
 import ApimUsage from "./usage.gjs";
 
@@ -39,15 +40,6 @@ export default class ApimKeyCard extends Component {
     return WITH_ADVICE.includes(apiKey.status)
       ? explainStatus("advice", apiKey)
       : null;
-  }
-
-  get rate() {
-    const { rate_calls, rate_seconds } = this.args.apiKey;
-
-    return (
-      rate_calls &&
-      t("connect.rate", { calls: rate_calls, seconds: rate_seconds })
-    );
   }
 
   get private() {
@@ -114,9 +106,9 @@ export default class ApimKeyCard extends Component {
                   </dd>
                 </dl>
               {{/each}}
-              {{#if this.rate}}
-                <p class="apim-note">{{this.rate}}</p>
-              {{/if}}
+              {{#each (describeLimits @apiKey) as |limit|}}
+                <p class="apim-note">{{limit}}</p>
+              {{/each}}
               <p class="apim-note">{{this.reference}}</p>
             </details>
           {{/if}}

@@ -165,6 +165,7 @@ module DiscourseApim
             hidden: plan.hidden,
             quota_calls: plan.quota_calls,
             quota_seconds: plan.quota_seconds,
+            quota_tracked: plan.quota_tracked?,
             guide_calls_per_month: plan.guide_calls_per_month,
             rate_calls: plan.rate_calls,
             rate_seconds: plan.rate_seconds,

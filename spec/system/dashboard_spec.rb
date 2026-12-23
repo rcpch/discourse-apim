@@ -79,6 +79,20 @@ RSpec.describe "API dashboard" do
     expect(page).to have_css(".--customers tbody tr", text: "942")
   end
 
+  it "describes each plan's limits" do
+    azure.add_product("trial", approval: true, quota: [1000, 0], rate: [5, 60])
+    DiscourseApim::Sync.new.catalogue
+    DiscourseApim::Plan.find_by!(azure_id: "paid").update!(guide_calls_per_month: 2000)
+    sign_in(analyst)
+    visit("/apim")
+
+    row = ->(plan) { "tr[data-plan-id='#{DiscourseApim::Plan.find_by!(azure_id: plan).id}']" }
+    expect(page).to have_css(row["free"], text: "Up to 250 calls every 30 days")
+    expect(page).to have_css(row["paid"], text: "About 2,000 calls a month")
+    expect(page).to have_css(row["trial"], text: "Up to 1,000 calls in total")
+    expect(page).to have_css(row["trial"], text: "Up to 5 calls a minute")
+  end
+
   it "lets admins say who a key belongs to and set a guide limit" do
     sign_in(admin)
     visit("/apim")

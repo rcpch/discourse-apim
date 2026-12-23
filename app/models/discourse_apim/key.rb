@@ -22,7 +22,12 @@ module DiscourseApim
     has_many :usages, class_name: "DiscourseApim::Usage", dependent: :delete_all
     has_many :alerts, class_name: "DiscourseApim::Alert", dependent: :delete_all
 
-    validates :guide_calls_per_month, numericality: { greater_than: 0 }, allow_nil: true
+    validates :guide_calls_per_month,
+              numericality: {
+                greater_than: 0,
+                less_than: 1_000_000_000,
+              },
+              allow_nil: true
 
     scope :owned_by, ->(owner) { where(owner.is_a?(Group) ? :group_id : :user_id => owner.id) }
 

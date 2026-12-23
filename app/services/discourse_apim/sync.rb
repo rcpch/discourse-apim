@@ -73,16 +73,23 @@ module DiscourseApim
       return {} if xml.blank?
 
       document = Nokogiri.XML(xml)
-      quota = document.at_css("inbound > quota[calls]")
-      rate = document.at_css("inbound > rate-limit[calls]")
+      quota_calls, quota_seconds = calls_and_seconds(document.at_css("inbound > quota"))
+      rate_calls, rate_seconds = calls_and_seconds(document.at_css("inbound > rate-limit"))
 
       {
-        quota_calls: quota&.[]("calls")&.to_i,
-        quota_seconds: quota&.[]("renewal-period")&.to_i,
-        rate_calls: rate&.[]("calls")&.to_i,
-        rate_seconds: rate&.[]("renewal-period")&.to_i,
+        quota_calls: quota_calls,
+        quota_seconds: quota_seconds,
+        rate_calls: rate_calls,
+        rate_seconds: rate_seconds,
       }
     end
+
+    # nil if either isn't a number, as they can be one of Azure's named values instead
+    def self.calls_and_seconds(policy)
+      values = %w[calls renewal-period].map { |name| policy&.[](name).to_s[/\A\d+\z/]&.to_i }
+      values if values.all?
+    end
+    private_class_method :calls_and_seconds
 
     def initialize(azure: AzureAPIM.instance, now: Time.now.utc)
       @azure = azure
