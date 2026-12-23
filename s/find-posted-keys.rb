@@ -32,7 +32,10 @@ if unknown.exists?
 end
 
 Post.where("raw ~ ?", LONG_WORD).find_each { |post| report(post.raw, post.full_url) }
-Topic.where("title ~ ?", LONG_WORD).find_each { |topic| report(topic.title, topic.url) }
+
+Topic
+  .where("title ~ :word OR featured_link ~ :word", word: LONG_WORD)
+  .find_each { |topic| report("#{topic.title} #{topic.featured_link}", topic.url) }
 
 PostRevision
   .joins(:post)

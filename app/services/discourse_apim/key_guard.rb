@@ -77,7 +77,7 @@ module DiscourseApim
     def report(key, secret)
       seen = @before.include?(secret)
       poster = find_poster(seen)
-      tell(poster, key) if poster&.human? && !poster.staged?
+      tell(poster, key, seen) if poster&.human? && !poster.staged?
 
       fingerprint = Fingerprints.of(secret)
       details = {
@@ -102,23 +102,28 @@ module DiscourseApim
       User.find_by(id: id)
     end
 
-    def tell(poster, key)
+    def tell(poster, key, seen)
       theirs = poster.guardian.can_see_apim_owner?(key.owner)
-
-      Notification.create!(
+      notice = {
         notification_type: Notification.types[:discourse_apim_alert],
         user_id: poster.id,
         high_priority: true,
         data: {
-          kind: "leaked_by_you",
+          # Only someone who can use the key can replace it
+          kind: seen && theirs ? "leaked_seen" : "leaked_by_you",
           key_name: key.name,
           path: theirs ? DiscourseApim.owner_path(key.owner) : path,
         }.to_json,
-      )
+      }
+
+      # It could be in a topic's title as well as its first post
+      return if Notification.exists?(**notice, created_at: 1.minute.ago..)
+      Notification.create!(notice)
     end
 
     def path
-      @record.try(:relative_url) || @record.try(:url) || "/my/activity/pending"
+      record = @record.try(:is_first_post?) ? @record.topic : @record
+      record.try(:relative_url) || record.try(:url) || "/my/activity/pending"
     end
   end
 end

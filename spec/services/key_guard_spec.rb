@@ -92,6 +92,22 @@ RSpec.describe DiscourseApim::KeyGuard do
     expect(told(helper)).to eq([["leaked_by_you", post.topic.relative_url]])
   end
 
+  it "covers addresses pasted in as a title, which Discourse makes into a link" do
+    address = "https://api.example.com/growth?subscription-key=#{secret}"
+    post =
+      create_post(user: helper, title: "#{secret} is my key", raw: address, featured_link: address)
+
+    expect(post.topic.featured_link).to be_nil
+    expect(everything_about(post)).not_to include(secret)
+    expect(told(helper)).to eq([["leaked_by_you", post.topic.relative_url]])
+
+    post.revise(helper, { featured_link: address }, force_new_version: true)
+    expect(everything_about(post)).not_to include(secret)
+
+    post.revise(helper, { featured_link: "https://example.com/docs" }, force_new_version: true)
+    expect(post.topic.reload.featured_link).to eq("https://example.com/docs")
+  end
+
   it "covers edits, and the history of what was edited" do
     post = create_post(user: jane)
     editor = Fabricate(:admin)
@@ -104,7 +120,7 @@ RSpec.describe DiscourseApim::KeyGuard do
     expect(post.reload.raw).to eq("And so does the post: #{marker}")
     expect(post.revisions.sole.modifications["title"].last).to include(marker)
     expect(everything_about(post)).not_to include(secret)
-    expect(told(editor).map(&:first)).to include("leaked_by_you")
+    expect(told(editor).map(&:first)).to eq(["leaked_by_you"])
   end
 
   it "warns that people could have seen one that was already there" do
@@ -121,6 +137,15 @@ RSpec.describe DiscourseApim::KeyGuard do
     expect(everything_about(post)).not_to include(secret)
     expect(leaks.sole.details).to include("seen" => true, "user_id" => helper.id)
     expect(leaks.sole.wording).to eq("leaked_seen")
+    expect(told(helper).map(&:first)).to eq(["leaked_by_you"])
+  end
+
+  it "asks people to replace their own, if others could have seen it" do
+    post = create_post(user: jane)
+    post.update_columns(raw: "Mine is #{secret}")
+    post.reload.revise(jane, { raw: "Mine's #{secret}, by the way" }, force_new_version: true)
+
+    expect(told(jane)).to eq([["leaked_seen", "/u/#{jane.username}/apim"]])
   end
 
   it "covers posts that are waiting to be approved" do

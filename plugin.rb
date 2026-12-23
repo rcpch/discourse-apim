@@ -106,6 +106,12 @@ after_initialize do
     if title_changed?
       DiscourseApim::KeyGuard.check(self, title, before: title_was) { |text| self.title = text }
     end
+    # Pasting an address in as a title sets this as well. It's no use without the key.
+    if featured_link_changed?
+      DiscourseApim::KeyGuard.check(self, featured_link, before: featured_link_was) do
+        self.featured_link = nil
+      end
+    end
   end
   add_model_callback(:reviewable_queued_post, :before_save, prepend: true) do
     if payload_changed?
