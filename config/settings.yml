@@ -8,3 +8,13 @@ plugins:
   discourse_apim_azure_resource_group_name:
     type: string
     default: ""
+  discourse_apim_azure_tenant_id:
+    type: string
+    default: ""
+  discourse_apim_azure_client_id:
+    type: string
+    default: ""
+  discourse_apim_azure_client_secret:
+    type: string
+    default: ""
+    secret: true

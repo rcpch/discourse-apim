@@ -1,0 +1,8 @@
+en:
+  site_settings:
+    discourse_apim_azure_service_name: "Name of your Azure API Management service, as in https://NAME.azure-api.net"
+    discourse_apim_azure_subscription_id: "ID of the Azure subscription the service is in"
+    discourse_apim_azure_resource_group_name: "Name of the Azure resource group the service is in"
+    discourse_apim_azure_tenant_id: "Only if this site isn't hosted in Azure: ID of your Microsoft Entra tenant"
+    discourse_apim_azure_client_id: "Only if this site isn't hosted in Azure: client ID of an app registration that can manage the service"
+    discourse_apim_azure_client_secret: "Only if this site isn't hosted in Azure: a client secret for that app registration. Leave blank to use the server's managed identity."

@@ -53,10 +53,7 @@ RSpec.describe AzureAPIM do
       # this the JSON parses fine but has no access_token, and we'd send `Bearer `.
       stub_request(:get, metadata_url).to_return(
         status: 400,
-        body: {
-          error: "invalid_request",
-          error_description: "Identity not found",
-        }.to_json,
+        body: { error: "invalid_request", error_description: "Identity not found" }.to_json,
       )
 
       allow(apim).to receive(:`).with(/az account get-access-token/).and_return(
@@ -87,6 +84,48 @@ RSpec.describe AzureAPIM do
 
       expect { apim.get_access_token }.to raise_error(AzureAPIMError, /managed identity/)
       expect(apim.get_access_token).to eq("imds-token")
+    end
+
+    describe "with a client secret, for sites outside Azure" do
+      let(:apim) do
+        AzureAPIM.new(
+          service_name: service_name,
+          subscription_id: subscription_id,
+          resource_group_name: resource_group_name,
+          tenant_id: "tenant",
+          client_id: "client",
+          client_secret: "s&cret",
+        )
+      end
+      let(:token_url) { "https://login.microsoftonline.com/tenant/oauth2/v2.0/token" }
+
+      it "uses it instead of looking for a managed identity" do
+        stub_request(:post, token_url).with(
+          body: {
+            grant_type: "client_credentials",
+            client_id: "client",
+            client_secret: "s&cret",
+            scope: "https://management.azure.com/.default",
+          },
+        ).to_return(status: 200, body: { access_token: "app-token" }.to_json)
+
+        expect(apim.get_access_token).to eq("app-token")
+      end
+
+      it "passes on Azure's reason when it's refused, without the secret" do
+        stub_request(:post, token_url).to_return(
+          status: 401,
+          body: {
+            error: "invalid_client",
+            error_description: "AADSTS7000222: The secret has expired.\r\nTrace ID: 1",
+          }.to_json,
+        )
+
+        expect { apim.get_access_token }.to raise_error(AzureAPIMError) do |error|
+          expect(error.message).to end_with("AADSTS7000222: The secret has expired.")
+          expect(error.message).not_to include("s&cret", "Trace")
+        end
+      end
     end
 
     it "raises an actionable error when neither a managed identity nor the CLI is available" do
@@ -134,13 +173,72 @@ RSpec.describe AzureAPIM do
       end
     end
 
-    it "refuses to silently truncate a paginated response" do
+    it "never mistakes a failure for an empty list" do
+      products = stub_request(:get, "#{arm_base_url}/products?api-version=2022-08-01")
+
+      [
+        { status: 503, body: "" },
+        { status: 502, body: "<html>Bad gateway</html>" },
+        { status: 200, body: "" },
+      ].each do |response|
+        products.to_return(response)
+        expect { apim.list_products }.to raise_error(AzureAPIMError)
+      end
+
+      products.to_timeout
+      expect { apim.list_products }.to raise_error(AzureAPIMError, /Could not connect/)
+    end
+
+    it "notices when Azure asks us to slow down" do
       stub_request(:get, "#{arm_base_url}/products?api-version=2022-08-01").to_return(
-        status: 200,
-        body: { value: [], nextLink: "#{arm_base_url}/products?$skip=1000" }.to_json,
+        status: 429,
+        body: { error: { code: "SubscriptionRequestsThrottled", message: "Slow down" } }.to_json,
       )
 
-      expect { apim.list_products }.to raise_error(AzureAPIMError, /nextLink/)
+      expect { apim.list_products }.to raise_error(AzureAPIMError, &:throttled?)
+    end
+
+    # Azure returns bare XML for a policy unless we ask for JSON
+    it "reads a product's policy" do
+      stub_request(
+        :get,
+        "#{arm_base_url}/products/free/policies/policy?api-version=2022-08-01&format=xml",
+      ).with(headers: { "Accept" => "application/json" }).to_return(
+        status: 200,
+        body: { properties: { value: "<policies />" } }.to_json,
+      )
+
+      expect(apim.product_policy(product: "free")).to eq("<policies />")
+    end
+
+    it "treats a product without a policy as having none" do
+      stub_request(
+        :get,
+        "#{arm_base_url}/products/free/policies/policy?api-version=2022-08-01&format=xml",
+      ).to_return(
+        status: 404,
+        body: { error: { code: "ResourceNotFound", message: "Not found" } }.to_json,
+      )
+
+      expect(apim.product_policy(product: "free")).to be_nil
+    end
+
+    it "refuses to silently truncate a paginated response" do
+      stub_request(
+        :get,
+        "#{arm_base_url}/users/jane/subscriptions?api-version=2022-08-01",
+      ).to_return(
+        status: 200,
+        body: {
+          value: [],
+          nextLink: "#{arm_base_url}/users/jane/subscriptions?$skip=1000",
+        }.to_json,
+      )
+
+      expect { apim.list_subscriptions_for_user(user: "jane") }.to raise_error(
+        AzureAPIMError,
+        /nextLink/,
+      )
     end
   end
 end
