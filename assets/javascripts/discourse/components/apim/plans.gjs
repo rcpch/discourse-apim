@@ -52,7 +52,7 @@ export default class ApimPlans extends Component {
     const { owner, hasKeys } = this.args;
 
     if (hasKeys) {
-      return t(owner.is_group ? "plans.give" : "plans.other");
+      return t(owner.is_group ? "plans.give" : "plans.more");
     }
 
     return t(owner.is_group ? "plans.no_keys_group" : "plans.no_keys");

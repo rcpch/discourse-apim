@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Checks the code with Discourse's own linters, inside its dev container. With --fix,
+# they fix what they can.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONTAINER="${DISCOURSE_DEV_CONTAINER:-discourse_dev}"
+PLUGIN=plugins/discourse-apim
+
+if [[ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" != "true" ]]; then
+  echo "The $CONTAINER container isn't running. Start it with d/boot_dev in your Discourse checkout, then retry." >&2
+  exit 1
+fi
+
+run() {
+  docker exec -u discourse:discourse -w /src "$CONTAINER" "$@"
+}
+
+files() {
+  git -C "$ROOT" ls-files --cached --others --exclude-standard -- "$@" | sed "s|^|$PLUGIN/|"
+}
+
+failed=0
+check() {
+  local name="$1" output
+  shift
+  if output="$(run "$@" 2>&1)"; then
+    echo "ok      $name"
+  else
+    printf 'FAILED  %s\n%s\n' "$name" "$output"
+    failed=1
+  fi
+}
+
+mapfile -t scripts < <(files 'assets/*.js' 'assets/*.gjs')
+mapfile -t styles < <(files 'assets/*.scss')
+# The ones in s/ aren't part of the plugin, so Discourse's rules for plugins don't suit them
+mapfile -t ruby < <(files '*.rb' ':!s/')
+mapfile -t locales < <(files 'config/locales/*.en.yml')
+
+if [[ "${1:-}" == "--fix" ]]; then
+  prettier=(--write --log-level warn) eslint=(--fix) stylelint=(--fix) stree=write rubocop=(--autocorrect)
+else
+  prettier=(--list-different) eslint=() stylelint=() stree=check rubocop=()
+fi
+
+# Prettier skips anything it reaches through a symlink, which is how the plugin gets into
+# Discourse's plugins folder, so give it the real path
+real="$(run readlink -f "$PLUGIN")"
+check prettier pnpm --silent prettier --config .prettierrc.cjs "${prettier[@]}" "${scripts[@]/#$PLUGIN/$real}" "${styles[@]/#$PLUGIN/$real}"
+check eslint pnpm --silent eslint --max-warnings 0 "${eslint[@]}" "${scripts[@]}"
+check stylelint pnpm --silent stylelint "${stylelint[@]}" "${styles[@]}"
+check syntax_tree bundle exec stree "$stree" "${ruby[@]}"
+check rubocop bundle exec rubocop --force-exclusion --format quiet "${rubocop[@]}" "${ruby[@]}"
+check translations bundle exec ruby script/i18n_lint.rb "${locales[@]}"
+
+exit "$failed"

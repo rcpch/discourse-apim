@@ -103,7 +103,7 @@ en:
         no_keys_group: "This group doesn't have an API key yet"
         choose: "Choose a plan and you'll get a key straight away."
         contact: "Contact us if you need one."
-        other: "Other plans"
+        more: "Other plans"
         give: "Give this group a key"
         get_key: "Get a key"
         give_key: "Give key"

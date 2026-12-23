@@ -1,0 +1,12 @@
+# Scripts
+
+| Script | What it does |
+| --- | --- |
+| `s/test` | Runs every test in Discourse's dev container. Give it a path to run just some, such as `s/test plugins/discourse-apim/spec/services`. |
+| `s/lint` | Checks the code with Discourse's own linters, in the same container. `s/lint --fix` fixes what it can. |
+| `s/azure-smoke-test.rb` | Checks the site can make every kind of read the plugin does in Azure. Changes nothing. See [Setting up Azure](../docs/azure-setup.md#3-check-it-works). |
+| `s/check-azure-user-ids.rb` | Lists people and groups whose Azure user might not be theirs. Changes nothing. For sites that used the plugin before December 2026. |
+| `s/monthly-usage-email.py` | Emails usage reports without the plugin. See [Monthly usage emails](../docs/monthly-usage-email.md). |
+| `s/apisix` | Runs an Apache APISIX gateway locally, for trying it out. The plugin doesn't use it. |
+
+`s/test` and `s/lint` expect the container to be called `discourse_dev`. If yours isn't, set `DISCOURSE_DEV_CONTAINER`.

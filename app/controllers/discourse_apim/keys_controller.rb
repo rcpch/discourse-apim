@@ -46,7 +46,9 @@ module DiscourseApim
       rows =
         @key.usages.daily.order(:starts_at).pluck(:starts_at, :success, :blocked, :failed, :other)
       header =
-        %w[date successful blocked failed other].map { |name| I18n.t("discourse_apim.csv.#{name}") }
+        %w[date successful blocked failed other_errors].map do |name|
+          I18n.t("discourse_apim.csv.#{name}")
+        end
       send_csv("api-usage", [header] + rows.map { |day, *counts| [day.to_date.iso8601, *counts] })
     end
 

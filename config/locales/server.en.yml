@@ -44,7 +44,7 @@ en:
       successful: "Successful"
       blocked: "Blocked (401, 403, 429)"
       failed: "Failed (5xx)"
-      other: "Other (such as 400, 404, 422)"
+      other_errors: "Other (such as 400, 404, 422)"
       customer: "Customer"
       owner: "Discourse owner"
       email: "Azure email"
