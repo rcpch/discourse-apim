@@ -119,6 +119,7 @@ class FakeAzure
         "ownerId" => "/users/#{user}",
         "state" => "active",
         "createdDate" => created,
+        "startDate" => Time.zone.parse(created).utc.beginning_of_day.iso8601,
       },
     }
   end

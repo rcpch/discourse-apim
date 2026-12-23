@@ -267,7 +267,8 @@ module DiscourseApim
         azure_user_name:
           azure_user.values_at("firstName", "lastName").compact_blank.join(" ").presence,
         azure_user_email: azure_user["email"],
-        azure_created_at: properties["startDate"] || properties["createdDate"],
+        # Not the start date, which has no time. Limits reset at the time the key was created.
+        azure_created_at: properties["createdDate"] || properties["startDate"],
       }
     end
   end

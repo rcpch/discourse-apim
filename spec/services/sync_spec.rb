@@ -33,6 +33,12 @@ RSpec.describe DiscourseApim::Sync do
     )
   end
 
+  it "remembers the time a key was created, as that's when its limit resets" do
+    sync
+
+    expect(key(sid).azure_created_at).to eq_time(Time.utc(2026, 12, 1, 9))
+  end
+
   it "uses your own domain if you have one" do
     SiteSetting.discourse_apim_gateway_url = "https://api.example.com/"
     sync
