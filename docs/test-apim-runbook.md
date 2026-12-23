@@ -161,14 +161,15 @@ In the plugin's settings, fill in the service name, subscription ID and resource
    d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
    ```
 
-2. On your own API keys page, at `/u/<you>/apim`, get a key for the Free plan and show it.
-3. Use it a few times. After 20 calls you'll reach the limit:
+2. On your own API keys page, at `/u/<you>/apim`, get a key for the Free plan. The page gives you a first call to make, and ticks it off when it arrives.
+3. Show the key and use it a few times. After 20 calls you'll reach the limit:
 
    ```bash
    curl -i "https://$APIM_NAME.azure-api.net/example/hello" -H "Ocp-Apim-Subscription-Key: <key>"
    ```
 
 4. A few minutes later, press **Refresh** on the dashboard. The first logs can take up to two hours to arrive in a new workspace.
+5. In the API reference, open **Say hello** and send a request from the page. As an admin you can always do that. To let other people, turn it on there.
 
 ## 7. Delete it
 

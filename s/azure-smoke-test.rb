@@ -57,7 +57,15 @@ if (product = products&.first)
   end
 end
 
-check("List APIs", "#{service}/apis/read") { apim.list_apis }
+apis = check("List APIs", "#{service}/apis/read") { apim.list_apis }
+
+# Azure can only make definitions for REST APIs
+if (api = apis&.find { |a| (a["properties"]["type"] || "http") == "http" })
+  check("Read an API's definition", "#{service}/apis/read") do
+    apim.api_definition(api: api["name"])
+  end
+end
+
 check("List customers", "#{service}/users/read") { apim.list_users }
 keys = check("List keys", "#{service}/subscriptions/read") { apim.list_subscriptions }
 
@@ -90,6 +98,7 @@ if since
   check("Read the last day's usage", logs) do
     apim.usage(from: 1.day.ago, to: Time.now, hourly: true)
   end
+  check("Read why calls went wrong", logs) { apim.call_errors(from: 1.day.ago, to: Time.now) }
 end
 
 exit 1 if @failed

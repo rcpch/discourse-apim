@@ -1,16 +1,21 @@
 # How it works
 
-Every 10 minutes the plugin copies your plans, keys and usage figures from Azure into Discourse's database. Pages, reports and alerts all read that copy, so they're quick and keep working if Azure doesn't.
+Every 10 minutes the plugin copies your keys and usage figures from Azure into Discourse's database, and every hour your plans and API definitions. Pages, reports and alerts all read that copy, so they're quick and keep working if Azure doesn't.
 
 - [Azure's names for things](#azures-names-for-things)
 - [Whose key is it?](#whose-key-is-it)
 - [Who can do what](#who-can-do-what)
 - [Usage figures](#usage-figures)
+- [Why calls went wrong](#why-calls-went-wrong)
 - [Limits](#limits)
 - [Statuses](#statuses)
 - [Alerts](#alerts)
 - [Reports](#reports)
 - [Replacing a key](#replacing-a-key)
+- [Keys people post](#keys-people-post)
+- [API reference](#api-reference)
+- [Asking your team for help](#asking-your-team-for-help)
+- [What your team is told](#what-your-team-is-told)
 - [What's stored, and what isn't](#whats-stored-and-what-isnt)
 
 ## Azure's names for things
@@ -56,11 +61,13 @@ If someone's key has been suspended in Azure, they can't get round it by asking 
 | Replace a key | Yes | Only if the group has no owners | Yes | No | Groups' only |
 | Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - |
 | Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | Yes |
-| Choose who a key belongs to, set guides, hide plans | No | No | No | No | Yes |
+| Choose who a key belongs to, set guides, hide plans, change the API reference | No | No | No | No | Yes |
 
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans and guides, and downloads of the customer list.
+Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans, guides and the API reference, and downloads of the customer list.
+
+[API reference](#who-can-see-it) says who can read about each API.
 
 ## Usage figures
 
@@ -78,6 +85,16 @@ Calls with a missing or wrong key aren't included, as nobody can tell whose they
 - Calls normally appear within about 10 minutes, but now and then Azure takes hours to log one. Each update rereads the six hours before the last one, to catch those.
 - The first update reads everything in your logs, and pages say where that starts. Figures by day are then kept for good. Figures by hour are kept for 40 days.
 - If a key is deleted in Azure, its figures are deleted here.
+
+## Why calls went wrong
+
+Each key's page groups its rejected calls by endpoint and cause, and says what to do about each. The dashboard has the same list for all your customers together.
+
+The cause comes from the response code. When Azure turns a call away itself, it also logs why. That's how the plugin tells a limit that's been reached from an API that said no, and a wrong address from something that wasn't found. The logs don't have what was sent or what came back, so the advice can say that a value wasn't accepted, but not which one.
+
+Calls where the caller hung up are listed last, and don't count as rejected. They're normal for maps and searches that cancel old requests.
+
+Causes are kept by day for 400 days. They go back as far as your logs did when the plugin first read them.
 
 ## Limits
 
@@ -115,6 +132,7 @@ Alerts go to everyone who can use the key, by Discourse notification and email, 
 | Guide limit passed | Once a month. It says nothing will be blocked |
 | Most calls rejected | At least half of calls, and at least 20, in the last six hours. That also has to be a quarter higher than the key's worst six hours in the last four weeks, as some keys always have a lot rejected |
 | Gone quiet | No calls for at least five of the hours it's usually used, and half as long again as its longest gap in the last four weeks. Twelve such hours is always enough |
+| Key posted | When someone else [posts the key](#keys-people-post) on your site, at most once a day |
 
 A key is "usually used" in an hour if it had calls at the same time and day in at least three of the last four weeks. So nights, weekends and keys that are only used now and then don't set off alerts.
 
@@ -154,10 +172,92 @@ Azure gives every subscription two keys that both work. The plugin shows one, an
 
 Azure doesn't record which of the two a call used, so the plugin can't tell whether anything is still using the old one. It asks people to check first.
 
+## Keys people post
+
+If someone pastes a working key into a post, title, private message or chat, it's replaced with `[API key removed]` before it's saved. That includes edits, posts waiting for approval, and anything sent by email or through Discourse's API. You can turn this off with `discourse_apim_remove_posted_keys`.
+
+- Whoever wrote it gets a notification.
+- Anyone else who can use the key gets an [alert](#alerts).
+- [Your team](#what-your-team-is-told) is told, which matters most for keys that nobody here owns.
+- The key's page says so until the key is replaced.
+
+Your team can't send people their keys this way either. Give the key an owner on the dashboard, and they can see it on their own page.
+
+If the key was already in a post that someone then edits, other people may have copied it, so its owner is asked to replace it. [`s/find-posted-keys.rb`](../s/README.md) lists any others from before you installed the plugin.
+
+The plugin recognises a key by its fingerprint, made with a secret that only your site has, so it still doesn't store the key. To make them it reads every key from Azure once a day, up to 100 in each update. Azure puts each of those reads in the service's activity log. If a key is changed in Azure rather than here, it can take a day to recognise the new one.
+
+It doesn't look in:
+
+- pictures and attached files
+- profiles and group descriptions
+- drafts, which only the person writing them can see
+- the original of a message sent by email, which Discourse keeps for the groups in `view_raw_email_allowed_groups` (admins and moderators, unless you change it)
+
+It recognises every key Azure makes. If you've set one yourself in Azure, it needs at least 16 characters, and no punctuation other than `-`, `_`, `+`, `/` or `=`.
+
+## API reference
+
+The reference, at `/apim/reference`, comes from the definition Azure holds for each API. It's read again every hour, so it keeps up with your service by itself. Each endpoint has a page with its parameters, body and responses, a request to copy in curl, PowerShell, C#, Python or JavaScript, and the topics here that mention it. People can also download the definition to use in other tools.
+
+Azure can only export definitions for REST APIs, so any others are listed without their endpoints.
+
+### Who can see it
+
+- People in the groups in `discourse_apim_reference_groups` can read about every API that's in a plan on offer, which means published in Azure and not hidden on the dashboard. That's everyone with an account, unless you change it.
+- Anyone can read about an API they have a working key for.
+- Dashboard groups and admins can read about all of them.
+
+On an API's page, admins can choose to show it to everyone in those groups or only to people with a key for it, whichever plans it's in.
+
+To let people read the reference without logging in, add `anonymous_users` to the setting, or `everyone` if your version of Discourse doesn't have that.
+
+### Examples
+
+Requests are filled in with the examples from the definition. Where there aren't any, the plugin makes up values from their types and says so, as your API might not accept them. Admins can save a better example on the endpoint's page, and it's kept when the definition changes.
+
+Each API also has an endpoint to start with. It's shown first in the reference, and on the page of anyone with a key they haven't used yet, where it's ticked off when their first call arrives. It's the first endpoint that should work with its example, unless an admin chooses another.
+
+### Sending a request from the page
+
+Admins can allow this for one endpoint at a time. It's off to begin with, as some endpoints change things or take personal data. Admins can always send a request themselves, to check an example.
+
+It's a real call with the person's own key, so it counts towards their limit. The page says that, and asks them never to enter details about a real person. Nothing they send or get back is stored or logged by the plugin, though Azure logs it like any other call. Each person can send up to 20 a minute.
+
+### Discussions
+
+Each endpoint's page lists the latest topics that mention its address, up to the first parameter. **Ask a question** starts a topic with the address already in it, so it's listed there too. `discourse_apim_questions_category` sets which category it suggests.
+
+## Asking your team for help
+
+Choose the group that looks after your APIs in `discourse_apim_team_group`. Each key then has an **Ask for help** button, which starts a private message to that group with the key's plan, reference, status, calls in the last 30 days and most common errors filled in, but never the key. People can change any of it before they send it.
+
+Someone with no key, and no plan they can choose, gets **Ask for a key** instead.
+
+People only see the button if they're allowed to message the group. On the group's page, under **Manage > Interaction**, set "Who can message this group?" to everyone, or people who are new to your site won't see it.
+
+## What your team is told
+
+Members of `discourse_apim_team_group` who can see the dashboard get a notification when a key is:
+
+- created or replaced here, and who by
+- created, suspended, turned back on, moved to another plan or deleted in Azure
+- [posted here](#keys-people-post), and who by
+
+Each notification opens that customer on the dashboard, if the key still exists. Nobody is told about what they did themselves, and more than five changes in Azure at once are sent as one. You can turn these off with `discourse_apim_team_notices`.
+
+The plugin can't tell who made a change in Azure. That's in your service's **Activity log** in the Azure portal.
+
 ## What's stored, and what isn't
 
-Discourse's database gets the names, descriptions and limits of your plans and APIs, each customer's name and email address from Azure, each key's ID, name, plan and state, how many calls each key made by day and hour and how long they took, and people's choices about reports.
+Discourse's database gets:
 
-It never holds the keys themselves. They're fetched from Azure when someone asks to see one, and aren't put in emails, notifications or logs. Request addresses and contents aren't read either, because they can contain personal data.
+- the names, descriptions and limits of your plans and APIs, and each API's definition
+- each customer's name and email address from Azure
+- each key's ID, name, plan and state, and a fingerprint to [recognise it by](#keys-people-post)
+- how many calls each key made by day and hour, how long they took, and the endpoint and cause of those that went wrong
+- people's choices about reports, and admins' about plans, guides and examples
+
+It never holds the keys themselves. They're fetched from Azure when they're needed, and aren't put in emails, notifications or logs. It doesn't read the addresses or contents of requests in Azure's logs, because they can contain personal data.
 
 The only things the plugin changes in Azure are creating a user or a subscription when someone gets a key, and changing the old key when someone replaces it.

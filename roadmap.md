@@ -6,7 +6,7 @@ Legend: [x] done, [~] in progress, [ ] not started. Item codes (`R12`) are stabl
 
 Make this the best place to use an API that runs on Azure API Management (APIM), using what Discourse already does well: identity, teams, email, notifications and conversation. The people we design for are:
 
-- NHS IT and integration staff, who look after a live clinical system, share responsibility across a team, and mostly want to know when something needs attention.
+- IT and integration staff who look after a live system, such as a hospital's, share responsibility across a team, and mostly want to know when something needs attention.
 - Developers trying the API for the first time, who want a working call within minutes.
 - The people running the service, who need to see problems before customers report them.
 
@@ -41,13 +41,13 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 
 ## Release 2 - Fix it yourself
 
-- [ ] **R63 - Errors explained** - group rejected calls by endpoint and cause, and say what to do: wrong address, limit reached, or invalid measurements sent to a named endpoint. The logs have the endpoint and response code of every call, and a reason for those Azure itself rejected. Store daily totals, as logs may only be kept for 30 days.
-- [ ] **R64 - Quick start** - a working request with your own key filled in, for curl, PowerShell, C#, Python and JavaScript, and a checklist that ticks itself off when the first call arrives.
-- [ ] **R65 - Try it in the browser** - send a request from the page using the API's fictional child data endpoints, and see the response. Say clearly that it counts towards the limit, and never to enter real patient details.
-- [ ] **R56 - API reference** - built from the OpenAPI definition APIM already holds, so it can't drift from the live API, with a link from each endpoint to its forum discussions.
-- [ ] **R66 - Ask for help with the details attached** - starts a private message to the support team with the plan, recent error counts and affected endpoints filled in, and never the key.
-- [ ] **R67 - Leaked key protection** - spot an API key pasted into a post or message before it's published, hide it, and offer to replace it. Compare fingerprints rather than storing keys.
-- [ ] **R41 - Key and access notices** - tell the team when a key is created, replaced, suspended or changes plan, and who did it.
+- [x] **R63 - Errors explained** - rejected calls are grouped by endpoint and cause, with what to do about each, such as a wrong address, a limit reached, or values an endpoint won't accept. The logs have the endpoint and response code of every call, and a reason for those Azure itself turned away. Totals are kept by day for 400 days, as the logs may only be kept for 30.
+- [x] **R64 - Quick start** - a working request with your own key filled in, for curl, PowerShell, C#, Python and JavaScript, and a checklist that ticks itself off when the first call arrives.
+- [x] **R65 - Try it in the browser** - send a request from the page and see the response, for the endpoints an admin allows. It says that this counts towards the limit, and never to enter details about a real person.
+- [x] **R56 - API reference** - built from the OpenAPI definitions APIM already holds, so it can't drift from the live API, with the forum's discussions about each endpoint.
+- [x] **R66 - Ask for help with the details attached** - starts a private message to the team with the plan, usage and most common errors filled in, and never the key.
+- [x] **R67 - Leaked key protection** - takes a key out of a post, message or chat before it's saved, and tells whoever wrote it and whoever owns it. Keys are recognised by their fingerprints, so they're still never stored.
+- [x] **R41 - Key and access notices** - the team is told when a key is created, replaced, suspended, posted or moved to another plan. For changes made in Azure, only the service's activity log says who did it.
 
 ## Release 3 - Run it as a service
 
