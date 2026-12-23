@@ -31,15 +31,27 @@ export default {
         "discourse_apim_alert",
         (NotificationTypeBase) =>
           class extends NotificationTypeBase {
-            icon = "triangle-exclamation";
-            linkTitle = t("notifications.title");
+            // These are about someone else's key
+            get forTeam() {
+              return this.notification.data.kind.startsWith("team.");
+            }
+
+            get icon() {
+              return this.forTeam ? "key" : "triangle-exclamation";
+            }
+
+            get linkTitle() {
+              return t(`notifications.${this.forTeam ? "team." : ""}title`);
+            }
 
             get label() {
-              return this.notification.data.key_name;
+              const { customer, key_name } = this.notification.data;
+              return this.forTeam ? customer : key_name;
             }
 
             get description() {
-              return t(`notifications.${this.notification.data.kind}`);
+              const { data } = this.notification;
+              return t(`notifications.${data.kind}`, data);
             }
 
             get linkHref() {

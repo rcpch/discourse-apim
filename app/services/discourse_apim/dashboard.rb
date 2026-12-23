@@ -98,7 +98,7 @@ module DiscourseApim
         id: key.id,
         name: key.name,
         reference: key.azure_id,
-        customer: customer(key),
+        customer: key.customer,
         owner: owner(key),
         azure_name: key.azure_user_name,
         azure_email: key.azure_user_email,
@@ -117,17 +117,6 @@ module DiscourseApim
         last_called_at: key.last_called_at,
         created_at: key.azure_created_at,
       }
-    end
-
-    def customer(key)
-      return DiscourseApim.owner_name(key.owner) if key.owner
-
-      name = key.display_name.presence
-      email = key.azure_user_email.presence
-
-      # We name the keys we make after the plan and email address. Ones made by hand
-      # in Azure are often named after the customer.
-      email && (!name || name.include?(email)) ? email : name || key.azure_id
     end
 
     def owner(key)

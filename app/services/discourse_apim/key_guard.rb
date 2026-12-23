@@ -86,8 +86,12 @@ module DiscourseApim
         "seen" => seen,
         "user_id" => poster&.id,
       }
-      # Its owner doesn't need telling more than once a day
-      Alert.raise_once(key, "leaked", "#{Date.current.iso8601} #{fingerprint}", details)&.deliver
+      # Nobody else needs telling more than once a day
+      alert = Alert.raise_once(key, "leaked", "#{Date.current.iso8601} #{fingerprint}", details)
+      return if !alert
+
+      alert.deliver
+      TeamNotice.tell(alert.wording, key, by: poster)
     end
 
     # If it was already there, whoever has just edited it might not be who posted it. For posts

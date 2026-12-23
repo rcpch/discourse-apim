@@ -41,6 +41,35 @@ RSpec.describe "API dashboard" do
     expect(page).to have_no_css(".apim-plan-table .btn")
   end
 
+  it "takes the team from a notification to the customer it's about" do
+    SiteSetting.discourse_apim_team_group = team.id
+    azure.subscriptions["paid-northshire"]["properties"]["state"] = "suspended"
+    azure.subscriptions["free-clinic"]["properties"]["displayName"] = "<b>Clinic</b>"
+    azure.subscriptions["free-clinic"]["properties"]["scope"] = "/products/paid"
+    sync
+    sign_in(analyst)
+    notice = ->(text) { find(".user-menu .discourse-apim-alert a", text: text) }
+
+    visit("/")
+    find(".current-user").click
+    expect(notice.call("<b>Clinic</b>")).to have_content("Moved from Free to Paid in Azure")
+    notice.call("it@northshire.example").click
+    expect(modal).to have_content("it@northshire.example")
+    expect(modal).to have_content(I18n.t("js.discourse_apim.status.suspended"))
+
+    modal.close
+    expect(page).to have_current_path("/apim")
+
+    # and again, now that they're already there
+    find(".current-user").click
+    notice.call("<b>Clinic</b>").click
+    expect(modal).to have_content("<b>Clinic</b>")
+
+    visit("/apim?key=#{key("free-clinic").id}")
+    expect(modal).to have_content("<b>Clinic</b>")
+    expect(page).to have_css(".apim-customer-modal .apim-chart canvas")
+  end
+
   it "fetches everything from Azure the first time" do
     Jobs.run_immediately!
     DiscourseApim::Sync.start_afresh

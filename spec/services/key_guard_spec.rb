@@ -225,6 +225,17 @@ RSpec.describe DiscourseApim::KeyGuard do
       expect(emails).to be_empty
     end
 
+    it "tells the team too, even if we don't know whose it is" do
+      team = Fabricate(:group, users: [Fabricate(:admin), helper])
+      SiteSetting.discourse_apim_team_group = team.id
+      SiteSetting.discourse_apim_dashboard_groups = team.id.to_s
+      key("free-jane").update!(user: nil, assigned: true)
+      create_post(user: helper, raw: "Whose is #{secret} please?")
+
+      expect(told(helper).map(&:first)).to eq(["leaked_by_you"])
+      expect(told(team.users.first)).to eq([["team.leaked", "/apim?key=#{key("free-jane").id}"]])
+    end
+
     it "tells the rest of a group" do
       group = Fabricate(:group)
       [jane, helper].each { |user| group.add(user) }

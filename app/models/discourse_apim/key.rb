@@ -43,6 +43,18 @@ module DiscourseApim
       group || user
     end
 
+    # Whoever uses it, as best we know
+    def customer
+      return DiscourseApim.owner_name(owner) if owner
+
+      name = display_name.presence
+      email = azure_user_email.presence
+
+      # We name the keys we make after the plan and email address. Ones made by hand
+      # in Azure are often named after the customer.
+      email && (!name || name.include?(email)) ? email : name || azure_id
+    end
+
     # What it can call
     def api_ids
       return plan&.api_ids || [] if plan_azure_id

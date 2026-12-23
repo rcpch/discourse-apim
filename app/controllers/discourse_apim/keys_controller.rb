@@ -22,6 +22,7 @@ module DiscourseApim
       RateLimiter.new(current_user, "apim-sign-up", 10, 1.hour).performed!
       key = SignUp.new(owner, plan).run
       audit("key_created", key, plan: plan.name)
+      TeamNotice.tell("created_by", key, by: current_user)
 
       render json: OwnerPage.new(owner, guardian)
     rescue SignUp::Suspended
@@ -103,6 +104,7 @@ module DiscourseApim
       AzureAPIM.instance.replace_key(sid: @key.azure_id, slot: old)
       @key.finish_replacing
       audit("key_replaced", @key, turned_off: old)
+      TeamNotice.tell("replaced_by", @key, by: current_user)
 
       render json: success_json
     end

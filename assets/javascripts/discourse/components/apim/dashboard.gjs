@@ -1,6 +1,9 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import didInsert from "@ember/render-modifiers/modifiers/did-insert";
+import didUpdate from "@ember/render-modifiers/modifiers/did-update";
+import { next } from "@ember/runloop";
 import { service } from "@ember/service";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -141,8 +144,28 @@ export default class ApimDashboard extends Component {
   }
 
   @action
+  openLinked() {
+    const { linkedKey } = this.args;
+    const linked = this.data.keys.find(({ id }) => String(id) === linkedKey);
+
+    if (!linked) {
+      return;
+    }
+
+    // Discourse closes any dialogs when it's finished changing page
+    next(async () => {
+      await this.openCustomer(linked);
+
+      // Unless they've followed another link
+      if (this.args.linkedKey === linkedKey) {
+        this.args.onCloseLinked();
+      }
+    });
+  }
+
+  @action
   openCustomer(apiKey) {
-    this.modal.show(ApimCustomer, {
+    return this.modal.show(ApimCustomer, {
       model: {
         apiKey,
         canManage: this.data.can_manage,
@@ -173,7 +196,11 @@ export default class ApimDashboard extends Component {
   }
 
   <template>
-    <div class="apim-page apim-dashboard">
+    <div
+      class="apim-page apim-dashboard"
+      {{didInsert this.openLinked}}
+      {{didUpdate this.openLinked @linkedKey}}
+    >
       <header class="apim-dashboard__header">
         <h1>{{t "dashboard.title"}}</h1>
         {{#if this.data.ready}}

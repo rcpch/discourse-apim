@@ -129,9 +129,12 @@ module DiscourseApim
 
       customers = subscriptions.reject { |subscription| subscription["name"] == BUILT_IN_KEY }
       rows = customers.map { |subscription| key_attributes(subscription, users) }
+      before = keys_by_azure_id
       replace(Key, rows, known: Key.where(id: known))
       [Usage, CallError, Alert].each { |model| model.where.not(key_id: Key.select(:id)).delete_all }
       Owners.new(users.values).update
+      # They're all new to us the first time
+      TeamNotice.changed_in_azure(before, keys_by_azure_id) if self.class.keys_synced_at
     end
 
     def store_key(subscription)
@@ -142,6 +145,10 @@ module DiscourseApim
     end
 
     private
+
+    def keys_by_azure_id
+      Key.includes(:plan, :api, :user, :group).index_by(&:azure_id)
+    end
 
     def usage
       unused = Key.where(last_called_at: nil).ids

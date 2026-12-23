@@ -325,6 +325,52 @@ RSpec.describe DiscourseApim::KeysController do
     end
   end
 
+  describe "telling the team" do
+    fab!(:member, :user)
+    fab!(:hospital) { Fabricate(:group, full_name: "Northshire Hospital") }
+
+    before do
+      team = Fabricate(:group, users: [member, admin])
+      SiteSetting.discourse_apim_team_group = team.id
+      SiteSetting.discourse_apim_dashboard_groups = team.id.to_s
+      sync
+    end
+
+    def told(user)
+      Notification
+        .where(user: user)
+        .order(:id)
+        .map do |notification|
+          notification.data_hash.values_at(:kind, :customer, :key_name, :username)
+        end
+    end
+
+    it "says when someone gets a key, and who gave it to them" do
+      sign_in(jane)
+      post "/apim/keys.json", params: { username: jane.username, plan: "free" }
+      expect(told(member)).to eq([["team.created_by", jane.name, "Free", jane.username]])
+
+      sign_in(admin)
+      post "/apim/keys.json", params: { group_name: hospital.name, plan: "paid" }
+      expect(told(member)).to include(
+        ["team.created_by", "Northshire Hospital", "Paid", admin.username],
+      )
+      # but not to whoever did it
+      expect(told(admin).map(&:last)).to eq([jane.username])
+    end
+
+    it "says when someone replaces theirs" do
+      sign_in(jane)
+      post "/apim/keys.json", params: { username: jane.username, plan: "free" }
+      path = "/apim/keys/#{DiscourseApim::Key.owned_by(jane).sole.id}/replacement.json"
+      post path
+      expect(told(member).size).to eq(1)
+
+      put path
+      expect(told(member)).to include(["team.replaced_by", jane.name, "Free", jane.username])
+    end
+  end
+
   describe "replacing a key" do
     let(:sid) { "free-#{old_id}" }
     let(:path) { "/apim/keys/#{key(sid).id}" }
