@@ -8,8 +8,8 @@ import DFilterInput from "discourse/ui-kit/d-filter-input";
 import DNativeSelect from "discourse/ui-kit/d-native-select";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
-  ago,
   describeChange,
+  describeLastCall,
   formatNumber,
   percentOf,
   t,
@@ -41,6 +41,9 @@ const COLUMNS = {
   last_call: (key) => key.last_called_at ?? "",
 };
 
+// The rest all come from Azure's logs, which we might not be able to read
+const WITHOUT_USAGE = ["customer", "status"];
+
 const columnLabel = (column) => t(`dashboard.columns.${column}`);
 const calls = (key) =>
   t("dashboard.calls", { calls: formatNumber(key.calls) });
@@ -50,8 +53,6 @@ const rejected = (key) =>
   key.calls ? `${percentOf(key.rejected, key.calls)}%` : "–";
 const highRejected = (key) =>
   key.calls && key.rejected / key.calls >= HIGH_REJECTED_SHARE;
-const lastCall = (key) =>
-  key.last_called_at ? ago(key.last_called_at) : t("dashboard.details.never");
 const limit = ({ allowance }) =>
   t(allowance.enforced ? "dashboard.limit_blocks" : "dashboard.limit_guide", {
     percent: formatNumber(allowance.percent),
@@ -66,7 +67,10 @@ export default class ApimCustomerTable extends Component {
   @tracked sort = "calls";
   @tracked ascending = false;
   @tracked shown = PAGE_SIZE;
-  columns = Object.keys(COLUMNS);
+
+  get columns() {
+    return this.args.usageKnown ? Object.keys(COLUMNS) : WITHOUT_USAGE;
+  }
 
   // Everything except the status filter, so its counts match what choosing it shows
   get searched() {
@@ -270,6 +274,7 @@ export default class ApimCustomerTable extends Component {
                     </span>
                   </td>
                   <td class="--status"><ApimStatus @status={{key.status}} /></td>
+                  {{#if @usageKnown}}
                   <td class="--calls">
                     <span class="apim-table__wide">
                       {{formatNumber key.calls}}
@@ -291,7 +296,8 @@ export default class ApimCustomerTable extends Component {
                       <span class="apim-table__wide">–</span>
                     {{/if}}
                   </td>
-                  <td class="--last_call">{{lastCall key}}</td>
+                  <td class="--last_call">{{describeLastCall key}}</td>
+                  {{/if}}
                 </tr>
               {{/each}}
             </tbody>

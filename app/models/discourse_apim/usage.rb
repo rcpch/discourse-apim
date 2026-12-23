@@ -5,13 +5,9 @@ module DiscourseApim
   class Usage < ActiveRecord::Base
     self.table_name = "discourse_apim_usages"
 
-    # Azure's groupings, from the status codes each covers
-    COUNTS = {
-      "success" => "callCountSuccess",
-      "blocked" => "callCountBlocked", # 401, 403 and 429
-      "failed" => "callCountFailed", # 400 and 5xx
-      "other" => "callCountOther", # everything else, such as 404 and 422
-    }
+    # By response code: blocked is 401, 403 and 429, failed is 500 and over, and other is
+    # any other error, such as 400, 404 and 422
+    KINDS = %w[success blocked failed other]
     TOTAL = "success + blocked + failed + other"
     REJECTED = "blocked + failed + other"
     HOURLY_RETENTION = 40.days

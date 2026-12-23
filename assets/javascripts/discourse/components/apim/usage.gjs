@@ -145,7 +145,10 @@ export default class ApimUsage extends Component {
       </dl>
 
       {{#if this.totals.calls}}
-        <ApimUsageChart @days={{this.days}} />
+        <ApimUsageChart
+          @days={{this.days}}
+          @knownFrom={{@usageKey.known_from}}
+        />
       {{else}}
         <p class="apim-note">{{t "usage.none"}}</p>
       {{/if}}

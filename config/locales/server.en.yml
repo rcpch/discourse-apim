@@ -14,7 +14,6 @@ en:
     discourse_apim_alerts_enabled: "Tell people when they're close to a limit, most of their calls are being rejected, or a key goes unusually quiet"
     discourse_apim_default_report_frequency: "How often people get usage reports until they choose for themselves. Anyone who has turned off all email from this site gets none."
     discourse_apim_timezone: "Timezone for report dates and times, such as Europe/London. Reports are sent from 8am."
-    discourse_apim_history_days: "How many days of usage history to fetch from Azure"
   discourse_apim:
     all_apis: "All APIs"
     errors:
@@ -22,6 +21,8 @@ en:
       suspended: "Your key for this plan has been suspended. Please contact us."
       too_many_mailboxes: "A group can have up to %{count} shared mailboxes."
       bad_owner: "Choose a person, or a group that isn't one of Discourse's automatic groups."
+      logs_forbidden: "This site isn't allowed to read your service's logs, which is where usage figures come from. In Azure, give the identity it signs in with the Monitoring Reader role on your API Management service."
+      logs_missing: "There are no calls in your service's logs, which is where usage figures come from. If it's being used, check in Azure that it has a diagnostic setting sending gateway logs to a Log Analytics workspace as resource-specific tables, and that the identity this site signs in with has the Monitoring Reader role on the service. New logs can take two hours to appear."
     status:
       working: "Working normally"
       limit_reached: "Limit reached, calls are being blocked"
@@ -29,9 +30,10 @@ en:
       over_guide: "Working normally, above its guide limit"
       failing: "Many calls are being rejected"
       gone_quiet: "Unusually quiet"
-      idle: "Not used for 90 days"
+      idle: "Not used lately"
       never_used: "Not used yet"
       suspended: "Suspended"
+      unknown: "No usage figures"
     frequency:
       weekly: "Weekly"
       monthly: "Monthly"
@@ -41,8 +43,8 @@ en:
       date: "Date (UTC)"
       successful: "Successful"
       blocked: "Blocked (401, 403, 429)"
-      failed: "Failed (400, 5xx)"
-      other: "Other (such as 404, 422)"
+      failed: "Failed (5xx)"
+      other: "Other (such as 400, 404, 422)"
       customer: "Customer"
       owner: "Discourse owner"
       email: "Azure email"

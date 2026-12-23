@@ -12,7 +12,6 @@ import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
   ago,
   describeChange,
-  formatDate,
   formatNumber,
   percentOf,
   t,
@@ -57,7 +56,8 @@ export default class ApimDashboard extends Component {
   }
 
   get updated() {
-    return t("updated", { ago: ago(this.data.synced_at) });
+    const { synced_at } = this.data;
+    return synced_at ? t("updated", { ago: ago(synced_at) }) : null;
   }
 
   get error() {
@@ -84,14 +84,6 @@ export default class ApimDashboard extends Component {
     return t(
       `dashboard.${reports ? "alerts_off" : alerts ? "reports_off" : "both_off"}`
     );
-  }
-
-  get historyNote() {
-    const { history_loading, history_from } = this.data;
-
-    return history_loading && history_from && this.data.keys.length
-      ? t("dashboard.history", { date: formatDate(history_from) })
-      : null;
   }
 
   get dayCalls() {
@@ -153,6 +145,7 @@ export default class ApimDashboard extends Component {
       model: {
         apiKey,
         canManage: this.data.can_manage,
+        usageKnown: Boolean(this.data.synced_at),
         onUpdate: this.updateKey,
       },
     });
@@ -182,8 +175,10 @@ export default class ApimDashboard extends Component {
     <div class="apim-page apim-dashboard">
       <header class="apim-dashboard__header">
         <h1>{{t "dashboard.title"}}</h1>
-        {{#if this.data.synced_at}}
-          <span class="apim-note">{{this.updated}}</span>
+        {{#if this.data.ready}}
+          {{#if this.updated}}
+            <span class="apim-note">{{this.updated}}</span>
+          {{/if}}
           <div class="apim-actions">
             <DButton
               class="btn-default"
@@ -218,12 +213,12 @@ export default class ApimDashboard extends Component {
         @flash={{this.widespreadNote}}
         @type="warning"
       />
-      <DFlashMessage role="status" @flash={{this.historyNote}} @type="info" />
       {{#if this.emailsNote}}
         <p class="apim-note">{{this.emailsNote}}</p>
       {{/if}}
 
-      {{#if this.data.synced_at}}
+      {{#if this.data.ready}}
+        {{#if this.data.synced_at}}
         <ApimAttentionList
           @keys={{this.data.keys}}
           @onOpen={{this.openCustomer}}
@@ -261,20 +256,26 @@ export default class ApimDashboard extends Component {
             {{/if}}
           </dl>
           {{#if this.data.totals.calls}}
-            <ApimUsageChart @days={{this.data.days}} />
+            <ApimUsageChart
+              @days={{this.data.days}}
+              @knownFrom={{this.data.known_from}}
+            />
           {{/if}}
         </section>
+        {{/if}}
 
         <ApimCustomerTable
           @keys={{this.data.keys}}
           @onOpen={{this.openCustomer}}
           @plans={{this.data.plans}}
+          @usageKnown={{this.data.synced_at}}
         />
 
         <ApimPlanTable
           @canManage={{this.data.can_manage}}
           @onEdit={{this.openPlan}}
           @plans={{this.data.plans}}
+          @usageKnown={{this.data.synced_at}}
         />
       {{else}}
         <DEmptyState

@@ -36,6 +36,15 @@ export default class ApimAllowance extends Component {
     return t("allowance.note");
   }
 
+  // Azure's logs might not go back to when this period started
+  get startNote() {
+    const { allowance, knownFrom } = this.args;
+
+    return knownFrom > allowance.starts_at.slice(0, 10)
+      ? t("allowance.known_from", { date: formatDate(knownFrom) })
+      : null;
+  }
+
   <template>
     <div class="apim-allowance">
       <div class="apim-allowance__text">
@@ -43,7 +52,7 @@ export default class ApimAllowance extends Component {
         <span>{{this.resets}}</span>
       </div>
       <ApimMeter @allowance={{@allowance}} @text={{this.text}} />
-      <p class="apim-note">{{this.note}}</p>
+      <p class="apim-note">{{this.note}} {{this.startNote}}</p>
     </div>
   </template>
 }

@@ -14,7 +14,7 @@ RSpec.describe DiscourseApim::AlertCheck do
     )
   end
 
-  before { PluginStore.set("discourse-apim", "hourly_from", (now - 40.days).iso8601) }
+  before { PluginStore.set("discourse-apim", "known_from", (now - 40.days).iso8601) }
 
   def make_key(id, plan: nil)
     DiscourseApim::Key.create!(
@@ -80,6 +80,7 @@ RSpec.describe DiscourseApim::AlertCheck do
       expect(DiscourseApim::Alert.sole.details["enforced"]).to eq(false)
       expect(check).to be_empty
 
+      PluginStore.set("discourse-apim", "last_synced_at", now.iso8601)
       stats = DiscourseApim::Health.for([apim_key.reload], now: now)[apim_key.id]
       expect(stats.status).to eq("over_guide")
       expect(DiscourseApim::Health::NEEDS_ATTENTION).not_to include("over_guide")
@@ -192,6 +193,15 @@ RSpec.describe DiscourseApim::AlertCheck do
       expect(described_class.widespread(now: now)).to eq("quiet")
     end
 
+    it "says so when nobody at all has called for days, as the logs may have stopped" do
+      PluginStore.set("discourse-apim", "last_synced_at", now.iso8601)
+      add_usage(make_key("k"), (now - 3.days).beginning_of_day, hourly: false, success: 1)
+      expect(described_class.widespread(now: now)).to eq("silent")
+
+      add_usage(make_key("k2"), now.beginning_of_day, hourly: false, success: 1)
+      expect(described_class.widespread(now: now)).to be_nil
+    end
+
     it "doesn't hold a holiday against anyone who's a bit late back" do
       late, *others = 5.times.map { |i| make_key("k#{i}") }
       [late, *others].each { |k| office_hours(k, Time.utc(2026, 12, 21, 18)) }
@@ -214,7 +224,7 @@ RSpec.describe DiscourseApim::AlertCheck do
 
     it "waits until there's enough history to compare with" do
       office_hours(make_key("k"), Time.utc(2026, 12, 21, 18))
-      PluginStore.set("discourse-apim", "hourly_from", (now - 20.days).iso8601)
+      PluginStore.set("discourse-apim", "known_from", (now - 20.days).iso8601)
       expect(check).to be_empty
     end
   end

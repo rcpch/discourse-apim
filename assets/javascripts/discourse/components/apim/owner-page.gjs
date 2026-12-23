@@ -16,7 +16,7 @@ export default class ApimOwnerPage extends Component {
   }
 
   get notReady() {
-    return this.data.synced_at ? null : t("not_ready");
+    return this.data.ready ? null : t("not_ready");
   }
 
   get outOfDate() {
@@ -33,9 +33,9 @@ export default class ApimOwnerPage extends Component {
 
   // Someone with keys and nothing more to choose from doesn't need the list
   get showPlans() {
-    const { owner, plans, keys, synced_at } = this.data;
+    const { owner, plans, keys, ready } = this.data;
 
-    if (!synced_at) {
+    if (!ready) {
       return false;
     }
 
@@ -58,7 +58,11 @@ export default class ApimOwnerPage extends Component {
       <DFlashMessage role="status" @flash={{this.outOfDate}} @type="warning" />
 
       {{#each this.data.keys key="id" as |apiKey|}}
-        <ApimKeyCard @apiKey={{apiKey}} @owner={{this.data.owner}} />
+        <ApimKeyCard
+          @apiKey={{apiKey}}
+          @owner={{this.data.owner}}
+          @usageKnown={{this.data.synced_at}}
+        />
       {{/each}}
 
       {{#if this.showPlans}}

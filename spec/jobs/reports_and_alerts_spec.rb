@@ -14,6 +14,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
     SiteSetting.discourse_apim_reports_enabled = true
     SiteSetting.discourse_apim_alerts_enabled = true
     azure.add_account("jane", email: jane.email)
+    azure.add_account("other", email: "other@example.org", product: "paid")
     azure.record(sid, Time.utc(2026, 11, 10), success: 1000)
     azure.record(sid, Time.utc(2026, 12, 10), success: 1200, other: 34)
     update
@@ -22,12 +23,8 @@ RSpec.describe "Sending reports and alerts", type: :job do
   end
 
   def update
-    # A long gap takes a few runs to catch up
-    loop do
-      DiscourseApim::Sync.run
-      break if DiscourseApim::Sync.last_synced_at >= Time.now
-    end
-    nil while DiscourseApim::Sync.new.backfill
+    azure.record("paid-other", 1.minute.ago, success: 1)
+    DiscourseApim::Sync.run
   end
 
   def run_reports
@@ -93,6 +90,29 @@ RSpec.describe "Sending reports and alerts", type: :job do
     expect(run_reports).to be_empty
   end
 
+  it "doesn't report on a month it only has part of" do
+    azure.first_logged_call = Time.utc(2026, 12, 9)
+    DiscourseApim::Sync.start_afresh
+    update
+    expect(run_reports).to be_empty
+
+    azure.first_logged_call = Time.utc(2026, 11, 20)
+    DiscourseApim::Sync.start_afresh
+    update
+    text = run_reports.sole.text_part.decoded
+    expect(text).to include("1,234 calls")
+    expect(text).not_to include("the month before")
+  end
+
+  it "waits when nobody at all is calling, as the logs have probably stopped" do
+    freeze_time Time.utc(2027, 2, 1, 9)
+    DiscourseApim::Sync.run
+    expect(run_reports).to be_empty
+
+    update
+    expect(run_reports.sole.subject).to include("No API calls in January 2027")
+  end
+
   it "does nothing when turned off" do
     SiteSetting.discourse_apim_reports_enabled = false
     expect(run_reports).to be_empty
@@ -120,8 +140,8 @@ RSpec.describe "Sending reports and alerts", type: :job do
   end
 
   it "never writes to people who haven't used their key" do
-    other = Fabricate(:user, email: "other@example.com")
-    azure.add_account("other", email: other.email)
+    newcomer = Fabricate(:user, email: "newcomer@example.com")
+    azure.add_account("newcomer", email: newcomer.email)
     update
     expect(run_reports.flat_map(&:to)).to eq([jane.email])
   end
@@ -144,7 +164,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
   end
 
   it "sends alerts by email and notification" do
-    azure.record(sid, Time.now.utc, success: 240)
+    azure.record(sid, 1.minute.ago, success: 240)
     Jobs::DiscourseApimSync.new.execute({})
 
     notification = jane.notifications.sole
@@ -164,7 +184,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
       guide_calls_per_month: 200,
     )
     DiscourseApim::Sync.any_instance.stubs(:catalogue_stale?).returns(false)
-    azure.record(sid, Time.now.utc, success: 240)
+    azure.record(sid, 1.minute.ago, success: 240)
     Jobs::DiscourseApimSync.new.execute({})
 
     email = ActionMailer::Base.deliveries.sole
@@ -175,7 +195,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
 
   it "doesn't send alerts to people who asked for nothing" do
     choose("never")
-    azure.record(sid, Time.now.utc, success: 240)
+    azure.record(sid, 1.minute.ago, success: 240)
     Jobs::DiscourseApimSync.new.execute({})
 
     expect(ActionMailer::Base.deliveries).to be_empty

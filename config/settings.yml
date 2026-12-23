@@ -50,8 +50,3 @@ discourse_apim:
   discourse_apim_timezone:
     type: string
     default: "UTC"
-  discourse_apim_history_days:
-    type: integer
-    default: 730
-    min: 30
-    max: 1500

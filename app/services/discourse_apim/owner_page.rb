@@ -19,6 +19,7 @@ module DiscourseApim
           is_self: own?,
           can_manage: @guardian.can_manage_apim_owner?(@owner),
         },
+        ready: Sync.keys_synced_at.present?,
         synced_at: Sync.last_synced_at,
         out_of_date: Sync.last_synced_at.present? && Sync.last_synced_at < 2.hours.ago,
         keys: keys,
@@ -88,9 +89,10 @@ module DiscourseApim
         rejected: stats.rejected,
         previous_calls: stats.previous_calls,
         average_ms: stats.average_ms,
+        known_from: stats.known_from&.to_date,
         problem: stats.problem,
         allowance: stats.allowance,
-        year: group? ? year(key) : nil,
+        year: group? ? year(key, stats.known_from) : nil,
         needs_attention: Health::NEEDS_ATTENTION.include?(stats.status),
         rate_calls: key.plan&.rate_calls,
         rate_seconds: key.plan&.rate_seconds,
@@ -102,10 +104,11 @@ module DiscourseApim
     end
 
     # Contracts are often by the year, counted from when the key was created
-    def year(key)
+    def year(key, known_from)
       return if !key.azure_created_at
 
       from, _to = SubscriptionYear.current_period(created_at: key.azure_created_at)
+      from = [from, known_from].compact.max
       { calls: key.usages.daily.where(starts_at: from.utc.beginning_of_day..).calls, from: from }
     end
 
@@ -118,7 +121,7 @@ module DiscourseApim
     end
 
     def plans
-      return [] if !Sync.last_synced_at || (group? ? !@guardian.is_admin? : !own?)
+      return [] if !Sync.keys_synced_at || (group? ? !@guardian.is_admin? : !own?)
 
       plans = Plan.offered.where.not(azure_id: owned.map(&:plan_azure_id).compact).order(:name)
       plans = plans.where(self_service: true) if !group?

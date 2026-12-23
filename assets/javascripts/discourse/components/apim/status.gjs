@@ -11,6 +11,7 @@ const ICONS = {
   idle: "moon",
   never_used: "circle-minus",
   suspended: "circle-pause",
+  unknown: "circle-question",
 };
 
 const iconFor = (status) => ICONS[status];

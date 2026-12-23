@@ -21,6 +21,7 @@ en:
         idle: "Not used lately"
         never_used: "Not used yet"
         suspended: "Suspended"
+        unknown: "No usage figures yet"
       advice:
         limit_reached: "Calls are being blocked until your limit resets on %{date}. If you can't wait until then, contact us about another plan."
         near_limit: "If you reach your limit, calls will be blocked until it resets on %{date}. If you're likely to need more, contact us about another plan."
@@ -31,6 +32,7 @@ en:
         suspended: "This key has been turned off, so calls made with it are rejected. Contact us if you think that's wrong."
       last_call: "Last call %{ago}"
       no_calls_yet: "No calls yet"
+      no_calls_since: "No calls since %{date}"
       allowance:
         used: "%{used} of %{limit} calls used"
         used_guide: "%{used} calls this month, from a guide of %{limit}"
@@ -39,6 +41,7 @@ en:
         runs_out: "At this week's rate, the limit will be reached on %{date}."
         guide_note: "This is only a guide. Calls are never blocked for going over it."
         over_guide_note: "Nothing will be blocked, but contact us if you expect to need this many regularly."
+        known_from: "Calls before %{date} aren't included."
         label: "Share of limit used"
       key:
         title: "API key"
@@ -95,6 +98,7 @@ en:
         chart: "%{calls} calls between %{from} and %{to}. The busiest day was %{busiest} with %{most}. Download the CSV for the figures."
         chart_weekly: "%{calls} calls between %{from} and %{to}, shown by week. Download the CSV for the figures."
         week_of: "Week of %{date}"
+        known_from: "Calls before %{date} aren't included, as our records don't go back that far."
       plans:
         no_keys: "You don't have an API key yet"
         no_keys_group: "This group doesn't have an API key yet"
@@ -152,11 +156,11 @@ en:
         first_about: "This reads your plans, keys and usage. It changes nothing in Azure. After that they're kept up to date every ten minutes."
         first_button: "Fetch from Azure"
         first_wait: "Fetching. This can take a minute, and will appear here when it's done."
-        history: "Still fetching older usage, back to %{date} so far. This can take an hour or two."
         error: "The last update from Azure failed: %{error}"
         widespread:
+          silent: "Nobody has made any calls for three days. If that isn't right, check in Azure that your service is still sending its gateway logs to Log Analytics. Weekly and monthly reports will wait until there are some."
           errors: "Most customers are having calls rejected at the same time, so there may be a problem with your service. They haven't been sent alerts about it."
-          quiet: "A lot of customers have gone quiet at the same time. It could be a holiday, or a problem with your service. They haven't been sent alerts about it."
+          quiet: "A lot of customers have gone quiet at the same time. It could be a holiday, or a problem with your service or its logs. They haven't been sent alerts about it."
         day_calls: "Calls, last 24 hours"
         month_calls: "Calls, last 30 days"
         in_use: "Keys used, last 30 days"
@@ -194,6 +198,7 @@ en:
         same: "no change"
         none_before: "from none"
         no_owner: "No owner"
+        not_since: "Not since %{date}"
         reasons:
           limit_reached: "Calls are being blocked until %{date}. All %{limit} have been used."
           near_limit: "%{percent}% of its limit used. At %{limit}, calls will be blocked until %{date}."

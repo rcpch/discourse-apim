@@ -90,8 +90,7 @@ module DiscourseApim
 
     # Days are exact for a calendar month, but not for a period starting mid-morning
     def needs_hours?
-      from = Sync.hourly_from
-      enforced && from.present? && starts_at.beginning_of_hour >= from
+      enforced && starts_at >= @now - Usage::HOURLY_RETENTION
     end
 
     def share

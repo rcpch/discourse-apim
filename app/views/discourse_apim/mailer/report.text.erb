@@ -2,13 +2,13 @@
 
 <% end %><% if group %><%= raw group %>
 <% end %><%= raw heading %>
-<%= raw comparison %>
-<% if idle %>
+<% if comparison %><%= raw comparison %>
+<% end %><% if idle %>
 <%= raw idle %>
 <% end %><% lines.each do |line| %>
 <%= raw line[:name] %>
 <%= raw line[:status] %>
-<%= raw line[:calls] %>, <%= raw line[:comparison] %>
+<%= raw [line[:calls], line[:comparison]].compact.join(", ") %>
 <% if line[:rejected] %><%= raw line[:rejected] %>
 <% end %><% if line[:allowance] %><%= raw line[:allowance] %>
 <% end %><% end %>

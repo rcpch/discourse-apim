@@ -6,18 +6,20 @@
     <p style="margin: 0 0 4px; font-size: 14px; color: #666666;"><%= group %></p>
   <% end %>
   <h1 style="margin: 0 0 4px; font-size: 24px; line-height: 1.3;"><%= heading %></h1>
-  <p style="margin: 0 0 24px; color: #666666;"><%= comparison %></p>
+  <% if comparison %>
+    <p style="margin: 0; color: #666666;"><%= comparison %></p>
+  <% end %>
   <% if idle %>
-    <p style="margin: 0 0 24px;"><%= idle %></p>
+    <p style="margin: 24px 0 0;"><%= idle %></p>
   <% end %>
 
   <% lines.each do |line| %>
-    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #dddddd;">
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top: 24px; border-top: 1px solid #dddddd;">
       <tr>
         <td style="padding: 16px 0;">
           <p style="margin: 0; font-size: 16px; font-weight: bold;"><%= line[:name] %></p>
           <p style="margin: 2px 0 0; font-size: 14px; color: <%= line[:attention] ? "#b3261e" : "#666666" %>; font-weight: <%= line[:attention] ? "bold" : "normal" %>;"><%= line[:status] %></p>
-          <p style="margin: 8px 0 0;"><strong><%= line[:calls] %></strong>, <%= line[:comparison] %></p>
+          <p style="margin: 8px 0 0;"><strong><%= line[:calls] %></strong><%= ", #{line[:comparison]}" if line[:comparison] %></p>
           <% if line[:rejected] %>
             <p style="margin: 4px 0 0;"><%= line[:rejected] %></p>
           <% end %>

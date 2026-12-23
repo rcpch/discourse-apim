@@ -1,25 +1,23 @@
-# Read-only smoke test against a real Azure APIM instance.
+# Read-only smoke test against a real Azure API Management service.
 #
-# Exercises every read the plugin makes through Azure Resource Manager, so you
-# can tell whether the identity you're authenticating as has the permissions the
-# plugin needs. It creates and changes nothing, so it can't check sign up.
+# Exercises every read the plugin makes, so you can tell whether the identity it signs in
+# with has the permissions it needs. It creates and changes nothing, so it can't check
+# signing up or replacing keys.
 #
-# Run it from the Discourse root, with the plugin's site settings configured:
+# Run it from the Discourse root, with the plugin's site settings filled in:
 #
-#   d/exec bundle exec rails runner plugins/discourse-apim/s/azure-smoke-test.rb
+#   bundle exec rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 #
-# Locally that authenticates as your own Azure CLI login (`az login`), which
-# tells you the ARM calls themselves work but says nothing about the production
-# VM's managed identity. On the production VM it authenticates as that managed
-# identity, which is the thing you actually want to verify.
+# It signs in the same way the plugin does. On your own machine that's usually your Azure
+# CLI login (`az login`), which says nothing about what the forum's own identity can do, so
+# run it on the server too.
 
 require_relative "../services/azure_apim"
 
 def check(description, permission)
   print "#{description.ljust(32)} "
   result = yield
-  count = result.is_a?(Array) ? " (#{result.length})" : ""
-  puts "OK#{count}"
+  puts result.is_a?(Array) ? "OK (#{result.length})" : "OK"
   result
 rescue AzureAPIMError => e
   puts "FAILED [#{e.code || "no code"}]"
@@ -29,45 +27,69 @@ rescue AzureAPIMError => e
   nil
 end
 
+def signed_in_with(apim)
+  return "app registration (client secret)" if SiteSetting.discourse_apim_azure_client_secret.present?
+
+  apim.access_token_from_managed_identity ? "managed identity" : "Azure CLI (az login)"
+rescue *AzureAPIM::CONNECTION_ERRORS
+  "Azure CLI (az login)"
+end
+
+abort "Fill in the plugin's Azure settings first." if !DiscourseApim.configured?
+
 apim = AzureAPIM.instance
 
 puts "Service:        #{SiteSetting.discourse_apim_azure_service_name}"
 puts "Resource group: #{SiteSetting.discourse_apim_azure_resource_group_name}"
 puts "Subscription:   #{SiteSetting.discourse_apim_azure_subscription_id}"
+puts "Signing in as:  #{signed_in_with(apim)}"
 puts
 
-token_source =
-  begin
-    apim.access_token_from_managed_identity ? "VM managed identity" : "Azure CLI (az login)"
-  rescue SystemCallError, SocketError, Net::OpenTimeout, Net::ReadTimeout
-    "Azure CLI (az login)"
+service = "Microsoft.ApiManagement/service"
+products = check("List plans", "#{service}/products/read") { apim.list_products }
+
+if (product = products&.first)
+  check("Read a plan's limits", "#{service}/products/policies/read") do
+    apim.product_policy(product: product["name"])
   end
-puts "Authenticating via: #{token_source}"
-puts
-
-check("List products", "service/products/read") { apim.list_products }
-
-usage =
-  check("Read usage reports", "service/reports/read") do
-    apim.usage_by_subscription_since(start_time: 30.days.ago)
+  check("List a plan's APIs", "#{service}/products/apis/read") do
+    apim.list_apis_for_product(product: product["name"])
   end
+end
 
-# The plugin never lists every user or key, so borrow one from the usage report
-row = usage&.find { |r| r["userId"].present? && r["subscriptionId"].present? }
+check("List APIs", "#{service}/apis/read") { apim.list_apis }
+check("List customers", "#{service}/users/read") { apim.list_users }
+keys = check("List keys", "#{service}/subscriptions/read") { apim.list_subscriptions }
 
-if row
-  check("List a user's subscriptions", "service/users/subscriptions/read") do
-    apim.list_subscriptions_for_user(user: row["userId"].split("/").last)
+# Never the built-in key, which opens every API
+key =
+  keys&.find do |k|
+    k["name"] != DiscourseApim::Sync::BUILT_IN_KEY && k.dig("properties", "ownerId").present?
   end
 
-  # The sharp one: Reader and most built-in roles do NOT include listSecrets, but
-  # the plugin can't show anybody an API key without it.
-  check("Show an API key", "service/subscriptions/listSecrets/action") do
-    apim.show_api_keys(sid: row["subscriptionId"].split("/").last)
+if key
+  check("List one customer's keys", "#{service}/users/subscriptions/read") do
+    apim.list_subscriptions_for_user(user: key.dig("properties", "ownerId").split("/").last)
   end
-else
-  puts "List a user's subscriptions      SKIPPED (no keys in the usage report)"
-  puts "Show an API key                  SKIPPED (no keys in the usage report)"
+
+  # The sharp one: Reader and most built-in roles do NOT include listSecrets, but the
+  # plugin can't show anybody their key without it.
+  check("Show a key (not printed)", "#{service}/subscriptions/listSecrets/action") do
+    apim.show_api_keys(sid: key["name"])
+  end
+elsif keys
+  puts "List one customer's keys         SKIPPED (no customers have keys yet)"
+  puts "Show a key (not printed)         SKIPPED (no customers have keys yet)"
+end
+
+logs = "Microsoft.Insights/logs/read, such as through the Monitoring Reader role"
+since = check("Find where the logs start", logs) { apim.first_logged_call }
+
+if since
+  puts "  #{since.utc.to_date}"
+  check("Read the last day's usage", logs) do
+    apim.usage(from: 1.day.ago, to: Time.now, hourly: true)
+  end
 end
 
 exit 1 if @failed

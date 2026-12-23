@@ -64,6 +64,17 @@ export default class ApimUsageChart extends Component {
     });
   }
 
+  // Azure's logs might not go back as far as the chart does
+  get startNote() {
+    const { days, knownFrom } = this.args;
+
+    return knownFrom > days[0].date
+      ? t("usage.known_from", {
+          date: formatDate(knownFrom, { year: "numeric" }),
+        })
+      : null;
+  }
+
   config(bars, weekly) {
     const colors = getCSSColors([
       "--tertiary",
@@ -142,5 +153,8 @@ export default class ApimUsageChart extends Component {
         {{this.draw this.bars this.weekly}}
       ></canvas>
     </div>
+    {{#if this.startNote}}
+      <p class="apim-note">{{this.startNote}}</p>
+    {{/if}}
   </template>
 }

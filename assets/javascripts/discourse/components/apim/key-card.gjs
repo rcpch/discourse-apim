@@ -1,5 +1,5 @@
 import Component from "@glimmer/component";
-import { ago, explainStatus, t } from "../../lib/apim.js";
+import { ago, explainStatus, formatDate, t } from "../../lib/apim.js";
 import ApimAllowance from "./allowance.gjs";
 import ApimKeySecret from "./key-secret.gjs";
 import ApimStatus from "./status.gjs";
@@ -20,10 +20,17 @@ export default class ApimKeyCard extends Component {
   }
 
   get lastCall() {
-    const { last_called_at } = this.args.apiKey;
+    const { last_called_at, known_from } = this.args.apiKey;
 
-    return last_called_at
-      ? t("last_call", { ago: ago(last_called_at) })
+    if (last_called_at) {
+      return t("last_call", { ago: ago(last_called_at) });
+    }
+
+    // It might be older than Azure's logs
+    return known_from
+      ? t("no_calls_since", {
+          date: formatDate(known_from, { year: "numeric" }),
+        })
       : t("no_calls_yet");
   }
 
@@ -60,7 +67,9 @@ export default class ApimKeyCard extends Component {
       <header class="apim-key__header">
         <div>
           <h3 id={{this.headingId}}>{{@apiKey.name}}</h3>
-          <p class="apim-note">{{this.lastCall}}</p>
+          {{#if @usageKnown}}
+            <p class="apim-note">{{this.lastCall}}</p>
+          {{/if}}
         </div>
         <ApimStatus @status={{@apiKey.status}} />
       </header>
@@ -73,7 +82,10 @@ export default class ApimKeyCard extends Component {
       {{/if}}
 
       {{#if @apiKey.allowance}}
-        <ApimAllowance @allowance={{@apiKey.allowance}} />
+        <ApimAllowance
+          @allowance={{@apiKey.allowance}}
+          @knownFrom={{@apiKey.known_from}}
+        />
       {{/if}}
 
       {{#if @apiKey.active}}
@@ -112,7 +124,9 @@ export default class ApimKeyCard extends Component {
         </div>
       {{/if}}
 
-      <ApimUsage @days={{@apiKey.days}} @usageKey={{@apiKey}} />
+      {{#if @usageKnown}}
+        <ApimUsage @days={{@apiKey.days}} @usageKey={{@apiKey}} />
+      {{/if}}
     </section>
   </template>
 }

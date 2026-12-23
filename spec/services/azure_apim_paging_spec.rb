@@ -32,17 +32,17 @@ RSpec.describe AzureAPIM do
 
   it "follows every page when asked" do
     stub_pages(
-      { "value" => [{ "n" => 1 }], "nextLink" => "#{base}/reports/bySubscription?$skip=1" },
+      { "value" => [{ "n" => 1 }], "nextLink" => "#{base}/products?$skip=1" },
       { "value" => [{ "n" => 2 }], "nextLink" => "" }
     )
 
-    expect(apim.usage_by_subscription_since(start_time: Time.utc(2026, 1, 1))).to eq([{ "n" => 1 }, { "n" => 2 }])
+    expect(apim.list_products).to eq([{ "n" => 1 }, { "n" => 2 }])
     expect(apim).to have_received(:perform).twice
   end
 
   it "won't follow a nextLink to another host" do
     stub_pages({ "value" => [], "nextLink" => "https://example.com/steal" })
 
-    expect { apim.usage_by_subscription_since(start_time: Time.utc(2026, 1, 1)) }.to raise_error(AzureAPIMError, /host/)
+    expect { apim.list_products }.to raise_error(AzureAPIMError, /host/)
   end
 end

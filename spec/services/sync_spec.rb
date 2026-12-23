@@ -64,87 +64,84 @@ RSpec.describe DiscourseApim::Sync do
 
     expect(usage(hourly: true)).to eq(Time.utc(2026, 12, 22, 14) => 7)
     expect(usage(hourly: false)).to eq(Time.utc(2026, 12, 22) => 7)
-    expect(key(sid).last_called_at).to eq_time(Time.now)
+    expect(key(sid).last_called_at).to eq_time(Time.utc(2026, 12, 22, 14, 20))
   end
 
-  it "only moves the last call on when there's been another" do
+  it "picks up calls that take hours to reach the logs" do
     azure.record(sid, Time.utc(2026, 12, 22, 14, 5), success: 3)
     sync
-    freeze_time Time.utc(2026, 12, 22, 14, 50)
+    azure.record(sid, Time.utc(2026, 12, 22, 10, 5), success: 1)
     sync
-    expect(key(sid).last_called_at).to eq_time(Time.utc(2026, 12, 22, 14, 30))
 
-    freeze_time Time.utc(2026, 12, 22, 15, 10)
-    azure.record(sid, Time.utc(2026, 12, 22, 14, 58), success: 1)
+    expect(usage(hourly: true).values).to eq([1, 3])
+    expect(usage(hourly: false).values).to eq([4])
+    expect(key(sid).last_called_at).to eq_time(Time.utc(2026, 12, 22, 14, 5))
+  end
+
+  it "fetches everything in the logs the first time, but only the hours it keeps" do
+    azure.first_logged_call = Time.utc(2025, 6, 1, 9, 30)
+    azure.record(sid, Time.utc(2025, 6, 1, 9, 30), success: 8)
+    azure.record(sid, Time.utc(2026, 12, 1, 9, 30), success: 5)
     sync
-    expect(key(sid).last_called_at).to eq_time(Time.utc(2026, 12, 22, 15))
+
+    expect(usage(hourly: false)).to eq(Time.utc(2025, 6, 1) => 8, Time.utc(2026, 12, 1) => 5)
+    expect(usage(hourly: true)).to eq(Time.utc(2026, 12, 1, 9) => 5)
+    expect(described_class.known_from).to eq_time(Time.utc(2025, 6, 1, 9, 30))
   end
 
   it "fills the gap after an outage" do
     sync
     azure.record(sid, Time.utc(2026, 12, 22, 20, 5), success: 1)
-    azure.record(sid, Time.utc(2026, 12, 23, 9, 5), success: 2)
-
-    freeze_time Time.utc(2026, 12, 24, 8)
+    azure.record(sid, Time.utc(2027, 2, 9, 9, 5), success: 2)
+    freeze_time Time.utc(2027, 2, 10, 8)
     sync
 
-    expect(usage(hourly: true).values).to eq([1, 2])
+    expect(usage(hourly: false).values).to eq([1, 2])
+    expect(usage(hourly: true).values).to eq([2])
+  end
+
+  it "starts again if the first time fails part way" do
+    azure.record(sid, Time.utc(2025, 12, 5), success: 1)
+    azure.record(sid, Time.utc(2026, 12, 20), success: 2)
+    fetch = azure.method(:usage)
+    azure.define_singleton_method(:usage) do |from:, **options|
+      raise AzureAPIMError.new("Timed out") if from > Time.utc(2026, 6, 1)
+      fetch.call(from: from, **options)
+    end
+    expect(described_class.run).to eq(false)
+    expect(described_class.last_synced_at).to be_nil
+
+    azure.define_singleton_method(:usage, &fetch)
+    expect(described_class.run).to eq(true)
     expect(usage(hourly: false).values).to eq([1, 2])
   end
 
-  it "catches up after a long outage, even if Azure asks us to slow down" do
-    sync
-    azure.record(sid, Time.utc(2026, 12, 23, 9, 5), success: 1)
-    azure.record(sid, Time.utc(2027, 1, 9, 9, 5), success: 2)
-    freeze_time Time.utc(2027, 1, 10, 8)
+  it "still copies keys when it can't read the logs" do
+    azure.stubs(:first_logged_call).raises(AzureAPIMError.new("No logs"))
 
-    fetch = azure.method(:usage_by_subscription_between)
-    rounds = 0
-    while (described_class.last_synced_at || 1.year.ago) < Time.now && rounds < 10
-      allowed = 110
-      azure.define_singleton_method(:usage_by_subscription_between) do |from:, to:|
-        raise AzureAPIMError.new("Too many requests", status: 429) if (allowed -= 1).negative?
-        fetch.call(from: from, to: to)
-      end
-      described_class.run
-      rounds += 1
-    end
-
-    expect(rounds).to be_between(2, 9)
-    expect(usage(hourly: false).values).to eq([1, 2])
-    expect(usage(hourly: true)).to include(Time.utc(2027, 1, 9, 9) => 2)
+    expect(described_class.run).to eq(false)
+    expect(described_class.last_error).to eq("No logs")
+    expect(described_class.keys_synced_at).to eq_time(Time.now)
+    expect(DiscourseApim::Health.for([key(sid)]).values.sole).to have_attributes(
+      status: "unknown",
+      allowance: nil,
+    )
   end
 
-  it "fetches history back to the first key, a bit at a time" do
-    azure.subscriptions.values.sole["properties"]["createdDate"] = "2026-06-01T09:00:00Z"
-    azure.record(sid, Time.utc(2026, 6, 1, 9, 30), success: 8)
-    azure.record(sid, Time.utc(2026, 12, 1, 9, 30), success: 5)
+  it "starts afresh when it's pointed at a different service" do
+    azure.record(sid, Time.now, success: 1)
     sync
+    SiteSetting.discourse_apim_azure_client_id = "new-login"
+    expect(described_class.keys_synced_at).to be_present
 
-    stub_const(described_class, "BACKFILL_WINDOWS", 100) do
-      # The last two months of days come first
-      expect(described_class.new.backfill).to eq(true)
-      expect(usage(hourly: false)).to eq(Time.utc(2026, 12, 1) => 5)
-      expect(described_class.history_ready?).to eq(false)
+    SiteSetting.discourse_apim_azure_service_name = "other"
+    expect(described_class.keys_synced_at).to be_nil
 
-      rounds = 1
-      rounds += 1 while described_class.new.backfill && rounds < 50
-      # 204 days and 960 hours is 11 full rounds and a bit
-      expect(rounds).to eq(11)
-    end
-
-    expect(usage(hourly: false)).to eq(Time.utc(2026, 6, 1) => 8, Time.utc(2026, 12, 1) => 5)
-    expect(usage(hourly: true)).to eq(Time.utc(2026, 12, 1, 9) => 5)
-    expect(described_class.daily_from).to eq_time(Time.utc(2026, 6, 1))
-    expect(described_class.history_ready?).to eq(true)
-  end
-
-  it "is ready straight away when there's no history to fetch" do
-    azure.subscriptions.values.sole["properties"]["createdDate"] = Time.now.utc.iso8601
+    azure.subscriptions.clear
+    azure.add_account("someone", email: "someone@example.org")
     sync
-
-    expect(described_class.new.backfill).to eq(false)
-    expect(described_class.ready?).to eq(true)
+    expect(DiscourseApim::Key.pluck(:azure_id)).to eq(["free-someone"])
+    expect(DiscourseApim::Usage.count).to eq(0)
   end
 
   it "forgets keys that are deleted from Azure" do
@@ -176,30 +173,15 @@ RSpec.describe DiscourseApim::Sync do
     sync
     azure.subscriptions.clear
 
-    expect(described_class.run).to be_nil
+    expect(described_class.run).to eq(false)
     expect(DiscourseApim::Key.count).to eq(1)
-  end
-
-  it "picks up where it left off when Azure asks us to slow down" do
-    azure.record(sid, Time.utc(2026, 12, 2, 9, 30), success: 5)
-    sync
-    azure.stubs(:usage_by_subscription_between).raises(
-      AzureAPIMError.new("Too many requests", status: 429),
-    )
-    expect(described_class.new.backfill).to eq(true)
-    expect(described_class.last_error).to be_nil
-
-    azure.unstub(:usage_by_subscription_between)
-    expect(described_class.new.backfill).to eq(true)
-    expect(described_class.new.backfill).to eq(false)
-    expect(usage(hourly: false)).to eq(Time.utc(2026, 12, 2) => 5)
   end
 
   it "keeps what it has when Azure fails, and says so" do
     sync
     azure.stubs(:list_subscriptions).raises(AzureAPIMError.new("Forbidden", "AuthorizationFailed"))
 
-    expect(described_class.run).to be_nil
+    expect(described_class.run).to eq(false)
     expect(described_class.last_error).to eq("Forbidden")
     expect(DiscourseApim::Key.count).to eq(1)
 

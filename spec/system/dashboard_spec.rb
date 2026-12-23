@@ -43,13 +43,30 @@ RSpec.describe "API dashboard" do
 
   it "fetches everything from Azure the first time" do
     Jobs.run_immediately!
-    PluginStore.remove("discourse-apim", "last_synced_at")
+    DiscourseApim::Sync.start_afresh
     DiscourseApim::Key.delete_all
     sign_in(admin)
 
     visit("/apim")
     find(".empty-state__cta .btn").click
     expect(page).to have_css(".--customers tbody tr", count: 2)
+  end
+
+  it "shows customers without figures when it can't read the logs" do
+    DiscourseApim::Sync.start_afresh
+    azure.stubs(:first_logged_call).raises(AzureAPIMError.new("Turn on the logs"))
+    DiscourseApim::Sync.run
+    sign_in(admin)
+
+    visit("/apim")
+    expect(page).to have_css(".alert-error", text: "Turn on the logs")
+    expect(page).to have_css(".--customers tbody tr", count: 2)
+    expect(page).to have_css(".--customers thead th", count: 2)
+    expect(page).to have_no_css(".apim-figure, .apim-attention, .apim-chart")
+
+    find("tr[data-key-id='#{key("free-clinic").id}'] .apim-link").click
+    expect(modal).to have_content("clinic@example.com")
+    expect(page).to have_no_css(".apim-customer-modal .apim-usage")
   end
 
   it "shows new figures as soon as they arrive" do

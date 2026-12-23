@@ -189,15 +189,6 @@ RSpec.describe AzureAPIM do
       expect { apim.list_products }.to raise_error(AzureAPIMError, /Could not connect/)
     end
 
-    it "notices when Azure asks us to slow down" do
-      stub_request(:get, "#{arm_base_url}/products?api-version=2022-08-01").to_return(
-        status: 429,
-        body: { error: { code: "SubscriptionRequestsThrottled", message: "Slow down" } }.to_json,
-      )
-
-      expect { apim.list_products }.to raise_error(AzureAPIMError, &:throttled?)
-    end
-
     # Azure returns bare XML for a policy unless we ask for JSON
     it "reads a product's policy" do
       stub_request(
@@ -238,6 +229,110 @@ RSpec.describe AzureAPIM do
       expect { apim.list_subscriptions_for_user(user: "jane") }.to raise_error(
         AzureAPIMError,
         /nextLink/,
+      )
+    end
+  end
+
+  describe "reading the logs" do
+    let(:logs_url) do
+      "https://api.loganalytics.azure.com/v1#{arm_base_url.delete_prefix("https://management.azure.com")}/query"
+    end
+
+    before do
+      stub_request(:get, metadata_url).to_return(body: { access_token: "arm-token" }.to_json)
+      stub_request(
+        :get,
+        metadata_url.sub("https://management.azure.com/", "https://api.loganalytics.io"),
+      ).to_return(body: { access_token: "logs-token" }.to_json)
+    end
+
+    def stub_logs(**response)
+      stub_request(:post, logs_url).with(
+        headers: {
+          "Authorization" => "Bearer logs-token",
+        },
+      ).to_return(**response)
+    end
+
+    def table(rows)
+      columns = rows.first.keys.map { |name| { name: name } }
+      { body: { tables: [{ name: "PrimaryResult", columns: columns, rows: rows.map(&:values) }] }.to_json }
+    end
+
+    it "uses a token of its own, without mixing up the two" do
+      row = { "key" => "free-jane", "starts_at" => "2026-12-01T00:00:00Z", "success" => 3 }
+      logs = stub_logs(**table([row]))
+      stub_request(:get, "#{arm_base_url}/products?api-version=2022-08-01").with(
+        headers: {
+          "Authorization" => "Bearer arm-token",
+        },
+      ).to_return(body: { value: [] }.to_json)
+
+      2.times do
+        rows =
+          apim.usage(from: Time.utc(2026, 12, 1), to: Time.utc(2026, 12, 2, 9, 30), hourly: false)
+        expect(rows).to eq([row])
+        expect(apim.list_products).to eq([])
+      end
+      expect(
+        logs.with do |request|
+          request.body.include?("datetime(2026-12-01T00:00:00Z)") &&
+            request.body.include?("datetime(2026-12-02T09:30:00Z)")
+        end,
+      ).to have_been_requested.twice
+    end
+
+    it "finds where they start" do
+      stub_logs(**table([{ "first_call" => "2025-12-23T01:05:42.4992235Z" }]))
+
+      expect(apim.first_logged_call).to be_within(1).of(Time.utc(2025, 12, 23, 1, 5, 42))
+    end
+
+    it "says what to do when there aren't any" do
+      missing_table = {
+        code: "BadArgumentError",
+        message: "The request had some invalid properties",
+        innererror: {
+          code: "SemanticError",
+          message: "A semantic error occurred.",
+          innererror: {
+            code: "SEM0100",
+            message: "'where' operator: Failed to resolve table or column expression",
+          },
+        },
+      }
+
+      [
+        table([{ "first_call" => nil }]),
+        { status: 204 },
+        { status: 400, body: { error: missing_table }.to_json },
+      ].each do |response|
+        stub_logs(**response)
+        expect { apim.first_logged_call }.to raise_error(AzureAPIMError, /diagnostic setting/)
+      end
+    end
+
+    it "says what to do when it isn't allowed to read them" do
+      error = { code: "InsufficientAccessError", message: "Insufficient access" }
+      stub_logs(status: 403, body: { error: error }.to_json)
+
+      expect { apim.first_logged_call }.to raise_error(AzureAPIMError, /Monitoring Reader/)
+    end
+
+    it "passes on Azure's own reason for anything else" do
+      error = {
+        code: "BadArgumentError",
+        message: "The request had some invalid properties",
+        innererror: {
+          code: "SyntaxError",
+          message: "Unexpected token",
+        },
+      }
+      stub_logs(status: 400, body: { error: error }.to_json)
+
+      expect { apim.query_logs("nonsense") }.to raise_error(
+        AzureAPIMError,
+        "The request had some invalid properties (Unexpected token)",
       )
     end
   end

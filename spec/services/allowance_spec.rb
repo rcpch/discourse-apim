@@ -22,8 +22,6 @@ RSpec.describe DiscourseApim::Allowance do
   end
   let(:allowance) { described_class.for([apim_key], now: now)[apim_key.id] }
 
-  before { PluginStore.set("discourse-apim", "hourly_from", (now - 40.days).iso8601) }
-
   it "counts from when the key was created, like Azure" do
     expect(allowance.starts_at).to eq_time(Time.utc(2026, 11, 30, 9))
     expect(allowance.ends_at).to eq_time(Time.utc(2026, 12, 30, 9))

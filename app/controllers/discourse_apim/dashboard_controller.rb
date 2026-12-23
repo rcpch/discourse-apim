@@ -21,10 +21,7 @@ module DiscourseApim
 
     def refresh
       RateLimiter.new(nil, "apim-refresh", 6, 1.minute).performed!
-
-      # The first time, carry straight on and fetch the history too
-      job = Sync.last_synced_at ? ::Jobs::DiscourseApimRefresh : ::Jobs::DiscourseApimSync
-      ::Jobs.enqueue(job)
+      ::Jobs.enqueue(::Jobs::DiscourseApimSync)
 
       render json: success_json
     end

@@ -52,6 +52,19 @@ export function ago(value) {
   return moment(value).fromNow();
 }
 
+// For staff. Keys can be older than Azure's logs, so "never" isn't always true.
+export function describeLastCall({ last_called_at, known_from }) {
+  if (last_called_at) {
+    return ago(last_called_at);
+  }
+
+  return known_from
+    ? t("dashboard.not_since", {
+        date: formatDate(known_from, { month: "short", year: "numeric" }),
+      })
+    : t("dashboard.details.never");
+}
+
 // Says "<1" rather than 0 when there are some
 export function percentOf(part, whole) {
   if (!whole || !part) {
@@ -64,7 +77,7 @@ export function percentOf(part, whole) {
 
 // The dashboard's table has shorter wording than elsewhere
 export function describeChange(now, before, wording = "usage") {
-  // Still being fetched
+  // Azure's logs don't go back that far
   if (before === null) {
     return null;
   }

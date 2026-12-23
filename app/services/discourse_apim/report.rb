@@ -20,8 +20,9 @@ module DiscourseApim
       lines.sum(&:calls)
     end
 
+    # nil if the logs don't go back that far
     def previous_calls
-      lines.sum(&:previous_calls)
+      lines.sum(&:previous_calls) if lines.all?(&:previous_calls)
     end
 
     def rejected
@@ -39,7 +40,7 @@ module DiscourseApim
       stats = Health.for(keys)
       allowances = allowances(keys, stats)
       now = sums(keys, period)
-      before = sums(keys, @previous)
+      before = sums(keys, @previous) if Sync.known?(@previous.from.in_time_zone("UTC"))
 
       keys
         .map do |key|
@@ -48,12 +49,12 @@ module DiscourseApim
             key: key,
             calls: calls,
             rejected: rejected,
-            previous_calls: before[key.id]&.first.to_i,
+            previous_calls: before && before[key.id]&.first.to_i,
             allowance: allowances[key.id],
             status: stats[key.id].status,
           )
         end
-        .select { |line| line.calls > 0 || line.previous_calls > 0 }
+        .select { |line| line.calls > 0 || line.previous_calls.to_i > 0 }
         .sort_by { |line| -line.calls }
     end
 

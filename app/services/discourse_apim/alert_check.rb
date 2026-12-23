@@ -21,11 +21,20 @@ module DiscourseApim
     WIDESPREAD_QUIET = 1 / 3r
     QUIET_HOURS = 3
 
+    SILENT_AFTER = 3.days
     STALE_AFTER = 14.days
 
-    # Whether "errors" or "quiet" is happening to lots of keys now, for the dashboard
+    # Whether "errors" or "quiet" is happening to lots of keys now, or "silent" if nobody's
+    # making any calls, for the dashboard
     def self.widespread(now: Time.now.utc)
+      return "silent" if silent?
       %w[errors quiet].find { |kind| last_widespread(kind)&.after?(now - 2.hours) }
+    end
+
+    # When nobody has made a call for days, the logs are more likely to have stopped
+    def self.silent?
+      synced_at = Sync.last_synced_at
+      synced_at.present? && !Usage.daily.exists?(starts_at: (synced_at - SILENT_AFTER)..)
     end
 
     def self.last_widespread(kind)
@@ -214,8 +223,7 @@ module DiscourseApim
     end
 
     def enough_history?
-      from = Sync.hourly_from
-      @keys.any? && from.present? && from <= @until - WEEKS.weeks - MAX_QUIET
+      @keys.any? && Sync.known?(@until - WEEKS.weeks - MAX_QUIET)
     end
 
     # Yields { hour => calls } for each key that hasn't been used for a while

@@ -13,11 +13,12 @@ module ::Jobs
 
     def execute(_args)
       return if !SiteSetting.discourse_apim_reports_enabled || !DiscourseApim.configured?
-      return if SiteSetting.disable_emails == "yes" || !DiscourseApim::Sync.ready?
+      return if SiteSetting.disable_emails == "yes" || !DiscourseApim::Sync.up_to_date?
       return if DiscourseApim::TimeWindows.zone.now.hour < SEND_FROM_HOUR
 
       today = DiscourseApim::TimeWindows.today
       synced_at = DiscourseApim::Sync.last_synced_at
+      silent = DiscourseApim::AlertCheck.silent?
 
       owners.each do |owner|
         DiscourseApim::Recipient
@@ -29,6 +30,9 @@ module ::Jobs
             period = DiscourseApim::TimeWindows.latest(frequency, today: today)
             next if today < period.due_on || today > period.due_on + GRACE_DAYS[frequency]
             next if synced_at < (period.to + 1).in_time_zone("UTC")
+            next if !DiscourseApim::Sync.known?(period.from.in_time_zone("UTC"))
+            # Rather than tell everyone they've stopped. In a launch, no calls is news.
+            next if silent && frequency != "daily"
 
             send_once(recipient, frequency, period)
           end

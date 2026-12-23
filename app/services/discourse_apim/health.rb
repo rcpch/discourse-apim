@@ -21,16 +21,21 @@ module DiscourseApim
         :day_rejected,
         :allowance,
         :alerts,
+        # Whether we've been able to read the logs
+        :usage_known,
+        # Set if the key is older than the logs, so it might have been used before then
+        :known_from,
         keyword_init: true,
       ) do
         def status(now = Time.now.utc)
           return "suspended" if !key.active?
+          return "unknown" if !usage_known
           return "limit_reached" if allowance&.blocking?
           return "gone_quiet" if alerts.key?("quiet")
           return "failing" if alerts.key?("errors") || Health.failing?(day_calls, day_rejected)
           return "near_limit" if allowance&.near_limit?
           return "over_guide" if allowance&.over_guide?
-          return "never_used" if !key.last_called_at
+          return known_from ? "idle" : "never_used" if !key.last_called_at
           return "idle" if key.last_called_at < now - IDLE_AFTER
           "working"
         end
@@ -66,8 +71,10 @@ module DiscourseApim
           .pluck(:key_id, Arel.sql("SUM(#{Usage::TOTAL})"), Arel.sql("SUM(#{Usage::REJECTED})"))
           .to_h { |id, calls, rejected| [id, [calls, rejected]] }
       alerts = Alert.open.where(key_id: ids).order(:id).group_by(&:key_id)
-      allowances = Allowance.for(keys, now: now)
-      has_previous = Sync.history_ready?
+      usage_known = Sync.last_synced_at.present?
+      allowances = usage_known ? Allowance.for(keys, now: now) : {}
+      known_from = Sync.known_from
+      previous_known = Sync.known?(since - DAYS.days)
 
       keys.to_h do |key|
         month = months[key.id]
@@ -78,13 +85,14 @@ module DiscourseApim
             key: key,
             calls: month&.calls.to_i,
             rejected: month&.rejected.to_i,
-            # Until we've fetched it, nil rather than looking like there was none
-            previous_calls: has_previous ? month&.previous_calls.to_i : nil,
+            previous_calls: previous_known ? month&.previous_calls.to_i : nil,
             average_ms: month&.average_ms&.round,
             day_calls: day_calls,
             day_rejected: day_rejected,
             allowance: allowances[key.id],
             alerts: (alerts[key.id] || []).to_h { |alert| [alert.kind, alert.details] },
+            usage_known: usage_known,
+            known_from: known_from&.after?(key.azure_created_at || known_from) ? known_from : nil,
           ),
         ]
       end

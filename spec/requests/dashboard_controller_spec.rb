@@ -37,7 +37,6 @@ RSpec.describe DiscourseApim::DashboardController do
   end
 
   it "shows totals and every key" do
-    PluginStore.set("discourse-apim", "hourly_from", 2.days.ago.iso8601)
     sign_in(staff)
     get "/apim/dashboard.json"
 
@@ -184,6 +183,24 @@ RSpec.describe DiscourseApim::DashboardController do
     get "/apim/dashboard.json"
     expect(response.parsed_body).to include("error" => "Forbidden")
     expect(response.parsed_body["keys"].size).to eq(1)
+  end
+
+  it "leaves figures blank when they aren't known, rather than showing none" do
+    azure.first_logged_call = 2.hours.ago
+    DiscourseApim::Sync.start_afresh
+    sync
+    sign_in(staff)
+    get "/apim/dashboard.json"
+
+    expect(response.parsed_body["totals"]).to include(
+      "day_calls" => nil,
+      "previous_calls" => nil,
+      "calls" => 100,
+    )
+    expect(response.parsed_body["keys"].sole).to include(
+      "known_from" => 2.hours.ago.utc.to_date.iso8601,
+      "previous_calls" => nil,
+    )
   end
 
   it "exports customers without letting names run as formulas" do

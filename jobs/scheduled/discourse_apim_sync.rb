@@ -9,12 +9,7 @@ module ::Jobs
       return if !DiscourseApim.configured?
 
       DiscourseApim::Recipient.delete_orphans
-
-      sync = DiscourseApim::Sync.run
-      return if !sync
-
-      sync.backfill
-      return if !DiscourseApim::Sync.ready?
+      return if !DiscourseApim::Sync.run
 
       DiscourseApim::AlertCheck.new.run.each do |alert|
         if SiteSetting.discourse_apim_alerts_enabled && alert.key.owner

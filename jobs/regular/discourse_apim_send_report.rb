@@ -12,7 +12,7 @@ module ::Jobs
 
       if report.calls.zero? && args[:frequency] != "daily"
         # Say so once, then stay quiet until it's used again
-        return if report.previous_calls.zero? || recipient.idle_notice_at
+        return if report.previous_calls.to_i.zero? || recipient.idle_notice_at
         recipient.update!(idle_notice_at: Time.now)
       elsif recipient.idle_notice_at
         recipient.update!(idle_notice_at: nil)

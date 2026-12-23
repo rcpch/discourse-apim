@@ -17,6 +17,7 @@ register_asset "stylesheets/apim.scss"
   circle-xmark
   circle-pause
   circle-minus
+  circle-question
   triangle-exclamation
   moon
   rotate
@@ -29,10 +30,16 @@ module ::DiscourseApim
   PLUGIN_NAME = "discourse-apim"
   NOTIFICATION_TYPE = 2871
 
+  # Which service this is for
+  SERVICE_SETTINGS = %i[
+    discourse_apim_azure_service_name
+    discourse_apim_azure_subscription_id
+    discourse_apim_azure_resource_group_name
+  ]
+
   def self.configured?
-    SiteSetting.discourse_apim_enabled && SiteSetting.discourse_apim_azure_service_name.present? &&
-      SiteSetting.discourse_apim_azure_subscription_id.present? &&
-      SiteSetting.discourse_apim_azure_resource_group_name.present?
+    SiteSetting.discourse_apim_enabled &&
+      SERVICE_SETTINGS.all? { |name| SiteSetting.get(name).present? }
   end
 
   def self.owner_name(owner)
@@ -58,7 +65,6 @@ after_initialize do
   require_relative "services/subscription_year"
   require_relative "jobs/scheduled/discourse_apim_sync"
   require_relative "jobs/scheduled/discourse_apim_schedule_reports"
-  require_relative "jobs/regular/discourse_apim_refresh"
   require_relative "jobs/regular/discourse_apim_send_report"
   require_relative "jobs/regular/discourse_apim_send_alert"
   require_relative "jobs/regular/discourse_apim_send_mailbox_confirmation"
@@ -68,6 +74,10 @@ after_initialize do
   Notification.types[:discourse_apim_alert] = DiscourseApim::NOTIFICATION_TYPE
 
   reloadable_patch { ::Guardian.prepend(DiscourseApim::GuardianExtension) }
+
+  on(:site_setting_changed) do |name|
+    DiscourseApim::Sync.start_afresh if DiscourseApim::SERVICE_SETTINGS.include?(name.to_sym)
+  end
 
   add_to_serializer(:site, :apim_configured) { DiscourseApim.configured? }
   add_to_serializer(:current_user, :can_see_apim_dashboard) { scope.can_see_apim_dashboard? }

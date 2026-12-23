@@ -9,7 +9,12 @@ import EmailGroupUserChooser from "discourse/select-kit/components/email-group-u
 import DButton from "discourse/ui-kit/d-button";
 import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-spinner";
 import DModal from "discourse/ui-kit/d-modal";
-import { ago, explainStatus, formatDate, t } from "../../lib/apim.js";
+import {
+  describeLastCall,
+  explainStatus,
+  formatDate,
+  t,
+} from "../../lib/apim.js";
 import ApimAllowance from "../apim/allowance.gjs";
 import ApimStatus from "../apim/status.gjs";
 import ApimUsage from "../apim/usage.gjs";
@@ -45,11 +50,6 @@ export default class ApimCustomer extends Component {
 
   get created() {
     return formatDate(this.apiKey.created_at, { year: "numeric" });
-  }
-
-  get lastCall() {
-    const { last_called_at } = this.apiKey;
-    return last_called_at ? ago(last_called_at) : t("dashboard.details.never");
   }
 
   get mailto() {
@@ -155,8 +155,10 @@ export default class ApimCustomer extends Component {
                 <a href={{this.mailto}}>{{this.apiKey.azure_email}}</a>
               </dd>
             {{/if}}
-            <dt>{{t "dashboard.details.last_call"}}</dt>
-            <dd>{{this.lastCall}}</dd>
+            {{#if @model.usageKnown}}
+              <dt>{{t "dashboard.details.last_call"}}</dt>
+              <dd>{{describeLastCall this.apiKey}}</dd>
+            {{/if}}
             <dt>{{t "dashboard.details.created"}}</dt>
             <dd>{{this.created}}</dd>
             <dt>{{t "dashboard.details.in_azure"}}</dt>
@@ -215,12 +217,15 @@ export default class ApimCustomer extends Component {
             <ApimAllowance
               @allowance={{this.apiKey.allowance}}
               @forStaff={{true}}
+              @knownFrom={{this.apiKey.known_from}}
             />
           {{/if}}
 
-          <DConditionalLoadingSpinner @condition={{not this.days}}>
-            <ApimUsage @days={{this.days}} @usageKey={{this.apiKey}} />
-          </DConditionalLoadingSpinner>
+          {{#if @model.usageKnown}}
+            <DConditionalLoadingSpinner @condition={{not this.days}}>
+              <ApimUsage @days={{this.days}} @usageKey={{this.apiKey}} />
+            </DConditionalLoadingSpinner>
+          {{/if}}
         </div>
       </:body>
       <:footer>

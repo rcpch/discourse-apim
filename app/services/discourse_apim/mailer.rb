@@ -189,6 +189,8 @@ module DiscourseApim
     end
 
     def comparison(calls, previous, report)
+      return if !previous
+
       name = t("report.previous.#{report.frequency}")
       number = number_to_delimited(previous)
       return t("report.none_before", period: name) if previous.zero?

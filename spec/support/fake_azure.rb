@@ -3,8 +3,10 @@
 # Enough of Azure API Management to sync from, sign up to, and read keys back
 class FakeAzure
   attr_reader :users, :subscriptions, :products, :calls, :replaced
+  attr_accessor :first_logged_call
 
   def initialize
+    @first_logged_call = Time.utc(2025, 12, 1)
     @users = {}
     @subscriptions = {}
     @calls = Hash.new { |hash, sid| hash[sid] = [] }
@@ -125,19 +127,20 @@ class FakeAzure
 
   def replace_key(sid:, slot:) = @replaced << [sid, slot]
 
-  def usage_by_subscription_between(from:, to:)
-    @subscriptions.keys.map do |sid|
-      sums = @calls[sid].select { |time, _| time >= from && time < to }.map(&:last)
-      total = ->(name) { sums.sum { |counts| counts[name] } }
-      {
-        "subscriptionId" => "/subscriptions/#{sid}",
-        "callCountSuccess" => total[:success],
-        "callCountBlocked" => total[:blocked],
-        "callCountFailed" => total[:failed],
-        "callCountOther" => total[:other],
-        "callCountTotal" => sums.sum { |counts| counts.values.sum },
-        "apiTimeAvg" => 80.0,
-      }
+  def usage(from:, to:, hourly:)
+    @calls.flat_map do |sid, calls|
+      calls
+        .select { |time, _| time >= from && time < to }
+        .group_by { |time, _| hourly ? time.beginning_of_hour : time.beginning_of_day }
+        .map do |starts_at, batch|
+          sums = batch.map(&:last).reduce { |a, b| a.merge(b) { |_, x, y| x + y } }
+          sums.stringify_keys.merge(
+            "key" => sid,
+            "starts_at" => starts_at.utc.iso8601,
+            "average_ms" => 80.0,
+            "last_call" => batch.map(&:first).max.utc.iso8601(7),
+          )
+        end
     end
   end
 end

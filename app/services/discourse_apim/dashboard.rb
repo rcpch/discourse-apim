@@ -19,9 +19,9 @@ module DiscourseApim
     def as_json(*)
       {
         message_bus_last_id: MessageBus.last_id(CHANNEL),
+        ready: Sync.keys_synced_at.present?,
         synced_at: Sync.last_synced_at,
-        history_from: Sync.daily_from,
-        history_loading: !Sync.history_ready?,
+        known_from: Sync.known_from&.to_date,
         error: Sync.last_error,
         widespread: AlertCheck.widespread,
         can_manage: @guardian.is_admin?,
@@ -107,6 +107,7 @@ module DiscourseApim
         previous_calls: stats.previous_calls,
         rejected: stats.rejected,
         average_ms: stats.average_ms,
+        known_from: stats.known_from&.to_date,
         allowance: stats.allowance,
         last_called_at: key.last_called_at,
         created_at: key.azure_created_at,
@@ -137,10 +138,11 @@ module DiscourseApim
       timed = rows.select { |row| row[:average_ms] }
 
       {
-        # Until we've fetched it, nil rather than looking like there were none
-        day_calls: Sync.day_ready? ? stats.values.sum(&:day_calls) : nil,
+        # nil if the logs don't go back that far, rather than looking like there were none
+        day_calls: Sync.known?(24.hours.ago) ? stats.values.sum(&:day_calls) : nil,
         calls: calls,
-        previous_calls: Sync.history_ready? ? rows.sum { |row| row[:previous_calls] } : nil,
+        previous_calls:
+          rows.all? { |row| row[:previous_calls] } ? rows.sum { |row| row[:previous_calls] } : nil,
         rejected: rows.sum { |row| row[:rejected] },
         active_keys: rows.count { |row| row[:calls] > 0 },
         keys: rows.size,

@@ -35,7 +35,9 @@ const editLabel = (plan) => t("dashboard.plans.set", { name: plan.name });
           <tr>
             <th scope="col">{{t "dashboard.plans.name"}}</th>
             <th class="--calls" scope="col">{{t "dashboard.plans.keys"}}</th>
-            <th class="--calls" scope="col">{{t "dashboard.plans.calls"}}</th>
+            {{#if @usageKnown}}
+              <th class="--calls" scope="col">{{t "dashboard.plans.calls"}}</th>
+            {{/if}}
             <th scope="col">{{t "dashboard.plans.limit"}}</th>
             <th scope="col">{{t "dashboard.plans.sign_up"}}</th>
             {{#if @canManage}}
@@ -53,12 +55,14 @@ const editLabel = (plan) => t("dashboard.plans.set", { name: plan.name });
                 </span>
                 {{formatNumber plan.keys}}
               </td>
-              <td class="--calls">
-                <span class="apim-table__label">
-                  {{t "dashboard.plans.calls"}}
-                </span>
-                {{formatNumber plan.calls}}
-              </td>
+              {{#if @usageKnown}}
+                <td class="--calls">
+                  <span class="apim-table__label">
+                    {{t "dashboard.plans.calls"}}
+                  </span>
+                  {{formatNumber plan.calls}}
+                </td>
+              {{/if}}
               <td>
                 <span class="apim-table__label">
                   {{t "dashboard.plans.limit"}}

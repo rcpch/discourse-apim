@@ -5,26 +5,27 @@ require "json"
 class AzureAPIMError < StandardError
   attr_reader :code
 
-  def initialize(msg, code=nil, status: nil)
+  def initialize(msg, code=nil)
     @code = code
-    @status = status
     super(msg)
-  end
-
-  # Azure only allows about 100 usage reports a minute
-  def throttled?
-    @status == 429
   end
 end
 
 class AzureAPIM
-  # The ARM APIs we call are normally quick, but the usage reports aggregate a
-  # lot of analytics data and can be slow to respond. Net::HTTP's defaults are
-  # 60s for both, and we'd rather fail faster than that for everything except
-  # the usage report.
+  MANAGEMENT_URL = "https://management.azure.com"
+  MANAGEMENT_AUDIENCE = "https://management.azure.com/"
+
+  # Azure Monitor, where the gateway's logs are. Older Microsoft Entra tenants only know
+  # it by its old name, so that's what we have to ask for an access token for.
+  LOGS_URL = "https://api.loganalytics.azure.com/v1"
+  LOGS_AUDIENCE = "https://api.loganalytics.io"
+
+  # The ARM APIs we call are normally quick, but adding up a busy service's logs can
+  # be slow. Net::HTTP's defaults are 60s for both, and we'd rather fail faster than
+  # that for everything except the logs.
   DEFAULT_OPEN_TIMEOUT = 10
   DEFAULT_READ_TIMEOUT = 30
-  USAGE_READ_TIMEOUT = 180
+  LOGS_READ_TIMEOUT = 180
 
   # Azure and the CLI both hand out tokens with at least 5 minutes left
   TOKEN_CACHE_TIME = 4.minutes
@@ -38,7 +39,8 @@ class AzureAPIM
     @tenant_id = tenant_id
     @client_id = client_id
     @client_secret = client_secret
-    @base_url = "https://management.azure.com/subscriptions/#{subscription_id}/resourceGroups/#{resource_group_name}/providers/Microsoft.ApiManagement/service/#{service_name}"
+    @resource_id = "/subscriptions/#{subscription_id}/resourceGroups/#{resource_group_name}/providers/Microsoft.ApiManagement/service/#{service_name}"
+    @base_url = "#{MANAGEMENT_URL}#{@resource_id}"
   end
 
   def self.instance
@@ -70,12 +72,12 @@ class AzureAPIM
   # Both the instance metadata service and the CLI cache the token they return until shortly
   # before it expires, so it's fine to call this on every request rather than caching it
   # ourselves.
-  def get_access_token
-    return access_token_from_client_secret if @client_secret.present?
-    return access_token_from_cli if @use_cli
+  def get_access_token(audience = MANAGEMENT_AUDIENCE)
+    return access_token_from_client_secret(audience) if @client_secret.present?
+    return access_token_from_cli(audience) if @use_cli
 
     token = begin
-      access_token_from_managed_identity
+      access_token_from_managed_identity(audience)
     rescue *CONNECTION_ERRORS
       # There's no metadata service to talk to outside of an Azure VM (eg. local dev).
       nil
@@ -87,20 +89,23 @@ class AzureAPIM
     # Fall back to the Azure CLI, and if that works remember to do so next time so we don't
     # pay the metadata service's connection timeout on every request. In production there's
     # no CLI, so a blip in the metadata service must not stop us trying it again.
-    access_token_from_cli.tap { @use_cli = true }
+    access_token_from_cli(audience).tap { @use_cli = true }
   end
 
-  def cached_access_token
-    if !@access_token || @access_token_cached_at < TOKEN_CACHE_TIME.ago
-      @access_token = get_access_token
-      @access_token_cached_at = Time.now
+  def cached_access_token(audience)
+    @access_tokens ||= {}
+    token, cached_at = @access_tokens[audience]
+
+    if !token || cached_at < TOKEN_CACHE_TIME.ago
+      token = get_access_token(audience)
+      @access_tokens[audience] = [token, Time.now]
     end
 
-    @access_token
+    token
   end
 
   # https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow
-  def access_token_from_client_secret
+  def access_token_from_client_secret(audience)
     url = UrlHelper.encode_and_parse("https://login.microsoftonline.com/#{@tenant_id}/oauth2/v2.0/token")
 
     request = Net::HTTP::Post.new(url)
@@ -108,7 +113,7 @@ class AzureAPIM
       "grant_type" => "client_credentials",
       "client_id" => @client_id,
       "client_secret" => @client_secret,
-      "scope" => "https://management.azure.com/.default",
+      "scope" => "#{audience.chomp("/")}/.default",
     )
 
     response = send_to_azure(url, request, DEFAULT_READ_TIMEOUT)
@@ -129,8 +134,8 @@ class AzureAPIM
 
   # Returns nil rather than raising if this doesn't look like a VM with a managed identity,
   # so the caller can fall back to the CLI.
-  def access_token_from_managed_identity
-    url = UrlHelper.encode_and_parse("http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://management.azure.com/")
+  def access_token_from_managed_identity(audience = MANAGEMENT_AUDIENCE)
+    url = UrlHelper.encode_and_parse("http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=#{audience}")
 
     request = Net::HTTP::Get.new(url)
     request['Metadata'] = 'true'
@@ -146,10 +151,10 @@ class AzureAPIM
     nil
   end
 
-  def access_token_from_cli
+  def access_token_from_cli(audience)
     # Not running on a VM with a managed identity - fall back to the Azure CLI, eg. for local dev
     output = begin
-      `az account get-access-token --resource https://management.azure.com/ 2>/dev/null`
+      `az account get-access-token --resource #{audience} 2>/dev/null`
     rescue Errno::ENOENT
       ""
     end
@@ -162,7 +167,7 @@ class AzureAPIM
 
     if token.nil?
       raise AzureAPIMError.new(
-        "Could not get an Azure access token. On an Azure VM this comes from the managed " \
+        "Could not get an Azure access token for #{audience}. On an Azure VM this comes from the managed " \
         "identity, which needs an RBAC role assignment (eg. API Management Service " \
         "Contributor) on the resource group. Elsewhere (eg. local development) install the " \
         "Azure CLI and run `az login`."
@@ -207,9 +212,9 @@ class AzureAPIM
     end
   end
 
-  def perform(method, url, endpoint, body, read_timeout)
+  def perform(method, url, endpoint, body, read_timeout, audience: MANAGEMENT_AUDIENCE)
     request = method.new(url)
-    request['Authorization'] = "Bearer #{cached_access_token}"
+    request['Authorization'] = "Bearer #{cached_access_token(audience)}"
     # Without this, policies come back as bare XML
     request['Accept'] = "application/json"
 
@@ -236,13 +241,17 @@ class AzureAPIM
       # the top level message is just "One or more fields contain incorrect values:"
       details = (error['details'] || [])
         .map { |d| [d['target'], d['message']].compact.join(": ") }
-        .reject { |d| d.empty? }
-        .join("; ")
 
+      # For the logs, the actual reason is inside one or more layers of general ones
+      inner = error['innererror']
+      inner = inner['innererror'] while inner&.key?('innererror')
+      details << inner['message'].to_s if inner
+
+      details = details.reject { |d| d.empty? }.join("; ")
       message = error['message'] || "Azure returned an error without an explanation (status #{response.code})"
       message = "#{message} (#{details})" unless details.empty?
 
-      raise AzureAPIMError.new(message, error['code'], status: response.code.to_i)
+      raise AzureAPIMError.new(message, error['code'])
     end
 
     json
@@ -346,25 +355,56 @@ class AzureAPIM
     request(Net::HTTP::Post, "subscriptions/#{sid}/regenerate#{slot.capitalize}Key")
   end
 
-  # Totals for every subscription between two times. Azure only supports
-  # inclusive ranges, and ignores fractions of a second.
-  def usage_by_subscription_between(from:, to:)
-    format = "%Y-%m-%dT%H:%M:%S"
+  # When the first call in the logs was made. Azure says there are none, rather than that
+  # we're not allowed to see them, so having none is an error.
+  def first_logged_call
+    time = query_logs("ApiManagementGatewayLogs | summarize first_call = min(TimeGenerated)").dig(0, "first_call")
+    raise AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing")) if time.nil?
 
-    request(Net::HTTP::Get, "reports/bySubscription", follow_pages: true, read_timeout: USAGE_READ_TIMEOUT, params: {
-      "$filter": "timestamp ge datetime'#{from.utc.strftime(format)}' and timestamp le datetime'#{(to - 1.second).utc.strftime(format)}'"
-    })
+    Time.iso8601(time)
   end
 
-  # Usage totals per subscription from start_time until now. There's a row for every
-  # subscription in the service, so this can span several pages.
-  # https://learn.microsoft.com/en-us/rest/api/apimanagement/reports/list-by-subscription?view=rest-apimanagement-2022-08-01&tabs=HTTP
-  #
-  # Aggregating a whole usage year is slow, so this gets a much longer
-  # timeout than the other calls.
-  def usage_by_subscription_since(start_time:)
-    request(Net::HTTP::Get, "reports/bySubscription", follow_pages: true, read_timeout: USAGE_READ_TIMEOUT, params: {
-      "$filter": "timestamp ge datetime'#{start_time.utc.strftime("%Y-%m-%dT%H:%M:%S")}'"
-    })
+  # Calls made with each key between two times, by UTC day or hour. They usually take a
+  # minute or two to appear, and now and then appear twice. If the caller hung up there's
+  # no response code, and Azure's own figures count that as successful, so we do too.
+  def usage(from:, to:, hourly:)
+    query_logs(<<~KQL)
+      ApiManagementGatewayLogs
+      | where TimeGenerated >= datetime(#{from.utc.iso8601}) and TimeGenerated < datetime(#{to.utc.iso8601})
+      | where isnotempty(ApimSubscriptionId)
+      | distinct CorrelationId, TimeGenerated, ApimSubscriptionId, ResponseCode, TotalTime
+      | summarize
+          calls = count(),
+          success = countif(ResponseCode < 400),
+          blocked = countif(ResponseCode in (401, 403, 429)),
+          failed = countif(ResponseCode >= 500),
+          average_ms = avg(TotalTime),
+          last_call = max(TimeGenerated)
+        by key = ApimSubscriptionId, starts_at = bin(TimeGenerated, #{hourly ? "1h" : "1d"})
+      | extend other = calls - success - blocked - failed
+    KQL
+  end
+
+  # Rows from a query over this service's own logs. They get there through a diagnostic
+  # setting on the service, and reading them needs a role that nothing else here does.
+  # https://learn.microsoft.com/en-us/azure/azure-monitor/logs/api/azure-resource-queries
+  def query_logs(query)
+    url = URI.parse("#{LOGS_URL}#{@resource_id}/query")
+    body = JSON.generate(query: query)
+    json = perform(Net::HTTP::Post, url, "logs", body, LOGS_READ_TIMEOUT, audience: LOGS_AUDIENCE)
+
+    # A workspace that's never had any logs has nothing to send back
+    table = json['tables']&.first || raise(AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing")))
+    names = table['columns'].map { |column| column['name'] }
+    table['rows'].map { |row| names.zip(row).to_h }
+  rescue AzureAPIMError => e
+    # Azure doesn't say what to do about either of these
+    if e.code == "InsufficientAccessError"
+      raise AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_forbidden"), e.code)
+    elsif e.message.include?("Failed to resolve table")
+      raise AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing"), e.code)
+    end
+
+    raise
   end
 end
