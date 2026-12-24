@@ -52,7 +52,7 @@ module DiscourseApim
       return text if found.empty?
 
       removed = I18n.t("discourse_apim.key_removed", locale: SiteSetting.default_locale)
-      text.gsub(Regexp.union(found.keys), removed)
+      text.gsub(Regexp.union(found.keys)) { removed }
     end
 
     def initialize(record, text, before)

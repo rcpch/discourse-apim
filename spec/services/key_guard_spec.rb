@@ -68,6 +68,12 @@ RSpec.describe DiscourseApim::KeyGuard do
     )
   end
 
+  it "never puts a key back, whatever admins change the wording to" do
+    TranslationOverride.upsert!("en", "discourse_apim.key_removed", "[\\0 removed]")
+
+    expect(described_class.clean("My key is #{secret}")).to eq("My key is [\\0 removed]")
+  end
+
   it "leaves everything else alone" do
     raw = "An upload called #{SecureRandom.hex}, and some_other_very_long_name"
     expect(create_post(user: jane, raw: raw).raw).to eq(raw)
