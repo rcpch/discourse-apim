@@ -147,6 +147,13 @@ RSpec.describe DiscourseApim::CustomerHealth do
       expect(clinic[:limit]).to have_attributes(used: 250)
     end
 
+    it "leaves out what they used on another plan" do
+      add_calls("paid-council", [10, 50], 1500)
+      add_calls("paid-council", 5, 300)
+      key("paid-council").update!(plan_changed_at: 7.days.ago)
+      expect(council[:limit]).to have_attributes(used: 300, limit: 2000)
+    end
+
     it "is for whichever key came closest, if the one they use most has a limit" do
       add_key("ward", "ward@clinic.example")
       add_calls("free-clinic", 1, 100)

@@ -110,6 +110,18 @@ RSpec.describe DiscourseApim::AlertCheck do
       add_usage(apim_key, (now + 30.days).beginning_of_hour, hourly: true, success: 80)
       expect(check(now + 30.days)).to eq([%w[k limit_75]])
     end
+
+    it "starts again on another plan" do
+      use(100, at: now - 3.hours)
+      expect(check).to eq([%w[k limit_100]])
+
+      apim_key.update!(plan_changed_at: now - 1.hour)
+      expect(check).to be_empty
+      expect(DiscourseApim::Alert.open).to be_empty
+
+      add_usage(apim_key, now.beginning_of_hour, hourly: true, success: 100)
+      expect(check).to eq([%w[k limit_100]])
+    end
   end
 
   describe "errors" do

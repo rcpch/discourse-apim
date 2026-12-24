@@ -53,6 +53,22 @@ RSpec.describe DiscourseApim::FollowUps do
     )
   end
 
+  it "forgets that they reached a limit once they're on another plan" do
+    add_calls("free-clinic", 0..29, 8)
+    add_blocked("free-clinic", [3, 10], 41)
+    plan("premium").update!(quota_calls: 300, quota_seconds: 30.days.to_i)
+    azure.move_subscription(sid: "free-clinic", product: "premium")
+    sync
+    expect(found).to be_empty
+
+    freeze_time 5.days.from_now
+    add_blocked("free-clinic", 1, 60)
+    expect(list[:customers].sole).to include(
+      kind: "blocked",
+      reasons: [start_with("60 calls were blocked on 1 day of the last 90")],
+    )
+  end
+
   describe "without Azure's logs, which say why each call was blocked" do
     before { PluginStore.set("discourse-apim", "logs_problem", "Not allowed") }
 

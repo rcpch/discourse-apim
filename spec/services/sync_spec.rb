@@ -34,6 +34,19 @@ RSpec.describe DiscourseApim::Sync do
     )
   end
 
+  it "notes when a key was moved to another plan" do
+    sync
+    expect(key(sid).plan_changed_at).to be_nil
+
+    azure.move_subscription(sid:, product: "paid")
+    sync
+    expect(key(sid).plan_changed_at).to eq_time(Time.utc(2026, 12, 22, 14, 30))
+
+    freeze_time 10.minutes.from_now
+    sync
+    expect(key(sid).plan_changed_at).to eq_time(Time.utc(2026, 12, 22, 14, 30))
+  end
+
   it "remembers the time a key was created, as that's when its limit resets" do
     sync
 

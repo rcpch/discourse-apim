@@ -154,7 +154,9 @@ module DiscourseApim
     def above_guide(key)
       return 0 if !key.monthly_calls || key.plan&.quota_tracked?
 
-      months.sum { |month| [by_month[[key.id, month.starts_on]].to_i - key.monthly_calls, 0].max }
+      months.sum do |month|
+        [by_month_on_plan[[key.id, month.starts_on]].to_i - key.monthly_calls, 0].max
+      end
     end
 
     def started_on(keys)
@@ -226,6 +228,12 @@ module DiscourseApim
 
     def by_month
       @by_month ||= Usage.daily.where(starts_at: period.days).successful_by_month
+    end
+
+    # A guide says nothing about calls they made on another plan
+    def by_month_on_plan
+      @by_month_on_plan ||=
+        Usage.daily.on_current_plan.where(starts_at: period.days).successful_by_month
     end
 
     # The same days of the year before. nil if we don't have them all.

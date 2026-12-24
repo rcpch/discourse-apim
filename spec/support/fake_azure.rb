@@ -163,6 +163,10 @@ class FakeAzure
     }
   end
 
+  def move_subscription(sid:, product:)
+    @subscriptions[sid]["properties"]["scope"] = "/products/#{product}"
+  end
+
   def show_api_keys(sid:)
     { "primaryKey" => secret(sid, "primary"), "secondaryKey" => secret(sid, "secondary") }
   end

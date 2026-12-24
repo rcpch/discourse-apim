@@ -116,6 +116,17 @@ RSpec.describe DiscourseApim::UsageReport do
       expect(organisation("clinic.example", "2026-07")).to have_attributes(above_guide: 0)
     end
 
+    it "doesn't hold calls made on another plan against a guide" do
+      calls_on("paid-council", Date.new(2026, 5, 6), 2100)
+      calls_on("paid-council", Date.new(2026, 5, 7), 2300)
+      key("paid-council").update!(plan_changed_at: Time.utc(2026, 5, 6, 14))
+
+      expect(organisation("council.example", "2026-05")).to have_attributes(
+        calls: 4400,
+        above_guide: 300,
+      )
+    end
+
     it "includes keys that no longer work, but not your own" do
       calls_on("free-clinic", Date.new(2026, 5, 6), 10)
       calls_on("paid-council", Date.new(2026, 5, 6), 20)

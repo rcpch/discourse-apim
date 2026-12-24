@@ -36,12 +36,17 @@ export default class ApimAllowance extends Component {
     return t("allowance.note");
   }
 
-  // Azure's figures might not go back to when this period started
+  // Azure's figures might not go back to when this period started, or the key could have been
+  // on another plan for some of it
   get startNote() {
-    const { allowance, knownFrom } = this.args;
+    const { starts_at, counts_from } = this.args.allowance;
+    const [from] = [this.args.knownFrom, counts_from.slice(0, 10)]
+      .filter(Boolean)
+      .sort()
+      .reverse();
 
-    return knownFrom > allowance.starts_at.slice(0, 10)
-      ? t("allowance.known_from", { date: formatDate(knownFrom) })
+    return from > starts_at.slice(0, 10)
+      ? t("allowance.known_from", { date: formatDate(from) })
       : null;
   }
 

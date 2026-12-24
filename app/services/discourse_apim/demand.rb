@@ -28,7 +28,7 @@ module DiscourseApim
           start = @now.beginning_of_day - (DAYS - 1).days
           from = [start, Sync.errors_known_from&.beginning_of_day].compact.max
           turned_away = TurnedAway.by_day(limited, from)
-          successful = by_day(Usage.daily, turned_away.keys, from, "SUM(success)")
+          successful = by_day(turned_away.keys, from, "SUM(success)")
 
           turned_away.to_h do |key, days|
             tried = days.merge(successful[key] || {}) { |_, a, b| a + b }
@@ -102,8 +102,8 @@ module DiscourseApim
     private
 
     # { key => { date => calls } }
-    def by_day(scope, keys, from, sum)
-      by_key(scope.where(starts_at: from..), keys, Arel.sql("starts_at::date"), sum)
+    def by_day(keys, from, sum)
+      by_key(keys, from, Arel.sql("starts_at::date"), sum)
     end
 
     def most_in_30_days(days)
@@ -113,25 +113,27 @@ module DiscourseApim
     # { key => { first of the month => calls } }
     def successful_by_month(keys)
       month = Arel.sql("DATE_TRUNC('month', starts_at)::date")
-      by_key(Usage.daily.where(starts_at: first_month..), keys, month, "SUM(success)")
+      by_key(keys, first_month, month, "SUM(success)")
     end
 
     # { key => { when its limit had last reset => calls } }
     def successful_by_period(keys)
       from = [first_month, *keys.map { |key| key.limit_reset_at(@now) }].min
 
-      by_day(Usage.daily, keys, from.beginning_of_day, "SUM(success)").to_h do |key, days|
+      by_day(keys, from.beginning_of_day, "SUM(success)").to_h do |key, days|
         # Most of the day's calls were probably on the same side of a reset as midday
         periods = days.group_by { |date, _| key.limit_reset_at(date.in_time_zone("UTC").midday) }
         [key, periods.transform_values { |rows| rows.sum(&:last) }]
       end
     end
 
-    def by_key(scope, keys, period, sum)
+    def by_key(keys, from, period, sum)
       ids = keys.index_by(&:id)
 
-      scope
-        .where(key_id: ids.keys)
+      Usage
+        .daily
+        .on_current_plan
+        .where(key_id: ids.keys, starts_at: from..)
         .group(:key_id, period)
         .pluck(:key_id, period, Arel.sql("#{sum}::bigint"))
         .group_by(&:first)

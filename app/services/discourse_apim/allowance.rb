@@ -7,7 +7,7 @@ module DiscourseApim
   class Allowance
     NEARLY = 0.75
 
-    attr_reader :limit, :starts_at, :ends_at, :enforced, :used
+    attr_reader :limit, :starts_at, :ends_at, :counts_from, :enforced, :used
     attr_accessor :daily_rate
 
     # Returns { key id => allowance } for the keys that have a limit
@@ -40,11 +40,18 @@ module DiscourseApim
 
       if plan&.quota_tracked?
         starts_at = key.limit_reset_at(now)
-        new(plan.quota_calls, starts_at, starts_at + plan.quota_seconds, now, enforced: true)
+        ends_at = starts_at + plan.quota_seconds
+        limit = plan.quota_calls
       elsif guide
         starts_at = now.beginning_of_month
-        new(guide, starts_at, starts_at.next_month, now, enforced: false)
+        ends_at = starts_at.next_month
+        limit = guide
+      else
+        return
       end
+
+      moved_at = key.plan_changed_at
+      new(limit, starts_at, ends_at, now, enforced: plan&.quota_tracked? || false, moved_at:)
     end
 
     def self.sums(allowances, hourly)
@@ -54,7 +61,7 @@ module DiscourseApim
         allowances.map do |id, a|
           # The nearest hour, as these rarely start on one
           from =
-            hourly ? (a.starts_at + 30.minutes).beginning_of_hour : a.starts_at.beginning_of_day
+            hourly ? (a.counts_from + 30.minutes).beginning_of_hour : a.counts_from.beginning_of_day
           times = [from, a.ends_at].map { |time| "'#{time.to_formatted_s(:db)}'::timestamp" }
           "(#{id.to_i}, #{times.join(", ")})"
         end
@@ -73,10 +80,12 @@ module DiscourseApim
     end
     private_class_method :sums
 
-    def initialize(limit, starts_at, ends_at, now, enforced:)
+    def initialize(limit, starts_at, ends_at, now, enforced:, moved_at: nil)
       @limit = limit
       @starts_at = starts_at
       @ends_at = ends_at
+      # What it used on another plan isn't part of this one's allowance
+      @counts_from = moved_at&.between?(starts_at, now) ? moved_at : starts_at
       @now = now
       @enforced = enforced
       @used = 0
@@ -90,7 +99,7 @@ module DiscourseApim
 
     # Days are exact for a calendar month, but not for a period starting mid-morning
     def needs_hours?
-      enforced && starts_at >= @now - Usage::HOURLY_RETENTION
+      (enforced || counts_from > starts_at) && counts_from >= @now - Usage::HOURLY_RETENTION
     end
 
     # Such as daily. Getting close to one of these is normal for some keys.
@@ -134,6 +143,7 @@ module DiscourseApim
         percent: (share * 100).floor,
         enforced: enforced,
         starts_at: starts_at,
+        counts_from: counts_from,
         ends_at: ends_at,
         resets_often: resets_often?,
         runs_out_at: runs_out_at,

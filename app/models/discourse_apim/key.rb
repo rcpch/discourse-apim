@@ -116,6 +116,11 @@ module DiscourseApim
       created + ((time - created) / plan.quota_seconds).floor * plan.quota_seconds
     end
 
+    # Compared with another copy of it. Keys that aren't on a plan can be for one API.
+    def same_plan?(other)
+      [plan_azure_id, api_azure_id] == [other.plan_azure_id, other.api_azure_id]
+    end
+
     # What it can call
     def api_ids
       return plan&.api_ids || [] if plan_azure_id

@@ -152,6 +152,8 @@ Causes are kept by day for 400 days. They go back as far as your logs did when t
 
 **Guide limits** are for plans where you want people to know what's expected but never want to cut them off. They're set on the dashboard, for a plan or for one key, and count successful calls in each calendar month. If a plan has a quota in Azure as well, that's the one people see.
 
+If a key is moved to another plan, only calls made since then count towards the new plan's limit or guide. We don't know whether Azure does the same for limits it enforces, so a key could reach one sooner than its page says, until the first time it resets.
+
 Limits that reset more than once a day, or never, are described on the page but not tracked. The figures aren't detailed enough for the first, and might not go back far enough for the second.
 
 ## Statuses

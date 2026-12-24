@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DiscourseApim
-  # Calls that Azure blocked because a key had used up its plan's limit
+  # Calls that Azure blocked because a key had used up the limit of the plan it's on now
   class TurnedAway
     # The reports miss a few calls, and we don't know what time of day the rest were
     NEARLY_ALL = 0.9
@@ -52,7 +52,9 @@ module DiscourseApim
         .group(:key_id, Arel.sql("starts_at::date"))
         .sum(column)
         .each_with_object({}) do |((id, date), calls), found|
-          (found[by_id[id]] ||= {})[date] = calls.to_i
+          key = by_id[id]
+          next if key.plan_changed_at && date <= key.plan_changed_at.to_date
+          (found[key] ||= {})[date] = calls.to_i
         end
     end
     private_class_method :add_up

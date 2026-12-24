@@ -66,7 +66,7 @@ module DiscourseApim
         next if reached.empty?
 
         # Going straight from 50% to 100% should only send one alert
-        period = allowance.starts_at.iso8601
+        period = allowance.counts_from.iso8601
         known =
           Alert.where(key_id: key_id, period: period, kind: Alert::LIMIT_KINDS.keys).pluck(:kind)
         most = reached.first
@@ -148,7 +148,7 @@ module DiscourseApim
         .where(kind: Alert::LIMIT_KINDS.keys)
         .each do |alert|
           allowance = @allowances[alert.key_id]
-          current = allowance && allowance.starts_at.iso8601 == alert.period
+          current = allowance && allowance.counts_from.iso8601 == alert.period
           if !current || allowance.share < Alert::LIMIT_KINDS[alert.kind]
             alert.update!(resolved_at: @now)
           end

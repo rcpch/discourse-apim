@@ -28,8 +28,7 @@ module DiscourseApim
         next changes << ["created", key] if !old
 
         changes << [key.state, key] if key.state != old.state
-        moved = old.slice(:plan_azure_id, :api_azure_id) != key.slice(:plan_azure_id, :api_azure_id)
-        changes << ["moved", key, { from: old.name }] if moved
+        changes << ["moved", key, { from: old.name }] if !key.same_plan?(old)
       end
 
       if changes.size > MOST_AT_ONCE

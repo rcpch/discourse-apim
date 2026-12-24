@@ -17,6 +17,14 @@ module DiscourseApim
     scope :daily, -> { where(hourly: false) }
     scope :hourly, -> { where(hourly: true) }
     scope :between, ->(from, to) { where(starts_at: from...to) }
+    # Leaves out calls from before a key was moved to the plan it's on now, as they don't count
+    # towards what that allows. For daily figures, that's from the day after.
+    scope :on_current_plan,
+          -> do
+            joins(:key).where(
+              "discourse_apim_keys.plan_changed_at IS NULL OR starts_at > discourse_apim_keys.plan_changed_at",
+            )
+          end
 
     def self.calls
       sum(Arel.sql(TOTAL)).to_i

@@ -143,8 +143,10 @@ module DiscourseApim
         model.where.not(key_id: Key.select(:id)).delete_all
       end
       Owners.new(users.values).update
+      after = keys_by_azure_id
+      note_moves(before, after)
       # They're all new to us the first time
-      TeamNotice.changed_in_azure(before, keys_by_azure_id) if self.class.keys_synced_at
+      TeamNotice.changed_in_azure(before, after) if self.class.keys_synced_at
     end
 
     def store_key(subscription)
@@ -158,6 +160,12 @@ module DiscourseApim
 
     def keys_by_azure_id
       Key.includes(:plan, :api, :user, :group).index_by(&:azure_id)
+    end
+
+    # Azure doesn't say when, but this is within a few minutes
+    def note_moves(before, after)
+      moved = after.select { |id, key| before.key?(id) && !key.same_plan?(before[id]) }
+      Key.where(id: moved.values).update_all(plan_changed_at: @now)
     end
 
     def usage

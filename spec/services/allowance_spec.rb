@@ -112,6 +112,36 @@ RSpec.describe DiscourseApim::Allowance do
     expect(allowance).to have_attributes(limit: 250, enforced: true)
   end
 
+  describe "when the key was moved to this plan part of the way through" do
+    before do
+      apim_key.update!(plan_changed_at: Time.utc(2026, 12, 20, 9))
+      add_usage(apim_key, Time.utc(2026, 12, 20, 8), hourly: true, success: 100)
+      add_usage(apim_key, Time.utc(2026, 12, 20, 9), hourly: true, success: 10)
+      add_usage(apim_key, Time.utc(2026, 12, 20), hourly: false, success: 110)
+    end
+
+    it "only counts calls since then towards a limit, which resets when it would have" do
+      expect(allowance).to have_attributes(
+        used: 10,
+        counts_from: eq_time(Time.utc(2026, 12, 20, 9)),
+        starts_at: eq_time(Time.utc(2026, 11, 30, 9)),
+        ends_at: eq_time(Time.utc(2026, 12, 30, 9)),
+      )
+    end
+
+    it "only counts calls since then towards a guide" do
+      plan.update!(quota_calls: nil, quota_seconds: nil, guide_calls_per_month: 2000)
+      expect(allowance).to have_attributes(used: 10, enforced: false)
+    end
+
+    it "counts everything once that period is over" do
+      add_usage(apim_key, Time.utc(2027, 1, 2, 9), hourly: true, success: 30)
+
+      later = described_class.for([apim_key], now: Time.utc(2027, 1, 3))[apim_key.id]
+      expect(later).to have_attributes(used: 30, counts_from: later.starts_at)
+    end
+  end
+
   it "is nothing for a key without a limit" do
     plan.update!(quota_calls: nil)
     expect(allowance).to be_nil
