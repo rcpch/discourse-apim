@@ -72,11 +72,12 @@ module ::DiscourseApim
 end
 
 require_relative "lib/discourse_apim/engine"
+# In production, everything in app/ is loaded before the block below runs
+require_relative "services/azure_apim"
 
 after_initialize do
   require_relative "lib/discourse_apim/time_windows"
   require_relative "lib/discourse_apim/guardian_extension"
-  require_relative "services/azure_apim"
   require_relative "services/azure_user_id"
   require_relative "services/subscription_year"
   require_relative "jobs/scheduled/discourse_apim_sync"

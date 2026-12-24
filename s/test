@@ -21,6 +21,10 @@ run() {
   docker exec -u discourse:discourse -w /src -e RAILS_ENV=test -e LOAD_PLUGINS=1 "$CONTAINER" "$@"
 }
 
+# Production loads every file as it starts, but the tests only load what they use. With CI set,
+# Discourse loads them all here too.
+run env CI=1 bundle exec rails runner 'puts "Every file loads"'
+
 # Browser tests use whatever was last built, so build the plugin's JavaScript first.
 # Discourse builds the styles, but only notices they've changed without this file.
 run bash -c 'rm -f tmp/cache/assets/test/stylesheet-manifest-test_*'
