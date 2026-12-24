@@ -30,5 +30,10 @@ module DiscourseApim
     def self.calls_by_group
       sum(Arel.sql(TOTAL))
     end
+
+    # { [key ID, first of the month] => successful calls }
+    def self.successful_by_month
+      group(:key_id, Arel.sql("DATE_TRUNC('month', starts_at)::date")).sum(:success)
+    end
   end
 end

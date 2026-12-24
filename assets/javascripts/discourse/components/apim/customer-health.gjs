@@ -6,7 +6,6 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
   ago,
@@ -21,27 +20,16 @@ import {
 } from "../../lib/apim.js";
 import ApimCustomer from "../modal/apim-customer.gjs";
 import ApimFigure from "./figure.gjs";
-import ApimFilters from "./filters.gjs";
 import ApimMeter from "./meter.gjs";
 import ApimMonthBars from "./month-bars.gjs";
 import ApimNote from "./note.gjs";
+import ApimOrganisationKeys from "./organisation-keys.gjs";
+import ApimOrganisationList from "./organisation-list.gjs";
 import ApimStaffHeader from "./staff-header.gjs";
 
 const AGREED = ["paying", "free", "unknown"];
 
-const FILTERS = {
-  all: () => true,
-  to_do: ({ steps }) => steps.length,
-  ...Object.fromEntries(
-    AGREED.map((agreed) => [
-      agreed,
-      (organisation) => agreedWith(organisation) === agreed,
-    ])
-  ),
-};
-
-const filterLabel = (id) =>
-  AGREED.includes(id) ? t(`agreed.${id}`) : t(`health.filters.${id}`);
+const matchesAgreed = (id) => (organisation) => agreedWith(organisation) === id;
 const agreed = (organisation) => t(`agreed.${agreedWith(organisation)}`);
 const plans = ({ keys }) => [...new Set(keys.map(({ name }) => name))];
 const several = ({ keys }) => keys.length > 1;
@@ -74,7 +62,7 @@ function figure(label, organisations) {
     calls: formatNumber(
       organisations.reduce((sum, organisation) => sum + organisation.calls, 0)
     ),
-    organisations: t("health.organisations", {
+    organisations: t("organisations.count", {
       count,
       number: formatNumber(count),
     }),
@@ -87,8 +75,6 @@ export default class ApimCustomerHealth extends Component {
   @service siteSettings;
 
   @tracked newData = null;
-  @tracked filter = "all";
-  @tracked search = "";
 
   exportUrl = getURL("/apim/health-report/organisations.csv");
 
@@ -130,7 +116,8 @@ export default class ApimCustomerHealth extends Component {
       can_manage &&
       organisations.some(
         (organisation) =>
-          !organisation.purposes.length || FILTERS.unknown(organisation)
+          !organisation.purposes.length ||
+          agreedWith(organisation) === "unknown"
       )
     );
   }
@@ -141,7 +128,7 @@ export default class ApimCustomerHealth extends Component {
     return [
       figure(t("health.total"), organisations),
       ...AGREED.map((id) =>
-        figure(filterLabel(id), organisations.filter(FILTERS[id]))
+        figure(t(`agreed.${id}`), organisations.filter(matchesAgreed(id)))
       ),
     ];
   }
@@ -157,63 +144,19 @@ export default class ApimCustomerHealth extends Component {
     return t("health.since", { month: formatMonth(this.data.limits_from) });
   }
 
-  // Everything except the filter, so its counts match what choosing it shows
-  get searched() {
-    const terms = this.search.trim().toLowerCase();
-
-    return this.data.organisations.filter(
-      ({ name, contact, purposes, keys }) =>
-        !terms ||
-        [
-          name,
-          contact,
-          ...purposes,
-          ...keys.flatMap((key) => [key.customer, key.azure_email, key.name]),
-        ].some((value) => value?.toLowerCase().includes(terms))
-    );
-  }
-
   get filters() {
-    return Object.entries(FILTERS)
-      .map(([id, matches]) => ({
+    return [
+      {
+        id: "to_do",
+        label: t("health.to_do"),
+        matches: ({ steps }) => steps.length,
+      },
+      ...AGREED.map((id) => ({
         id,
-        count: this.searched.filter(matches).length,
-        used: this.data.organisations.some(matches),
-      }))
-      .filter(({ id, used }) => used || id === this.filter)
-      .map(({ id, count }) => ({
-        id,
-        selected: id === this.filter,
-        label: `${filterLabel(id)} (${formatNumber(count)})`,
-      }));
-  }
-
-  get organisations() {
-    return this.searched.filter(FILTERS[this.filter]);
-  }
-
-  get showing() {
-    const [count, total] = [
-      this.organisations.length,
-      this.data.organisations.length,
+        label: t(`agreed.${id}`),
+        matches: matchesAgreed(id),
+      })),
     ];
-    return count < total
-      ? t("health.showing", {
-          count: total,
-          shown: formatNumber(count),
-          number: formatNumber(total),
-        })
-      : null;
-  }
-
-  @action
-  chooseFilter(filter) {
-    this.filter = filter;
-  }
-
-  @action
-  type(event) {
-    this.search = event.target.value;
   }
 
   @action
@@ -302,28 +245,17 @@ export default class ApimCustomerHealth extends Component {
             {{/each}}
           </dl>
 
-          <div class="apim-health__controls">
-            <DFilterInput
-              aria-label={{t "health.search"}}
-              placeholder={{t "health.search"}}
-              @filterAction={{this.type}}
-              @icons={{hash left="magnifying-glass"}}
-              @value={{this.search}}
-            />
-            <ApimFilters
-              @filters={{this.filters}}
-              @onChoose={{this.chooseFilter}}
-            />
-            <p class="apim-note" role="status">{{this.showing}}</p>
-          </div>
-
-          {{#if this.organisations}}
+          <ApimOrganisationList
+            @filters={{this.filters}}
+            @organisations={{this.data.organisations}}
+            as |organisations|
+          >
             <div class="apim-table-container">
               <table class="apim-table --health">
                 <thead>
                   <tr>
                     <th class="--customer" scope="col">
-                      {{t "health.columns.organisation"}}
+                      {{t "organisations.name"}}
                     </th>
                     <th class="--agreed" scope="col">{{t "agreed.label"}}</th>
                     <th class="--calls" scope="col">
@@ -346,31 +278,13 @@ export default class ApimCustomerHealth extends Component {
                   </tr>
                 </thead>
                 <tbody>
-                  {{#each this.organisations key="id" as |organisation|}}
+                  {{#each organisations key="id" as |organisation|}}
                     <tr data-key-id={{organisation.id}}>
                       <td class="--customer">
-                        {{#if (several organisation)}}
-                          <strong>{{wrapAddress organisation.name}}</strong>
-                          <ul>
-                            {{#each organisation.keys key="id" as |key|}}
-                              <li>
-                                <button
-                                  class="apim-link"
-                                  type="button"
-                                  {{on "click" (fn this.open key)}}
-                                >{{wrapAddress key.title}}</button>
-                              </li>
-                            {{/each}}
-                          </ul>
-                        {{else}}
-                          {{#each organisation.keys as |key|}}
-                            <button
-                              class="apim-link"
-                              type="button"
-                              {{on "click" (fn this.open key)}}
-                            >{{wrapAddress organisation.name}}</button>
-                          {{/each}}
-                        {{/if}}
+                        <ApimOrganisationKeys
+                          @onOpen={{this.open}}
+                          @organisation={{organisation}}
+                        />
                         {{#each organisation.purposes as |purpose|}}
                           <p>{{purpose}}</p>
                         {{/each}}
@@ -465,9 +379,7 @@ export default class ApimCustomerHealth extends Component {
                 </tbody>
               </table>
             </div>
-          {{else}}
-            <p class="apim-note">{{t "health.no_matches"}}</p>
-          {{/if}}
+          </ApimOrganisationList>
         {{/if}}
       </section>
     </div>

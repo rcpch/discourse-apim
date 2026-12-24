@@ -40,7 +40,7 @@ module DiscourseApim
     end
 
     def csv_rows
-      so_far = I18n.t("discourse_apim.csv.so_far", month: month_name(months.last))
+      so_far = I18n.t("discourse_apim.so_far", period: month_name(months.last))
       headings = ->(names) { names.map { |name| I18n.t("discourse_apim.csv.#{name}") } }
 
       organisations
@@ -81,15 +81,14 @@ module DiscourseApim
 
     def describe(name, keys)
       working = working(keys)
-      titles = titles(working)
-      # Where there can only be one of something, it's from the key they use most now
-      busiest = working.first
-      agreed = keys.find { |key| key.active? && key.agreed == "paying" } || busiest
+      organisation = Organisation.new(name, working | keys, domains)
+      titles = organisation.titles(working)
+      agreed = organisation.agreed_key
 
       {
-        id: busiest.id,
+        id: organisation.busiest.id,
         name: name,
-        contact: (working | keys).filter_map { |key| domains.contact_for(key) }.first,
+        contact: organisation.contact,
         purposes: working.filter_map(&:purpose).uniq,
         arrangement: agreed.arrangement,
         plan_agreed: agreed.plan&.agreed,
@@ -110,16 +109,6 @@ module DiscourseApim
       working = keys.select(&:active?)
       used = working.select { |key| used?(key) }
       (used.presence || working).sort_by { |key| [-rows[key.id][:calls], -year[key.id].to_i] }
-    end
-
-    # What to call each key, by ID, if there are several
-    def titles(keys)
-      return {} if keys.one?
-
-      same = keys.map(&:customer).tally
-      keys.to_h do |key|
-        [key.id, same[key.customer] > 1 ? "#{key.customer} (#{key.name})" : key.customer]
-      end
     end
 
     # Whichever came closest. nil if there isn't one for the key they use most, as that's the
@@ -195,8 +184,7 @@ module DiscourseApim
     end
 
     def by_month
-      month = Arel.sql("DATE_TRUNC('month', starts_at)::date")
-      @by_month ||= Usage.daily.where(starts_at: first_month..).group(:key_id, month).sum(:success)
+      @by_month ||= Usage.daily.where(starts_at: first_month..).successful_by_month
     end
 
     def known_months

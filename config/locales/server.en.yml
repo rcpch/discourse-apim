@@ -25,6 +25,7 @@ en:
     discourse_apim_timezone: "Timezone for report dates and times, such as Europe/London. Reports are sent from 8am."
   discourse_apim:
     all_apis: "All APIs"
+    so_far: "%{period} so far"
     errors:
       azure: "Azure didn't respond as expected. Please try again in a few minutes."
       suspended: "Your key for this plan has been suspended. Please contact us."
@@ -206,7 +207,6 @@ en:
       reference: "Azure subscription ID"
       year: "Successful calls, last 12 months"
       year_before: "Successful calls, the 12 months before"
-      so_far: "%{month} so far"
       most_used: "Most used of limit"
       next_steps: "What to do next"
       reasons: "Why"

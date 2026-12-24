@@ -383,19 +383,8 @@ en:
         print: "Print"
         printed: "%{site}, %{date}"
         total: "Calls, last 12 months"
-        organisations:
-          one: "%{number} organisation"
-          other: "%{number} organisations"
-        search: "Search by organisation, person or plan"
-        filters:
-          all: "All"
-          to_do: "Something to do"
-        showing:
-          one: "Showing %{shown} of %{number} organisation."
-          other: "Showing %{shown} of %{number} organisations."
-        no_matches: "No organisations match."
+        to_do: "Something to do"
         columns:
-          organisation: "Organisation"
           calls: "Calls, 12 months"
           limit: "Closest to limit"
           next: "What to do next"
@@ -406,6 +395,17 @@ en:
         group_members: "People in %{group}"
         no_limit: "No limit"
         nothing: "Nothing"
+      organisations:
+        name: "Organisation"
+        count:
+          one: "%{number} organisation"
+          other: "%{number} organisations"
+        search: "Search by organisation, person or plan"
+        all: "All"
+        showing:
+          one: "Showing %{shown} of %{number} organisation."
+          other: "Showing %{shown} of %{number} organisations."
+        no_matches: "No organisations match."
       team_report:
         title: "Summary emails"
         about: "Calls, who to contact, your biggest customers, and who's started or stopped. Sent to %{email}. Everyone chooses for themselves."

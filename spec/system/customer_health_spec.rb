@@ -48,13 +48,13 @@ RSpec.describe "Customer health" do
 
     find("[data-filter='free']").click
     expect(page).to have_css(".apim-table.--health tbody tr", count: 1)
-    expect(page).to have_css("[role='status']", text: "Showing 1 of 3 organisations.")
+    expect(page).to have_content("Showing 1 of 3 organisations.")
 
     find("[data-filter='all']").click
     find(".filter-input").fill_in(with: "TEST@app")
     expect(page).to have_css(".apim-table.--health tbody tr", count: 1, text: "app.example")
     find(".filter-input").fill_in(with: "nobody")
-    expect(page).to have_content(I18n.t("js.discourse_apim.health.no_matches"))
+    expect(page).to have_content(I18n.t("js.discourse_apim.organisations.no_matches"))
   end
 
   it "keeps up with what's recorded about each key" do

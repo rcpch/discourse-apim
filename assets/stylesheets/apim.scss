@@ -1152,6 +1152,21 @@
   }
 }
 
+.apim-organisation-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.apim-organisation-keys {
+  list-style: none;
+
+  // Less than the organisation they belong to
+  .apim-link {
+    font-weight: normal;
+  }
+}
+
 .apim-month-bars {
   display: block;
   width: 100%;
@@ -1169,24 +1184,9 @@
     display: none;
   }
 
-  &__controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  ul {
-    list-style: none;
-  }
-
   th.--calls,
   th.--limit {
     white-space: normal;
-  }
-
-  // Less than the organisation they belong to
-  li .apim-link {
-    font-weight: normal;
   }
 
   .--customer {
