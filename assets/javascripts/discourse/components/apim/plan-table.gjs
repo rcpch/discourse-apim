@@ -1,4 +1,3 @@
-import { fn } from "@ember/helper";
 import DButton from "discourse/ui-kit/d-button";
 import { formatNumber, t } from "../../lib/apim.js";
 import { describeLimits } from "./plans.gjs";

@@ -1,6 +1,4 @@
 import Component from "@glimmer/component";
-import { fn } from "@ember/helper";
-import { on } from "@ember/modifier";
 import { explainStatus, t } from "../../lib/apim.js";
 import ApimStatus from "./status.gjs";
 
