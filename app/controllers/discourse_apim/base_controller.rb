@@ -45,7 +45,7 @@ module DiscourseApim
       )
     end
 
-    def send_csv(filename, rows)
+    def send_csv(filename, rows, dated: true)
       # Spreadsheets run cells starting with these as formulas
       safe =
         rows.map do |row|
@@ -54,7 +54,7 @@ module DiscourseApim
       send_data(
         "\uFEFF" + safe.map { |row| CSV.generate_line(row) }.join,
         type: "text/csv; charset=utf-8",
-        filename: "#{filename}-#{Date.today.iso8601}.csv",
+        filename: "#{[filename, *(Date.today.iso8601 if dated)].join("-")}.csv",
       )
     end
   end

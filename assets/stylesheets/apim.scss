@@ -1167,6 +1167,121 @@
   }
 }
 
+.apim-usage-report {
+  &__period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+
+    h2 {
+      margin-inline-end: auto;
+    }
+  }
+
+  &__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin: 0;
+    }
+
+    select {
+      width: auto;
+      margin: 0;
+    }
+  }
+
+  &__bars {
+    width: 6em;
+  }
+
+  .d-table__row {
+    border-top: 1px solid var(--content-border-color);
+  }
+
+  .d-table__cell {
+    vertical-align: top;
+  }
+
+  .--number {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+
+    @include viewport.from(lg) {
+      white-space: nowrap;
+    }
+  }
+
+  .--empty {
+    @include viewport.until(md) {
+      display: none;
+    }
+  }
+}
+
+.apim-usage-months {
+  width: 100%;
+  border-collapse: collapse;
+
+  tbody tr {
+    border-top: 1px solid var(--content-border-color);
+  }
+
+  th,
+  td {
+    padding: var(--space-2);
+    font-weight: normal;
+    text-align: start;
+  }
+
+  thead th {
+    color: var(--primary-high);
+    vertical-align: bottom;
+  }
+
+  // Keeps the month and year on one line, where there's room
+  tbody th {
+    @include viewport.from(sm) {
+      min-width: 8em;
+    }
+  }
+
+  .--calls,
+  .--count {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .--bar {
+    width: 30%;
+  }
+
+  &__bar {
+    height: 0.625em;
+    background: var(--tertiary);
+  }
+
+  @include viewport.until(sm) {
+    font-size: var(--font-down-1);
+
+    th,
+    td {
+      padding-inline: var(--space-1);
+    }
+
+    .--bar {
+      width: 0;
+      padding: 0;
+    }
+  }
+}
+
 .apim-month-bars {
   display: block;
   width: 100%;

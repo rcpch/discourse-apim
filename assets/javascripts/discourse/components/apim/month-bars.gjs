@@ -5,8 +5,8 @@ const HEIGHT = 24;
 const BAR = 6;
 const GAP = 2;
 
-// Calls in each month, small enough to go in a table. The last month isn't over yet, so it's
-// paler than the rest.
+// Calls in each month, small enough to go in a table. This month isn't over yet, so it's paler
+// than the rest.
 export default class ApimMonthBars extends Component {
   get most() {
     return Math.max(...this.args.calls);
@@ -24,12 +24,17 @@ export default class ApimMonthBars extends Component {
     });
   }
 
+  get thisMonth() {
+    const month = moment.utc().format("YYYY-MM");
+    return this.args.months.findIndex((date) => date.startsWith(month));
+  }
+
   get finished() {
-    return this.bars.slice(0, -1).join("");
+    return this.bars.filter((_, index) => index !== this.thisMonth).join("");
   }
 
   get soFar() {
-    return this.bars.at(-1);
+    return this.bars[this.thisMonth];
   }
 
   get description() {
@@ -52,7 +57,9 @@ export default class ApimMonthBars extends Component {
       >
         <title>{{this.description}}</title>
         <path d={{this.finished}} />
-        <path class="apim-month-bars__so-far" d={{this.soFar}} />
+        {{#if this.soFar}}
+          <path class="apim-month-bars__so-far" d={{this.soFar}} />
+        {{/if}}
       </svg>
     {{/if}}
   </template>

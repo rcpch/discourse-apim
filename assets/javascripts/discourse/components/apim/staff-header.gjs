@@ -24,6 +24,10 @@ export default <template>
         @label="discourse_apim.dashboard.tabs.health"
         @route="apim-customer-health"
       />
+      <DNavItem
+        @label="discourse_apim.dashboard.tabs.usage"
+        @route="apim-usage"
+      />
     </DHorizontalOverflowNav>
   </header>
 </template>

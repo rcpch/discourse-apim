@@ -23,6 +23,7 @@ en:
     discourse_apim_alerts_enabled: "Tell people when they're close to a limit, most of their calls are being rejected, a key goes unusually quiet, or someone else posts their key here"
     discourse_apim_default_report_frequency: "How often people get usage reports until they choose for themselves. Anyone who has turned off all email from this site gets none."
     discourse_apim_timezone: "Timezone for report dates and times, such as Europe/London. Reports are sent from 8am."
+    discourse_apim_year_start_month: "Month your year starts in, such as April if your financial year runs from April to March. Usage is added up by year on the dashboard, and on people's own pages."
   discourse_apim:
     all_apis: "All APIs"
     so_far: "%{period} so far"
@@ -211,6 +212,11 @@ en:
       next_steps: "What to do next"
       reasons: "Why"
       note: "Latest note"
+      period_calls: "Successful calls"
+      same_time_before: "Successful calls, same time the year before"
+      above_guide: "Calls above their guide"
+      first_call: "First call, if they're new"
+      stopped: "Last call, if they've stopped"
     report:
       calls:
         one: "%{number} call"

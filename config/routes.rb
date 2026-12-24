@@ -12,6 +12,7 @@ DiscourseApim::Engine.routes.draw do
   get "/follow-up" => "follow_ups#page"
   get "/customer-health" => "customer_health#page"
   get "/health-report/organisations.csv" => "customer_health#export", :defaults => { format: :csv }
+  get "/usage" => "usage_reports#show"
 
   # Azure's IDs can have dots in them
   get "/reference(/:api(/:endpoint))" => "reference#page",

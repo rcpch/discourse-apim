@@ -83,3 +83,9 @@ discourse_apim:
   discourse_apim_timezone:
     type: string
     default: "UTC"
+  discourse_apim_year_start_month:
+    type: enum
+    enum: "DiscourseApim::YearStartMonthSiteSetting"
+    default: 1
+    locale_default:
+      en_GB: 4
