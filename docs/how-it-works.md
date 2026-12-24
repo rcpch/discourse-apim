@@ -19,6 +19,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Who's paying](#whos-paying)
 - [Who to contact](#who-to-contact)
 - [Customer health](#customer-health)
+- [Usage by month and year](#usage-by-month-and-year)
 - [Your team's summary](#your-teams-summary)
 - [What's stored, and what isn't](#whats-stored-and-what-isnt)
 
@@ -74,7 +75,7 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | Say what a key is for | Yes | Only if the group has no owners | Yes | No | Yes | Yes |
 | Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - | - |
 | Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | No | Yes |
-| See [who to contact](#who-to-contact) and [customer health](#customer-health), and keep notes | No | No | No | Yes | Yes | Yes |
+| See [who to contact](#who-to-contact), [customer health](#customer-health) and [everyone's usage by month and year](#usage-by-month-and-year), and keep notes | No | No | No | Yes | Yes | Yes |
 | Choose who a key belongs to, say who's paying, set guides, hide plans | No | No | No | No | Yes | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
 
@@ -82,7 +83,7 @@ Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager grou
 
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans, guides, who's paying and the API reference, and downloads of the customer list and the customer health report.
+Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
 
 [API reference](#who-can-see-it) says who can read about each API.
 
@@ -284,7 +285,7 @@ Azure doesn't record what you've agreed with each customer, so your team says so
 | --- | --- |
 | Paying | Reaching a limit, going over a guide, or being much busier than usual |
 | Free | Any of those, or having [more than one key](#customers-with-more-than-one-key) on a limited plan |
-| Our own | Nothing. They're left out of [customer health](#customer-health), and of the customers in your team's summary too |
+| Our own | Nothing. They're left out of [customer health](#customer-health), [usage by month and year](#usage-by-month-and-year), and the customers in your team's summary too |
 | Not known | Anything on [the list](#who-to-contact). They're also listed for your team to check, if they have no limit and made more calls in the last 30 days than your smallest plan allows |
 
 Plans that anyone can join count as free unless you say otherwise.
@@ -374,6 +375,22 @@ If an organisation has more than one line, open a key from each and type in the 
 | Offer to help | A fifth or more of their calls in the last 30 days were rejected, and at least 20. Calls blocked at a limit don't count |
 
 The first five are the reasons for listing someone under [who to contact](#who-to-contact). Nothing is suggested about a key while it's been taken off that list.
+
+## Usage by month and year
+
+The dashboard's fourth tab has how many successful calls each organisation made in any month or year, for sending invoices and seeing who's come and gone. It includes keys that no longer work. They go together [in the same way](#which-keys-go-together) as in customer health.
+
+Years start in the month chosen in `discourse_apim_year_start_month`. That's January, or April if your site's language is British English.
+
+| Shown as | What it means |
+| --- | --- |
+| A year earlier | The same days of the year before, so a year that isn't over is only compared with the same part of the last one. It's left out if your figures don't go back that far, and for the first week of a month or year |
+| New | They made their first successful call then. If your figures start less than 90 days before, there's no total, as they might have made others that we don't know about |
+| Stopped | They made their last successful call then, and it was over 90 days ago |
+| Above guide | Calls over their [guide limit](#limits), added up by key and month. It uses the guide they have now, even for older months. Limits that Azure enforces don't count, as it blocks any more |
+| Our own systems | Calls with keys marked as your own, which aren't in any other figure |
+
+Customers see the same for each of their keys, under **Calls by month and year**.
 
 ## Your team's summary
 

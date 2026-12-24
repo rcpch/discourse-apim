@@ -15,6 +15,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Get a key for any plan you've opened to everyone.
 - See whether each key is working, when it was last used and how much of its limit is left.
 - See calls by day for the last month, three months or year, and download them.
+- See calls for every month and year, to check an invoice or plan next year's budget.
 - See which endpoints a key calls most, why any calls were rejected, and what to do about it.
 - Ask your team for help, with the key's plan, usage and errors already filled in.
 - Replace a key without downtime. Every Azure key comes with a spare, and the page takes you through switching to it.
@@ -34,6 +35,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - See who needs attention, and why.
 - See who to talk to about their plan: customers who reach their limit, go over what they've agreed to, seem to be using several free keys, or are suddenly much busier. Each comes with the figures, a plan that would suit them and a message to start from.
 - See how every organisation is doing in one report: what they use your APIs for, whether they pay, a year of calls, how close they are to their limit, and what to do next. Print it or download it whenever you like.
+- See how much each organisation used in any month or year, who's new and who's stopped. Download it for sending invoices.
 - Record who's paying, which Azure doesn't, and keep notes about each customer.
 - See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
@@ -112,6 +114,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 | `discourse_apim_alerts_enabled` | Send alerts | Off |
 | `discourse_apim_default_report_frequency` | How often people get reports until they choose | Monthly |
 | `discourse_apim_timezone` | Timezone for reports, such as `Europe/London` | UTC |
+| `discourse_apim_year_start_month` | Month that years start in, for usage by month and year | January, or April if your site is in British English |
 
 ## Good to know
 

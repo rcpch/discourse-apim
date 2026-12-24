@@ -83,7 +83,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [ ] **R73 - Alerts in Microsoft Teams** - send R39, R62 and incident alerts to a team's channel.
 - [ ] **R74 - Test plan with canned responses** - predictable answers with no limit, for automated tests. APIM can return these without calling the real API.
 - [ ] **R75 - Ask your AI assistant** - offer usage, errors and the API reference through Discourse's built-in MCP server, so developers can ask about them from their editor. Read-only, never returns keys, off by default.
-- [ ] **R76 - Financial year summary** - April to March usage for each team, for budgets and contract renewals, and successful calls by calendar month for each paying customer, for invoices.
+- [x] **R76 - Usage by month and year** - successful calls by each organisation in any month or financial year, compared with a year earlier, with who's new and who's stopped. The team can download it for invoices. Customers see every month and year of their own, for budgets.
 - [ ] **R77 - Retire idle keys** - ask owners of long unused keys whether they still need them, then suspend with notice. Fewer live keys means less to leak.
 - [ ] **R46 - Key expiry** - optional maximum key age per tier with advance notice (R41) before expiry.
 - [ ] **R45 - Key history** - keep a record of past credentials (fingerprint, created, rotated, revoked, by whom), never the raw secret, so old keys can still be attributed in usage history.
