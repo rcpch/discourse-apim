@@ -395,6 +395,27 @@ en:
         group_members: "People in %{group}"
         no_limit: "No limit"
         nothing: "Nothing"
+      customer_summary:
+        title:
+          one: "Their API key"
+          other: "Their API keys"
+        likely:
+          one: "This could be their API key"
+          other: "These could be their API keys"
+        likely_about:
+          one: "It has no owner yet, and its email address has the same domain as this person's."
+          other: "They have no owner yet, and their email addresses have the same domain as this person's."
+        likely_manage:
+          one: "If it's theirs, open it and choose an owner."
+          other: "If they're theirs, open each and choose an owner."
+        others:
+          one: "There's %{count} more on the dashboard."
+          other: "There are %{count} more on the dashboard."
+        private: "Only your team can see this."
+        calls: "%{calls} calls in 30 days, %{percent}% rejected."
+        limit: "%{percent}% of its %{limit} limit used."
+        guide: "%{percent}% of its %{limit} guide used."
+        last_call: "Last call %{ago}."
       organisations:
         name: "Organisation"
         count:

@@ -55,7 +55,7 @@ export default class ApimCustomer extends Component {
   }
 
   get names() {
-    return [...this.page.querySelectorAll(".apim-link")];
+    return [...(this.page?.querySelectorAll(".apim-link") ?? [])];
   }
 
   get apiKey() {

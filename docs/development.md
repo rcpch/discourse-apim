@@ -59,6 +59,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/try_it.rb` | Sends a request from a reference page |
 | `app/services/discourse_apim/key_guard.rb`, `fingerprints.rb` | Takes keys out of what people post |
 | `app/services/discourse_apim/team_notice.rb` | What your team is told |
+| `app/services/discourse_apim/customer_summary.rb` | What your team sees beside a customer's topics |
 | `app/services/discourse_apim/follow_ups.rb` | Who to contact, and why |
 | `app/services/discourse_apim/demand.rb`, `turned_away.rb` | Who needs more calls than they're allowed, and which plan would suit them |
 | `app/services/discourse_apim/lookalikes.rb`, `email_domains.rb` | Keys that might be the same customer's |

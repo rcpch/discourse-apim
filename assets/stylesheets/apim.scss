@@ -1167,6 +1167,68 @@
   }
 }
 
+// Beside a topic, or on a user card
+.apim-customer-summary {
+  container: apim-customer-summary / inline-size;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--content-border-color);
+  border-radius: var(--d-border-radius);
+
+  // As wide as the posts below it
+  .posts-wrapper & {
+    max-width: calc(
+      var(--topic-avatar-width) + var(--topic-body-width) +
+        (var(--topic-body-width-padding) * 2)
+    );
+    box-sizing: border-box;
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-4);
+  }
+
+  h2 {
+    font-size: var(--font-0);
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 3fr 3fr 4fr;
+    gap: 0 var(--space-6);
+  }
+
+  // Shorter, so there's room for what they've written
+  @container apim-customer-summary (width < 32em) {
+    li {
+      grid-template-columns: 1fr;
+    }
+
+    &__who {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 var(--space-2);
+    }
+
+    &__usage p {
+      display: inline;
+    }
+  }
+}
+
 .apim-usage-report {
   &__period {
     display: flex;

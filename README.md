@@ -33,6 +33,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 **For your team**, on a dashboard you can open to any group:
 
 - See who needs attention, and why.
+- See a customer's plan, usage and any problems beside their topics and on their user card, without leaving the conversation.
 - See who to talk to about their plan: customers who reach their limit, go over what they've agreed to, seem to be using several free keys, or are suddenly much busier. Each comes with the figures, a plan that would suit them and a message to start from.
 - See how every organisation is doing in one report: what they use your APIs for, whether they pay, a year of calls, how close they are to their limit, and what to do next. Print it or download it whenever you like.
 - See how much each organisation used in any month or year, who's new and who's stopped. Download it for sending invoices.

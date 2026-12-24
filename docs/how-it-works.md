@@ -15,6 +15,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Keys people post](#keys-people-post)
 - [API reference](#api-reference)
 - [Asking your team for help](#asking-your-team-for-help)
+- [Beside topics and on user cards](#beside-topics-and-on-user-cards)
 - [What your team is told](#what-your-team-is-told)
 - [Who's paying](#whos-paying)
 - [Who to contact](#who-to-contact)
@@ -79,7 +80,7 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | Choose who a key belongs to, say who's paying, set guides, hide plans | No | No | No | No | Yes | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
 
-Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager groups are in `discourse_apim_manager_groups`, and need to be in the other setting too. Managers can make themselves the owner of any key and then see it, so choose people you'd trust with your customers' keys.
+Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager groups are in `discourse_apim_manager_groups`, and need to be in the other setting too. Managers can make themselves the owner of any key and then see it, so choose people you'd trust with your customers' keys. Anyone who can see the dashboard also sees customers' details [beside their topics](#beside-topics-and-on-user-cards).
 
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
@@ -264,6 +265,14 @@ Choose the group that looks after your APIs in `discourse_apim_team_group`. Each
 Someone with no key, and no plan they can choose, gets **Ask for a key** instead.
 
 People only see the button if they're allowed to message the group. On the group's page, under **Manage > Interaction**, set "Who can message this group?" to everyone, or people who are new to your site won't see it.
+
+## Beside topics and on user cards
+
+When someone who can see the dashboard opens a topic, the keys of whoever started it are shown above the posts, with each one's plan, status and usage. In a private message, it's the keys of the customers in it, whoever started it. Everyone's user card shows theirs too. Nobody else is sent any of this.
+
+That includes keys belonging to their groups. Up to three are shown, starting with any that need attention. Your own team's accounts are left out, as they can be in lots of customers' groups.
+
+If someone has no keys, they might have one that hasn't been given an owner here. So it suggests any that were made in Azure with an email address at the same domain as theirs, for a manager to give them. Your team's own domain doesn't count, and neither do any in `discourse_apim_shared_email_domains`.
 
 ## What your team is told
 

@@ -73,7 +73,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [ ] **R51 - Request a different plan** - ask from the key page. Staff approve from Discourse's review queue, and the change is made in Azure.
 - [ ] **R47 - Find a key's owner** - paste a key or Azure subscription ID to get its owner, plan and usage. For support and incident response.
 - [ ] **R44 - Suspend or replace any key** - for staff, with a reason that is sent to the owner.
-- [ ] **R72 - Customer details beside support topics** - staff see the poster's plan, usage and recent errors next to their topic.
+- [x] **R72 - Customer details beside support topics** - the team sees the plan, usage and any problems of whoever started a topic, above the posts and on user cards. If someone has no keys, it suggests ones with no owner from the same email domain.
 - [~] **R49 - List consumers by tier and usage band** - the dashboard filters by plan, by who's paying and by status, such as near a limit or not used lately. Still to do: choose your own usage range, and an API.
 - [ ] **R50 - Bulk contact** - from any R49 filter, message all matching users via Discourse group PM or email. Where possible, use the tier groups directly; for ad hoc filters, populate a temporary or automatic group and message that.
 - [x] **R52 - Audit log** - every action that affects access (creating, showing, replacing and reassigning keys, and changing plans) is in Discourse's staff action log. New actions need to do the same.

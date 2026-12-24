@@ -144,6 +144,18 @@ after_initialize do
   end
   add_to_serializer(:current_user, :can_see_apim_dashboard) { scope.can_see_apim_dashboard? }
 
+  # For your team, beside what customers write
+  add_to_serializer(
+    :topic_view,
+    :apim_customer,
+    include_condition: -> { scope.can_see_apim_dashboard? },
+  ) { DiscourseApim::CustomerSummary.for_topic(scope, object.topic).as_json }
+  add_to_serializer(
+    :user_card,
+    :apim_customer,
+    include_condition: -> { scope.can_see_apim_dashboard? },
+  ) { DiscourseApim::CustomerSummary.for_user(scope, object).as_json }
+
   # Most groups have nothing to do with the API, so only show its tab where it's useful
   add_to_serializer(:group_show, :show_apim_keys) do
     DiscourseApim.configured? && scope.can_see_apim_owner?(object) &&

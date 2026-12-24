@@ -22,7 +22,7 @@ export default class ApimNotes extends Component {
 
   change(notes) {
     this.changed = notes;
-    this.args.onChange();
+    this.args.onChange?.();
   }
 
   @action
