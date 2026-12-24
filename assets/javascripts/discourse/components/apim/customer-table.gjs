@@ -17,6 +17,7 @@ import {
   t,
   whoAndWhat,
 } from "../../lib/apim.js";
+import ApimFilters from "./filters.gjs";
 import ApimMeter from "./meter.gjs";
 import ApimStatus from "./status.gjs";
 
@@ -253,21 +254,7 @@ export default class ApimCustomerTable extends Component {
         </DNativeSelect>
       </div>
 
-      <div
-        aria-label={{t "dashboard.filters.label"}}
-        class="apim-customers__filters"
-        role="group"
-      >
-        {{#each this.filters key="id" as |filter|}}
-          <DButton
-            class="btn-small {{if filter.selected 'btn-primary' 'btn-default'}}"
-            data-filter={{filter.id}}
-            @action={{fn this.chooseFilter filter.id}}
-            @ariaPressed={{filter.selected}}
-            @translatedLabel={{filter.label}}
-          />
-        {{/each}}
-      </div>
+      <ApimFilters @filters={{this.filters}} @onChoose={{this.chooseFilter}} />
 
       {{#if this.rows}}
         <div class="apim-table-container">

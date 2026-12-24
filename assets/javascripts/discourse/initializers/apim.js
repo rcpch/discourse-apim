@@ -22,7 +22,7 @@ export default {
         api.addCommunitySectionLink(
           sidebarLink({
             name: "apim-dashboard",
-            routes: ["apim", "apim-follow-up"],
+            routes: ["apim", "apim-follow-up", "apim-customer-health"],
             text: t("dashboard.title"),
             icon: "gauge-high",
           })

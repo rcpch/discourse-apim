@@ -10,6 +10,8 @@ DiscourseApim::Engine.routes.draw do
   put "/dashboard/report" => "dashboard#update_report"
   post "/dashboard/report/example" => "dashboard#example_report"
   get "/follow-up" => "follow_ups#page"
+  get "/customer-health" => "customer_health#page"
+  get "/health-report/organisations.csv" => "customer_health#export", :defaults => { format: :csv }
 
   # Azure's IDs can have dots in them
   get "/reference(/:api(/:endpoint))" => "reference#page",
@@ -24,6 +26,7 @@ DiscourseApim::Engine.routes.draw do
     put "/apis" => "reference#update"
     get "/openapi" => "reference#document"
 
+    get "/health-report" => "customer_health#index"
     get "/follow-ups" => "follow_ups#index"
     put "/follow-ups/:id/restore" => "follow_ups#restore"
     post "/follow-ups/:id/notes" => "follow_ups#add_note"

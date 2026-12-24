@@ -971,12 +971,12 @@
       }
     }
   }
+}
 
-  &__filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
+.apim-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .apim-table-container {
@@ -1148,6 +1148,184 @@
         display: inline;
         text-align: left;
       }
+    }
+  }
+}
+
+.apim-month-bars {
+  display: block;
+  width: 100%;
+  height: 1.75em;
+  fill: var(--tertiary);
+
+  &__so-far {
+    fill: var(--tertiary-medium);
+  }
+}
+
+.apim-health {
+  // Only on paper, which can't say how long ago something was
+  &__printed {
+    display: none;
+  }
+
+  &__controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  ul {
+    list-style: none;
+  }
+
+  th.--calls,
+  th.--limit {
+    white-space: normal;
+  }
+
+  // Less than the organisation they belong to
+  li .apim-link {
+    font-weight: normal;
+  }
+
+  .--customer {
+    width: 22%;
+    overflow-wrap: anywhere;
+
+    // Any smaller is hard to tap
+    a {
+      display: inline-block;
+      min-height: 24px;
+    }
+  }
+
+  .--agreed {
+    width: 16%;
+  }
+
+  .--calls {
+    width: 19%;
+  }
+
+  .--limit {
+    width: 12%;
+  }
+
+  &__calls {
+    display: grid;
+
+    // The same width for everyone, so months line up down the page
+    grid-template-columns: minmax(0, 4.25em) auto;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+
+    > div {
+      grid-column: 2;
+    }
+  }
+
+  &__step:not(:last-child) {
+    margin-bottom: var(--space-3);
+  }
+}
+
+@container apim-table (width < 46rem) {
+  .apim-table.--health {
+    td {
+      width: auto;
+    }
+
+    .--agreed {
+      text-align: right;
+    }
+
+    .--calls {
+      text-align: left;
+
+      .apim-table__narrow,
+      .apim-table__about {
+        display: inline;
+      }
+    }
+
+    .apim-health__calls {
+      grid-template-columns: minmax(0, 11em);
+
+      > div {
+        grid-column: 1;
+        grid-row: 1;
+      }
+    }
+
+    .--next {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@page apim-health {
+  size: landscape;
+  margin: 1.2cm;
+}
+
+@media print {
+  // Discourse would print these too
+  body:has(.apim-health) {
+    page: apim-health;
+
+    #main-outlet-wrapper {
+      display: block;
+    }
+
+    .sidebar-wrapper,
+    #skip-links__container {
+      display: none;
+    }
+  }
+
+  .apim-health {
+    // Paper is white, whichever colours someone uses here
+    --primary: #000;
+    --primary-high: #444;
+    --primary-low: #ddd;
+    --tertiary: #333;
+    --tertiary-medium: #999;
+    --content-border-color: #ccc;
+    --table-border-color: #ccc;
+    --d-link-color: #000;
+    color: var(--primary);
+    font-size: 0.8em;
+
+    // Discourse makes links bright blue and bold
+    a {
+      color: inherit !important;
+      font-weight: normal;
+    }
+
+    .apim-link,
+    .--customer a {
+      min-height: 0;
+    }
+
+    .apim-staff-header,
+    .filter-input-container,
+    .apim-filters,
+    .apim-health__missing {
+      display: none;
+    }
+
+    &__printed {
+      display: block;
+    }
+
+    tr {
+      break-inside: avoid;
+    }
+
+    // Browsers leave backgrounds out unless they're asked not to
+    .apim-meter {
+      print-color-adjust: exact;
     }
   }
 }

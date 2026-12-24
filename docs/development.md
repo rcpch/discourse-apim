@@ -62,6 +62,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/follow_ups.rb` | Who to contact, and why |
 | `app/services/discourse_apim/demand.rb`, `turned_away.rb` | Who needs more calls than they're allowed, and which plan would suit them |
 | `app/services/discourse_apim/lookalikes.rb`, `email_domains.rb` | Keys that might be the same customer's |
+| `app/services/discourse_apim/customer_health.rb`, `next_steps.rb`, `organisations.rb` | How every organisation is doing, and what to do next about each |
 | `app/services/discourse_apim/dashboard.rb`, `owner_page.rb` | What each page is sent |
 | `lib/discourse_apim/guardian_extension.rb` | Who can do what |
 | `assets/javascripts/discourse/` | The pages, with the code samples in `lib/samples.js` |

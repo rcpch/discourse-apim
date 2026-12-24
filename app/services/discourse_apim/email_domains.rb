@@ -19,6 +19,11 @@ module DiscourseApim
       user.present? && team.key?(user.id)
     end
 
+    # Who to write to about a key. nil if that would only reach a colleague.
+    def contact_for(key)
+      key.contact || (key.azure_contact if !team?(key.azure_contact))
+    end
+
     private
 
     def shared
@@ -40,8 +45,10 @@ module DiscourseApim
         end
     end
 
+    # Your admins might not have an address where they work, but your site's own should be
     def team_domains
-      @team_domains ||= team.values.filter_map { |email| organisation(email) }.to_set
+      @team_domains ||=
+        [SiteSetting.contact_email, *team.values].filter_map { |email| organisation(email) }.to_set
     end
   end
 end

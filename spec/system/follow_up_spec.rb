@@ -120,5 +120,23 @@ RSpec.describe "Who to contact" do
     expect(page).to have_css("#{council} .apim-email", text: "accounts@council.example")
     expect(page).to have_css(council, text: "Eastvale Council, Paid")
     expect(page).to have_css(council, text: "They're ringing back")
+    expect(page).to have_css("#{council} .apim-link:focus")
+  end
+
+  it "asks for an address if the only one in Azure is the team's own" do
+    SiteSetting.contact_email = "api@council.example"
+    sign_in(admin)
+    visit("/apim/follow-up")
+
+    council = customer("paid-council")
+    expect(page).to have_no_css("#{council} .apim-email")
+    find("#{council} .btn", text: I18n.t("js.discourse_apim.follow_up.add_contact")).click
+    fill_in("apim-contact", with: "accounts@council.example")
+    find(".apim-customer-modal .d-modal__footer .btn-primary").click
+    expect(modal).to have_content(I18n.t("js.discourse_apim.dashboard.details.saved"))
+    modal.close
+
+    expect(page).to have_css("#{council} .apim-email", text: "accounts@council.example")
+    expect(page).to have_css("#{council} .apim-link:focus")
   end
 end

@@ -1,6 +1,8 @@
 import { schedule } from "@ember/runloop";
+import { trustHTML } from "@ember/template";
 import ConfirmSession from "discourse/components/dialog-messages/confirm-session";
 import { ajax } from "discourse/lib/ajax";
+import { escapeExpression } from "discourse/lib/utilities";
 import User from "discourse/models/user";
 import I18n, { i18n } from "discourse-i18n";
 
@@ -22,6 +24,20 @@ export function formatDate(value, { month = "long", year } = {}) {
     // Usage is counted in UTC days, so don't shift them into another timezone
     timeZone: DATE_ONLY.test(value) ? "UTC" : undefined,
   }).format(new Date(value));
+}
+
+// For the first day of a month, which is in UTC
+export function formatMonth(value, { year } = {}) {
+  return new Intl.DateTimeFormat(I18n.currentBcp47Locale, {
+    month: "long",
+    year,
+    timeZone: "UTC",
+  }).format(new Date(value));
+}
+
+// Long email addresses are easiest to read if they wrap after the "@"
+export function wrapAddress(text) {
+  return trustHTML(escapeExpression(text).replaceAll("@", "@<wbr>"));
 }
 
 // Days of the week are easier to place than dates, but only for the last few
@@ -125,11 +141,16 @@ export function sumDays(days) {
 }
 
 // People using a keyboard or screen reader lose their place when what they've just used is
-// removed or disabled, so this says where to go next
-export function focusAfterRender(selector, { onlyIfLost = false } = {}) {
+// removed or disabled, so this says where to go next. Takes a selector, or a function if it
+// depends on what's there by then.
+export function focusAfterRender(target, { onlyIfLost = false } = {}) {
   schedule("afterRender", () => {
     if (!onlyIfLost || document.activeElement === document.body) {
-      document.querySelector(selector)?.focus();
+      const element =
+        typeof target === "function"
+          ? target()
+          : document.querySelector(target);
+      element?.focus();
     }
   });
 }

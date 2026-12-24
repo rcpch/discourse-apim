@@ -316,7 +316,7 @@ en:
         unknown: "Not known"
         from_plan: "%{agreed}, from their plan"
         free_for_all: "Free, as anyone can get a key"
-        about: "Azure doesn't record who's paying. Choose 'Our own' for your own systems, so they're left out of the list of who to contact."
+        about: "Azure doesn't record who's paying. Choose 'Our own' for your own systems, so they're left out of who to contact and customer health."
         plan_about: "Azure doesn't record who's paying. This applies to everyone on the plan, unless you choose something else for one customer."
       notes:
         title: "Notes"
@@ -372,6 +372,39 @@ en:
         hidden_until: "Until %{date}"
         restore: "Put back"
         restore_customer: "Put back %{customer}"
+      health:
+        title: "Customer health"
+        about: "Every organisation with a key that's used your APIs in the last 12 months. Any keys marked 'Our own' are left out. Only successful calls are counted."
+        unused:
+          one: "%{number} other has a key, but hasn't used it in that time."
+          other: "%{number} others have a key, but haven't used it in that time."
+        missing: "To say who's paying, or what someone uses it for, open them from the list. Choose 'Our own' for your own systems, and they'll be left out."
+        none: "Nobody has used your APIs in the last 12 months."
+        print: "Print"
+        printed: "%{site}, %{date}"
+        total: "Calls, last 12 months"
+        organisations:
+          one: "%{number} organisation"
+          other: "%{number} organisations"
+        search: "Search by organisation, person or plan"
+        filters:
+          all: "All"
+          to_do: "Something to do"
+        showing:
+          one: "Showing %{shown} of %{number} organisation."
+          other: "Showing %{shown} of %{number} organisations."
+        no_matches: "No organisations match."
+        columns:
+          organisation: "Organisation"
+          calls: "Calls, 12 months"
+          limit: "Closest to limit"
+          next: "What to do next"
+        compared: "against the year before"
+        since: "since %{month}"
+        chart: "Calls by month. The busiest was %{month}, with %{calls}."
+        no_contact: "No contact known"
+        no_limit: "No limit"
+        nothing: "Nothing"
       team_report:
         title: "Summary emails"
         about: "Calls, who to contact, your biggest customers, and who's started or stopped. Sent to %{email}. Everyone chooses for themselves."
@@ -382,6 +415,7 @@ en:
           overview: "Overview"
           contact: "Who to contact"
           contact_count: "Who to contact (%{count})"
+          health: "Customer health"
         refresh: "Refresh"
         export: "Download CSV"
         settings: "Settings"

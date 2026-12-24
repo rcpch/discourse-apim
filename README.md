@@ -33,6 +33,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 
 - See who needs attention, and why.
 - See who to talk to about their plan: customers who reach their limit, go over what they've agreed to, seem to be using several free keys, or are suddenly much busier. Each comes with the figures, a plan that would suit them and a message to start from.
+- See how every organisation is doing in one report: what they use your APIs for, whether they pay, a year of calls, how close they are to their limit, and what to do next. Print it or download it whenever you like.
 - Record who's paying, which Azure doesn't, and keep notes about each customer.
 - See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
@@ -45,6 +46,10 @@ People who use your APIs get their keys, see their usage and hear about problems
 ![The dashboard's list of who to contact. Three made-up customers are listed: one reached their limit, one is over their guide, and one has two keys on a limited plan. Each has the figures behind that, whether they're paying, and buttons to email them or add a note. For the first two it says which plan would be enough.](docs/images/contact.png)
 
 *Who to contact, worked out from their usage.*
+
+![The dashboard's customer health report. It starts with how many calls were made by paying customers, free ones and those nobody has recorded. Then there's a line for each made-up organisation, with what it uses the API for, who to write to, its plan, a small chart of its calls by month, how close it's come to its limit and what to do next, such as talking about a bigger plan.](docs/images/health.png)
+
+*The customer health report, with a line for each organisation.*
 
 ![A group's API keys page. One key is working normally. Below that are what it's for, how much of its guide limit has been used, a button to show the key, a chart of its calls by day, the endpoints it called, the calls that were rejected with the reason for each, and a button to ask for help.](docs/images/keys.png)
 

@@ -16,6 +16,7 @@ import {
   describeUnset,
   explainLeak,
   explainStatus,
+  focusAfterRender,
   formatDate,
   mailtoLink,
   t,
@@ -34,9 +35,29 @@ export default class ApimCustomer extends Component {
   @tracked flash = null;
   @tracked flashType = null;
 
+  // Where this was opened from
+  page = document.querySelector("#main-outlet .apim-page");
+  place = this.names.indexOf(
+    document.activeElement.closest("li, tr")?.querySelector(".apim-link")
+  );
+
   constructor() {
     super(...arguments);
     this.load();
+  }
+
+  // What they've changed might have taken the customer off a list, so carry on from whoever's
+  // there now
+  willDestroy() {
+    super.willDestroy(...arguments);
+    focusAfterRender(
+      () => this.names[Math.min(this.place, this.names.length - 1)],
+      { onlyIfLost: true }
+    );
+  }
+
+  get names() {
+    return [...this.page.querySelectorAll(".apim-link")];
   }
 
   get apiKey() {
@@ -146,7 +167,7 @@ export default class ApimCustomer extends Component {
         }
       );
       this.form = this.current;
-      this.args.model.onUpdate(this.apiKey);
+      await this.args.model.onUpdate(this.apiKey);
       this.flash = t("dashboard.details.saved");
       this.flashType = "success";
       this.load();

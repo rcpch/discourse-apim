@@ -69,6 +69,16 @@ module DiscourseApim
       reason.sentences.compact.map { |name| t(name, **reason.facts) }.join(" ")
     end
 
+    # Which plan would be enough for all of these reasons, if there is one
+    def suggestion(key, reasons)
+      plan = plan_for(key, most_needed(reasons))
+      t("suggest", plan: plan.name, limit: number(plan.monthly_calls)) if plan
+    end
+
+    def hidden?(key)
+      key.follow_up_after.present? && key.follow_up_after > TimeWindows.today
+    end
+
     private
 
     def lists
@@ -87,27 +97,23 @@ module DiscourseApim
       notes = Note.where(key_id: found).includes(:user).order(:id).index_by(&:key_id)
 
       entries.map do |key, reasons|
-        needs = reasons.filter_map(&:needs).max
-
         {
           key: rows[key.id],
           others: others[key].map { |other| rows[other.id] },
           kind: reasons.first.kind,
           reasons: reasons.map { |reason| describe(reason) },
-          suggestion: suggestion(key, needs),
-          draft: draft(key, reasons.first, needs),
+          suggestion: suggestion(key, reasons),
+          draft: draft(key, reasons.first, most_needed(reasons)),
           can_message: key.owner.present? && @guardian.can_send_private_message?(key.owner),
-          email: (key.contact || key.azure_contact if !made_by_team?(key)),
+          email: domains.contact_for(key),
           hidden_until: (key.follow_up_after if hidden?(key)),
           note: notes[key.id],
         }
       end
     end
 
-    # Which plan would be enough, if there is one
-    def suggestion(key, needs)
-      plan = plan_for(key, needs)
-      t("suggest", plan: plan.name, limit: number(plan.monthly_calls)) if plan
+    def most_needed(reasons)
+      reasons.filter_map(&:needs).max
     end
 
     # What someone could send them, to change first if they like. nil if your team needs to
@@ -152,10 +158,6 @@ module DiscourseApim
 
     def demand
       @demand ||= Demand.new(theirs, now: @now)
-    end
-
-    def hidden?(key)
-      key.follow_up_after.present? && key.follow_up_after > TimeWindows.today
     end
 
     def reasons_by_key
@@ -363,11 +365,6 @@ module DiscourseApim
       @lookalikes ||= Lookalikes.new(keys, now: @now, domains: domains)
     end
 
-    # Writing to that address would only reach a colleague
-    def made_by_team?(key)
-      !key.contact && domains.team?(key.azure_contact)
-    end
-
     # Two significant figures, rounded up, as it's only an estimate
     def roughly(calls)
       number(calls.ceil(2 - calls.digits.size))
@@ -378,7 +375,7 @@ module DiscourseApim
     end
 
     def date(value)
-      I18n.l(value, format: value.year == @now.year ? "%-d %B" : "%-d %B %Y")
+      TimeWindows.describe(value)
     end
 
     def t(name, facts = {})

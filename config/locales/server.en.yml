@@ -54,10 +54,10 @@ en:
         one: "%{count} day"
         other: "%{count} days"
       blocked:
-        one: "%{calls} call was blocked on %{date}, because its limit had been reached. It needs about %{needs} calls a month."
-        other: "%{calls} calls were blocked on %{days} of the last 90, because its limit had been reached. The latest was on %{date}. It needs about %{needs} calls a month."
-      over_guide: "Made %{calls} successful calls in %{month}. Its guide is %{limit} a month."
-      over_guide_months: "It's been over in %{months} of the last %{of_months} months."
+        one: "%{calls} call was blocked on %{date}, because their limit had been reached. They need about %{needs} calls a month."
+        other: "%{calls} calls were blocked on %{days} of the last 90, because their limit had been reached. The latest was on %{date}. They need about %{needs} calls a month."
+      over_guide: "Made %{calls} successful calls in %{month}. Their guide is %{limit} a month."
+      over_guide_months: "They've been over in %{months} of the last %{of_months} months."
       repeat: "Looks like the same customer as %{others}. Between them they made %{calls} successful calls in the %{period} to %{date}. One key on %{plan} allows %{limit}."
       repeat_owner: "They belong to the same person or group here."
       repeat_email: "They have the same email address, apart from any dots or +tags."
@@ -68,10 +68,10 @@ en:
       repeat_after: "The key for %{later} was made %{days} after the one for %{earlier} reached its limit."
       repeat_after_same_day: "The key for %{later} was made the day the one for %{earlier} reached its limit."
       used: "Made %{calls} successful calls in the last 30 days."
-      off_plan: "It was made for %{plan}, but it's been taken off that plan, so has no limit."
-      off_plan_limit: "It was made for %{plan}, which allows %{limit} a month, but it's been taken off that plan, so has no limit."
-      unlimited_plan: "Its plan, %{plan}, has no monthly limit or guide."
-      busier: "Made %{calls} calls in the last 7 days. In the %{weeks} weeks to %{date}, the most it made in a week was %{most}."
+      off_plan: "Their key was made for %{plan}, but it's been taken off that plan, so has no limit."
+      off_plan_limit: "Their key was made for %{plan}, which allows %{limit} a month, but it's been taken off that plan, so has no limit."
+      unlimited_plan: "Their plan, %{plan}, has no monthly limit or guide."
+      busier: "Made %{calls} calls in the last 7 days. In the %{weeks} weeks to %{date}, the most they made in a week was %{most}."
       busier_new: "Made %{calls} calls in the last 7 days, after none in the %{weeks} weeks to %{date}."
       suggest: "%{plan} would be enough, as it allows %{limit} a month."
       draft:
@@ -95,6 +95,32 @@ en:
         busier:
           title: "Your API usage has gone up"
           body: "Hello,\n\nYou made %{calls} calls to our API in the last 7 days, which is a lot more than usual.\n\nHave you gone live with something new, or is this unexpected?\n"
+    next_steps:
+      blocked:
+        title: "Offer a bigger plan"
+      over_guide:
+        title: "Talk about a bigger plan"
+      off_plan:
+        title: "Check what was agreed"
+      repeat:
+        title: "Ask about their keys"
+      busier:
+        title: "Ask what's changed"
+      unrecorded:
+        title: "Find out what they've agreed to"
+        reason:
+          one: "Made %{calls} successful call in the last 30 days."
+          other: "Made %{calls} successful calls in the last 30 days."
+      quiet:
+        title: "Check that everything's all right"
+        reason: "No calls since %{date}, which is unusual."
+      stopped:
+        title: "Ask if they still need it"
+        reason: "No calls since %{date}."
+      rejected:
+        title: "Offer to help"
+        reason: "%{percent}% of calls in the last 30 days were rejected."
+        cause: "The most common reason was '%{cause}'."
     key_removed: "[API key removed]"
     causes:
       invalid:
@@ -178,6 +204,13 @@ en:
       last_call: "Last call"
       created: "Created"
       reference: "Azure subscription ID"
+      year: "Successful calls, last 12 months"
+      year_before: "Successful calls, the 12 months before"
+      so_far: "%{month} so far"
+      most_used: "Most used of limit"
+      next_steps: "What to do next"
+      reasons: "Why"
+      note: "Latest note"
     report:
       calls:
         one: "%{number} call"

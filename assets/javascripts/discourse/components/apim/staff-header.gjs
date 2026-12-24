@@ -20,6 +20,10 @@ export default <template>
         @i18nLabel={{contactLabel @toContact}}
         @route="apim-follow-up"
       />
+      <DNavItem
+        @label="discourse_apim.dashboard.tabs.health"
+        @route="apim-customer-health"
+      />
     </DHorizontalOverflowNav>
   </header>
 </template>

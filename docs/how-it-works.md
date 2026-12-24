@@ -18,6 +18,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [What your team is told](#what-your-team-is-told)
 - [Who's paying](#whos-paying)
 - [Who to contact](#who-to-contact)
+- [Customer health](#customer-health)
 - [Your team's summary](#your-teams-summary)
 - [What's stored, and what isn't](#whats-stored-and-what-isnt)
 
@@ -73,7 +74,7 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | Say what a key is for | Yes | Only if the group has no owners | Yes | No | Yes | Yes |
 | Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - | - |
 | Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | No | Yes |
-| See [who to contact](#who-to-contact), and keep notes | No | No | No | Yes | Yes | Yes |
+| See [who to contact](#who-to-contact) and [customer health](#customer-health), and keep notes | No | No | No | Yes | Yes | Yes |
 | Choose who a key belongs to, say who's paying, set guides, hide plans | No | No | No | No | Yes | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
 
@@ -81,7 +82,7 @@ Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager grou
 
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans, guides, who's paying and the API reference, and downloads of the customer list.
+Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans, guides, who's paying and the API reference, and downloads of the customer list and the customer health report.
 
 [API reference](#who-can-see-it) says who can read about each API.
 
@@ -283,7 +284,7 @@ Azure doesn't record what you've agreed with each customer, so your team says so
 | --- | --- |
 | Paying | Reaching a limit, going over a guide, or being much busier than usual |
 | Free | Any of those, or having [more than one key](#customers-with-more-than-one-key) on a limited plan |
-| Our own | Nothing. They're left out of the customers in your team's summary too |
+| Our own | Nothing. They're left out of [customer health](#customer-health), and of the customers in your team's summary too |
 | Not known | Anything on [the list](#who-to-contact). They're also listed for your team to check, if they have no limit and made more calls in the last 30 days than your smallest plan allows |
 
 Plans that anyone can join count as free unless you say otherwise.
@@ -316,7 +317,7 @@ Someone who keeps reaching a free plan's limit could sign up again with another 
 
 Colleagues often have a key each, and that's fine. Linked keys are only listed if they made more successful calls between them than one key allows, with at least two of them making a tenth of that or more. That has to be within the time the plan's limit covers, such as 30 days, at any point in the last year.
 
-The first four don't count for your own team, who might have made keys for lots of different customers. That's anyone who can see the dashboard, and anyone with an email address at the same work domain.
+The first four don't count for your own team, who might have made keys for lots of different customers. That's anyone who can see the dashboard, and anyone with an email address at the same work domain as one of them or as your site's `contact_email`.
 
 ### Comparing where calls come from
 
@@ -331,6 +332,48 @@ Azure sends back which keys match, and what share of their calls did. The addres
 Anyone who can see the dashboard can add notes about a customer, which the customer never sees. A note can also take them off the list for a month, three months or a year. After that they're listed again if there's still a reason.
 
 In many countries people can ask for a copy of what you hold about them, so only write what you'd be happy for them to read.
+
+## Customer health
+
+The dashboard's third tab is a report with a line for each organisation, for people who look after customers rather than the service. It has every organisation with a working key that's made any calls in the last 12 months, with the most calls first. Keys marked as your own are left out.
+
+Anyone who can see the dashboard can open it whenever they like, print it, or download it with a column for each month.
+
+| Column | What it shows |
+| --- | --- |
+| Organisation | What its keys are for, and who to write to |
+| Agreed | [Who's paying](#whos-paying). An organisation is paying if any of its keys is |
+| Calls | Successful calls in the last 12 months, compared with the 12 before. The chart has a bar for each month, and this month's is paler because it isn't over |
+| Closest to limit | The most they've used of a limit before it reset, or of a guide in one month. It covers this month and the three before, as they might not have used much of this month's yet. If nothing limits the key they use most, there's no limit |
+| What to do next | See [below](#what-to-do-next) |
+
+### Which keys go together
+
+Each key goes under the first of these that's known:
+
+1. The organisation someone has typed in for it. If only one has been typed in for people at the same place, it's used for all of them.
+2. The Discourse group it belongs to.
+3. The work email domain of whoever has it.
+4. Their email address, if it isn't a work one.
+5. The key's name in Azure, if your team made it and hasn't said who it's for.
+
+If an organisation has more than one line, open a key from each and type in the same name.
+
+### What to do next
+
+| Suggestion | When |
+| --- | --- |
+| Offer a bigger plan | They reached their limit |
+| Talk about a bigger plan | They're over their guide |
+| Check what was agreed | They were taken off their plan |
+| Ask about their keys | They have more than one key on a limited plan |
+| Ask what's changed | They're much busier than usual |
+| Find out what they've agreed to | They've made calls in the last 30 days, and nobody has said whether they pay |
+| Check that everything's all right | A key is [unusually quiet](#alerts) |
+| Ask if they still need it | They've made no calls for 30 days. Not for free customers, who might only have been trying it |
+| Offer to help | A fifth or more of their calls in the last 30 days were rejected, and at least 20. Calls blocked at a limit don't count |
+
+The first five are the reasons for listing someone under [who to contact](#who-to-contact). Nothing is suggested about a key while it's been taken off that list.
 
 ## Your team's summary
 

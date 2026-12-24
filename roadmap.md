@@ -54,6 +54,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 
 - [x] **R79 - Who to contact** - customers who reach a limit, go over a guide, seem to have more than one key on a limited plan, have been taken off their plan, or are suddenly much busier. Each comes with the figures, a plan that would suit them, and an email or message to start from. A note can take someone off the list for a while.
 - [x] **R80 - Who's paying** - Azure doesn't record it, so the team does, for a plan or for one customer. Marking a key as the team's own keeps it off the list of who to contact.
+- [x] **R85 - Customer health report** - a line for every organisation, with what they use your APIs for, whether they pay, a year of calls, how close they've come to their limit, any problems and what to do next. It's always up to date, and can be printed or downloaded, so people who look after customers don't have to ask for figures.
 - [x] **R81 - What each key is for** - people say which organisation they're from and what they'll use a key for before they get one. Anyone who hasn't said is asked on their keys page and in their reports.
 - [x] **R82 - Endpoints each key uses** - on the customer's own page as well as the dashboard, for the last month, three months or year.
 - [x] **R53 - Admin permissions** - `discourse_apim_dashboard_groups` chooses who can see the dashboard, and `discourse_apim_manager_groups` who can make changes there too.

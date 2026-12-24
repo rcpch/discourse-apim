@@ -43,6 +43,11 @@ module DiscourseApim
       end
     end
 
+    # With the year, unless it's this one
+    def self.describe(date)
+      I18n.l(date, format: date.year == today.year ? "%-d %B" : "%-d %B %Y")
+    end
+
     # Other than New Year's Day, when nobody wants a report
     def self.first_weekday(date)
       date += 1 while date.on_weekend? || date.yday == 1

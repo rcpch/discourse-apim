@@ -22,6 +22,7 @@ register_asset "stylesheets/apim.scss"
   moon
   rotate
   download
+  print
   book
   paper-plane
   far-circle

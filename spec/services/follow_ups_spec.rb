@@ -40,8 +40,8 @@ RSpec.describe DiscourseApim::FollowUps do
     expect(customer).to include(
       kind: "blocked",
       reasons: [
-        "82 calls were blocked on 2 days of the last 90, because its limit had been reached. " \
-          "The latest was on 19 December. It needs about 330 calls a month.",
+        "82 calls were blocked on 2 days of the last 90, because their limit had been reached. " \
+          "The latest was on 19 December. They need about 330 calls a month.",
       ],
       suggestion: "Paid would be enough, as it allows 2,000 a month.",
       email: "it@clinic.example",
@@ -70,8 +70,8 @@ RSpec.describe DiscourseApim::FollowUps do
       expect(list[:customers].sole).to include(
         kind: "blocked",
         reasons: [
-          "87 calls were blocked on 3 days of the last 90, because its limit had been reached. " \
-            "The latest was on 19 December. It needs about 340 calls a month.",
+          "87 calls were blocked on 3 days of the last 90, because their limit had been reached. " \
+            "The latest was on 19 December. They need about 340 calls a month.",
         ],
       )
     end
@@ -127,13 +127,13 @@ RSpec.describe DiscourseApim::FollowUps do
     add_calls("paid-council", 21, 2100) # 1 December
     expect(list[:customers].sole).to include(
       kind: "over_guide",
-      reasons: ["Made 2,100 successful calls in December. Its guide is 2,000 a month."],
+      reasons: ["Made 2,100 successful calls in December. Their guide is 2,000 a month."],
       suggestion: "Premium would be enough, as it allows 10,000 a month.",
     )
 
     add_calls("paid-council", 60, 2500)
     expect(list[:customers].sole[:reasons].sole).to end_with(
-      "It's been over in 2 of the last 4 months.",
+      "They've been over in 2 of the last 4 months.",
     )
 
     key("paid-council").update!(guide_calls_per_month: 3000)
@@ -145,7 +145,7 @@ RSpec.describe DiscourseApim::FollowUps do
     expect(list[:customers].sole).to include(
       kind: "off_plan",
       reasons: [
-        "Made 3,000 successful calls in the last 30 days. It was made for Paid, which allows " \
+        "Made 3,000 successful calls in the last 30 days. Their key was made for Paid, which allows " \
           "2,000 a month, but it's been taken off that plan, so has no limit.",
       ],
     )
@@ -185,7 +185,7 @@ RSpec.describe DiscourseApim::FollowUps do
       expect(list[:customers].sole).to include(
         kind: "busier",
         reasons: [
-          "Made 750 calls in the last 7 days. In the 8 weeks to 23 November, the most it made " \
+          "Made 750 calls in the last 7 days. In the 8 weeks to 23 November, the most they made " \
             "in a week was 250.",
         ],
       )
