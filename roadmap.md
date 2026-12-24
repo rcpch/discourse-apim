@@ -2,6 +2,10 @@
 
 Legend: [x] done, [~] in progress, [ ] not started. Item codes (`R12`) are stable: never renumber or reuse them.
 
+## Next, for Marcus
+
+- [ ] **R86 - Check RCPCH's Azure account** - important, and it needs somebody with access to Azure. It isn't about this plugin, so the details are in `.private/azure/README.md`, which Git ignores.
+
 ## Direction
 
 Make this the best place to use an API that runs on Azure API Management (APIM), using what Discourse already does well: identity, teams, email, notifications and conversation. The people we design for are:
@@ -89,7 +93,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 
 ## Housekeeping
 
-- [ ] **R14 - Add agent instructions and validation commands** - `AGENTS.md` (or `agent-instructions.md` with pointers) naming read-first docs, invariants, and `s/test` / lint commands.
+- [x] **R14 - Add agent instructions and validation commands** - what to read first, what must stay true and what to run before a commit, in [agent-instructions.md](agent-instructions.md).
 - [ ] **R15 - Add CI** - run specs and Discourse lint against the newest Discourse, on every change and once a week, with actions pinned to commit SHAs. Rebuilding a forum installs the newest version, and in late 2026 two of its changes broke this plugin within weeks: one left the API keys pages blank, and the other meant people never saw their key after confirming their password.
 - [x] **R6 - Isolate plugin routes as a Rails engine**
 - [~] **R42 - Notification settings** - reports and alerts can each be turned on or off, people choose how often they hear from us, and all wording is in locale files. Still to do: settings for the thresholds, and for the wording of each email.
