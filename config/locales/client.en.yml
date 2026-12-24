@@ -403,6 +403,7 @@ en:
         since: "since %{month}"
         chart: "Calls by month. The busiest was %{month}, with %{calls}."
         no_contact: "No contact known"
+        group_members: "People in %{group}"
         no_limit: "No limit"
         nothing: "Nothing"
       team_report:

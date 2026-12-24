@@ -53,6 +53,9 @@ const contactShown = (organisation) =>
     ? organisation.keys.map(({ title }) => title)
     : [organisation.name]
   ).includes(organisation.contact);
+const groupOwner = ({ keys }) =>
+  keys.map(({ owner }) => owner).find((owner) => owner?.is_group);
+const groupUrl = ({ name }) => getURL(`/g/${encodeURIComponent(name)}`);
 const calls = (organisation) =>
   t("dashboard.calls", { calls: formatNumber(organisation.calls) });
 const change = (organisation) =>
@@ -380,7 +383,18 @@ export default class ApimCustomerHealth extends Component {
                                 href={{mailtoLink organisation.contact}}
                               >{{wrapAddress organisation.contact}}</a>
                             {{else}}
-                              {{t "health.no_contact"}}
+                              {{#let (groupOwner organisation) as |group|}}
+                                {{#if group}}
+                                  <a href={{groupUrl group}}>
+                                    {{~t
+                                      "health.group_members"
+                                      group=group.name
+                                    ~}}
+                                  </a>
+                                {{else}}
+                                  {{t "health.no_contact"}}
+                                {{/if}}
+                              {{/let}}
                             {{/if}}
                           </span>
                         {{/unless}}

@@ -341,7 +341,7 @@ Anyone who can see the dashboard can open it whenever they like, print it, or do
 
 | Column | What it shows |
 | --- | --- |
-| Organisation | What its keys are for, and who to write to |
+| Organisation | What its keys are for, and who to write to. If there's no email address, but a key belongs to a group here, it links to the people in that group |
 | Agreed | [Who's paying](#whos-paying). An organisation is paying if any of its keys is |
 | Calls | Successful calls in the last 12 months, compared with the 12 before. The chart has a bar for each month, and this month's is paler because it isn't over |
 | Closest to limit | The most they've used of a limit before it reset, or of a guide in one month. It covers this month and the three before, as they might not have used much of this month's yet. If nothing limits the key they use most, there's no limit |
