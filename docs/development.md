@@ -51,6 +51,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
+| `app/services/discourse_apim/audit_log.rb` | What's put in the staff action log |
 | `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |
 | `app/services/discourse_apim/alert_check.rb`, `quiet_spell.rb` | When to send an alert |
 | `app/services/discourse_apim/report.rb`, `team_report.rb`, `mailer.rb` | What's in the emails |

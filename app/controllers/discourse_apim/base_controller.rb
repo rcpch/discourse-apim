@@ -35,14 +35,7 @@ module DiscourseApim
     end
 
     def audit(action, key, details = {})
-      StaffActionLogger.new(current_user).log_custom(
-        "apim_#{action}",
-        {
-          key: key.azure_id,
-          owner: key.group&.name || key.user&.username,
-          target_user_id: key.user_id,
-        }.merge(details).compact,
-      )
+      AuditLog.record(action, key, by: current_user, **details)
     end
 
     def send_csv(filename, rows, dated: true)
