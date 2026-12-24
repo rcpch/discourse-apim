@@ -58,11 +58,22 @@ export default {
               return this.notification.data.kind.startsWith("team.");
             }
 
+            // Your team has just given them one
+            get given() {
+              return this.notification.data.kind === "given";
+            }
+
             get icon() {
-              return this.forTeam ? "key" : "triangle-exclamation";
+              return this.forTeam || this.given
+                ? "key"
+                : "triangle-exclamation";
             }
 
             get linkTitle() {
+              if (this.given) {
+                return t("notifications.given_title");
+              }
+
               return t(`notifications.${this.forTeam ? "team." : ""}title`);
             }
 

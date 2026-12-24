@@ -8,9 +8,18 @@ module PageObjects
         self
       end
 
+      def open_from_notification(text)
+        find(".user-menu .discourse-apim-alert a", text: text).click
+        self
+      end
+
       def open_years
         find("summary", text: "Calls by month and year").click
         self
+      end
+
+      def has_key_for?(plan)
+        has_css?(".apim-key", text: plan)
       end
 
       # Latest year first

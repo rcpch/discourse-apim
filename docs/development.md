@@ -51,6 +51,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
+| `app/services/discourse_apim/key/` | Invites people to have a key, and gives it to them once they've joined |
 | `app/services/discourse_apim/audit_log.rb` | What's put in the staff action log |
 | `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |
 | `app/services/discourse_apim/alert_check.rb`, `quiet_spell.rb` | When to send an alert |
@@ -63,7 +64,8 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/customer_summary.rb` | What your team sees beside a customer's topics |
 | `app/services/discourse_apim/follow_ups.rb` | Who to contact, and why |
 | `app/services/discourse_apim/demand.rb`, `turned_away.rb` | Who needs more calls than they're allowed, and which plan would suit them |
-| `app/services/discourse_apim/lookalikes.rb`, `email_domains.rb` | Keys that might be the same customer's |
+| `app/services/discourse_apim/lookalikes.rb` | Keys that might be the same customer's |
+| `app/services/discourse_apim/email_domains.rb` | Who's on your own team, and which email domains belong to one organisation |
 | `app/services/discourse_apim/customer_health.rb`, `next_steps.rb` | How every organisation is doing, and what to do next about each |
 | `app/services/discourse_apim/organisations.rb`, `organisation.rb` | Which keys go together, and who to write to about them |
 | `app/services/discourse_apim/usage_report.rb`, `yearly_usage.rb` | Calls by month and year, for the team and for each key |

@@ -168,6 +168,21 @@ export function describeUnset(planAgreed) {
     : t("agreed.unknown");
 }
 
+// Whether your team still has to do something before a customer can see their key here
+export function needsOwner(key) {
+  return (
+    (!key.owner || key.owner.only_team) &&
+    !key.invited &&
+    key.status !== "suspended" &&
+    agreedWith(key) !== "ours"
+  );
+}
+
+// Somebody your team has asked to join, so that they can have a key
+export function describeInvited({ email, at }) {
+  return t("owner_invite.invited", { email, date: formatDate(at) });
+}
+
 // For staff, under a customer's name
 export function whoAndWhat({ customer, organisation, name }) {
   return organisation && organisation !== customer

@@ -10,6 +10,7 @@ import DConditionalLoadingSpinner from "discourse/ui-kit/d-conditional-loading-s
 import DModal from "discourse/ui-kit/d-modal";
 import {
   agreedWith,
+  describeInvited,
   describeLastCall,
   describeUnset,
   explainLeak,
@@ -17,11 +18,13 @@ import {
   focusAfterRender,
   formatDate,
   mailtoLink,
+  needsOwner,
   t,
 } from "../../lib/apim.js";
 import ApimAgreedSelect from "../apim/agreed-select.gjs";
 import ApimAllowance from "../apim/allowance.gjs";
 import ApimNotes from "../apim/notes.gjs";
+import ApimOwnerInvite from "../apim/owner-invite.gjs";
 import ApimStatus from "../apim/status.gjs";
 import ApimUsage from "../apim/usage.gjs";
 
@@ -137,6 +140,21 @@ export default class ApimCustomer extends Component {
     this.form = { ...this.form, [name]: value };
   }
 
+  // Shows what's been saved, here and wherever this was opened from
+  async update(apiKey, message, unsaved) {
+    this.savedKey = apiKey;
+    this.form = { ...this.current, ...unsaved };
+    await this.args.model.onUpdate(apiKey);
+    this.flash = message;
+    this.flashType = "success";
+    this.load();
+  }
+
+  @action
+  changeInvitation(apiKey, message) {
+    return this.update(apiKey, message, Object.fromEntries(this.changes));
+  }
+
   @action
   chooseOwner(names) {
     this.change("owner", names[0] ?? "");
@@ -157,18 +175,11 @@ export default class ApimCustomer extends Component {
     this.saving = true;
 
     try {
-      this.savedKey = await ajax(
-        `/apim/dashboard/keys/${this.apiKey.id}.json`,
-        {
-          type: "PUT",
-          data: Object.fromEntries(this.changes),
-        }
-      );
-      this.form = this.current;
-      await this.args.model.onUpdate(this.apiKey);
-      this.flash = t("dashboard.details.saved");
-      this.flashType = "success";
-      this.load();
+      const saved = await ajax(`/apim/dashboard/keys/${this.apiKey.id}.json`, {
+        type: "PUT",
+        data: Object.fromEntries(this.changes),
+      });
+      await this.update(saved, t("dashboard.details.saved"));
     } catch (error) {
       this.flash = extractError(error);
       this.flashType = "error";
@@ -203,12 +214,16 @@ export default class ApimCustomer extends Component {
             {{#unless @model.canManage}}
               <dt>{{t "agreed.label"}}</dt>
               <dd>{{this.agreed}}</dd>
-              {{#if this.apiKey.owner}}
-                <dt>{{t "dashboard.details.owner"}}</dt>
-                <dd><a
-                    href={{this.ownerUrl}}
-                  >{{this.apiKey.owner.name}}</a></dd>
-              {{/if}}
+              <dt>{{t "dashboard.details.owner"}}</dt>
+              <dd>
+                {{#if this.apiKey.owner}}
+                  <a href={{this.ownerUrl}}>{{this.apiKey.owner.name}}</a>
+                {{else if this.apiKey.invited}}
+                  {{describeInvited this.apiKey.invited}}
+                {{else}}
+                  {{t "dashboard.no_owner"}}
+                {{/if}}
+              </dd>
               {{#if this.apiKey.organisation}}
                 <dt>{{t "dashboard.details.organisation"}}</dt>
                 <dd>{{this.apiKey.organisation}}</dd>
@@ -247,6 +262,14 @@ export default class ApimCustomer extends Component {
           </dl>
 
           {{#if @model.canManage}}
+            {{#if (or this.apiKey.invited (needsOwner this.apiKey))}}
+              <ApimOwnerInvite
+                @apiKey={{this.apiKey}}
+                @invitation={{this.details.invitation}}
+                @onChange={{this.changeInvitation}}
+              />
+            {{/if}}
+
             <form class="apim-form apim-customer-modal__manage">
               <div>
                 <label for="apim-owner-filter">
@@ -262,11 +285,6 @@ export default class ApimCustomer extends Component {
                   }}
                   @value={{this.ownerNames}}
                 />
-                {{#unless this.apiKey.owner}}
-                  <p class="apim-note">
-                    {{t "dashboard.details.no_owner"}}
-                  </p>
-                {{/unless}}
               </div>
               <div>
                 <label for="apim-agreed">{{t "agreed.label"}}</label>
@@ -339,8 +357,6 @@ export default class ApimCustomer extends Component {
                 ></textarea>
               </div>
             </form>
-          {{else if (not this.apiKey.owner)}}
-            <p class="apim-note">{{t "dashboard.no_owner"}}</p>
           {{/if}}
 
           <DConditionalLoadingSpinner @condition={{not this.details}}>

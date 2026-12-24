@@ -99,7 +99,7 @@ module DiscourseApim
     def find_poster(seen)
       id = @record.try(:last_editor_id) if !seen
       id ||= @record.try(:user_id) || @record.try(:target_created_by_id)
-      User.find_by(id: id)
+      User.find_by(id: id || @record.try(:invited_by_id))
     end
 
     def tell(poster, key, seen)
@@ -122,6 +122,8 @@ module DiscourseApim
     end
 
     def path
+      return "/my/invited/pending" if @record.is_a?(Invite)
+
       record = @record.try(:is_first_post?) ? @record.topic : @record
       record.try(:relative_url) || record.try(:url) || "/my/activity/pending"
     end

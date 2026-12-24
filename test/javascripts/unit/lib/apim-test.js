@@ -2,6 +2,7 @@ import { module, test } from "qunit";
 import {
   formatMonth,
   mailtoLink,
+  needsOwner,
   wrapAddress,
 } from "discourse/plugins/discourse-apim/discourse/lib/apim";
 
@@ -33,5 +34,29 @@ module("Unit | lib | apim", function () {
       "&lt;b&gt;jane&lt;/b&gt;@<wbr>example.org"
     );
     assert.strictEqual(wrapAddress("Smith & Co").toString(), "Smith &amp; Co");
+  });
+
+  test("knows when a customer can't see their key yet", function (assert) {
+    const invited = { email: "jane@example.org", at: "2026-12-01" };
+
+    assert.true(needsOwner({ status: "working" }));
+    assert.true(needsOwner({ status: "working", owner: { only_team: true } }));
+
+    assert.false(
+      needsOwner({ status: "working", owner: { only_team: false } }),
+      "they can see it"
+    );
+    assert.false(
+      needsOwner({ status: "working", invited }),
+      "they've been invited"
+    );
+    assert.false(
+      needsOwner({ status: "suspended" }),
+      "it doesn't work, so they don't need to"
+    );
+    assert.false(
+      needsOwner({ status: "working", arrangement: "ours" }),
+      "it isn't a customer's"
+    );
   });
 });

@@ -110,6 +110,10 @@ module DiscourseApim
       @keys ||= Key.includes(:plan, :api, :user, :group).to_a
     end
 
+    def domains
+      @domains ||= EmailDomains.new
+    end
+
     def stats
       @stats ||= Health.for(keys)
     end
@@ -125,6 +129,7 @@ module DiscourseApim
         reference: key.azure_id,
         customer: key.customer,
         owner: owner(key),
+        invited: invited(key),
         azure_name: key.azure_user_name,
         azure_email: key.azure_contact,
         contact: key.contact,
@@ -151,11 +156,24 @@ module DiscourseApim
     end
 
     def owner(key)
-      if key.group
-        { name: key.group.name, is_group: true, path: DiscourseApim.owner_path(key.group) }
-      elsif key.user
-        { name: key.user.username, is_group: false, path: DiscourseApim.owner_path(key.user) }
-      end
+      return if !key.owner
+
+      {
+        name: key.group&.name || key.user.username,
+        is_group: key.group.present?,
+        only_team: domains.only_team?(key.owner),
+        path: DiscourseApim.owner_path(key.owner),
+      }
+    end
+
+    # Whoever will own it once they've joined
+    def invited(key)
+      return if !key.invited_email || waiting_for_owner.exclude?(key.id)
+      { email: key.invited_email, at: key.invited_at }
+    end
+
+    def waiting_for_owner
+      @waiting_for_owner ||= Key.waiting_for_owner.pluck(:id).to_set
     end
 
     def totals

@@ -11,6 +11,7 @@ import {
   describeLastCall,
   focusAfterRender,
   formatNumber,
+  needsOwner,
   percentOf,
   t,
   whoAndWhat,
@@ -28,7 +29,8 @@ const FILTERS = {
   all: () => true,
   attention: (key) => key.needs_attention,
   over_guide: (key) => key.status === "over_guide",
-  no_owner: (key) => !key.owner,
+  needs_owner: needsOwner,
+  invited: (key) => key.invited,
   no_purpose: (key) => !key.purpose,
   idle: (key) => key.status === "idle",
   never_used: (key) => key.status === "never_used",
@@ -295,11 +297,15 @@ export default class ApimCustomerTable extends Component {
                           <span class="apim-table__tag">{{tag}}</span>
                         {{/if}}
                       {{/let}}
-                      {{#unless key.owner}}
+                      {{#if (needsOwner key)}}
                         <span class="apim-table__tag">
-                          {{t "dashboard.no_owner"}}
+                          {{t "dashboard.filters.needs_owner"}}
                         </span>
-                      {{/unless}}
+                      {{else if key.invited}}
+                        <span class="apim-table__tag">
+                          {{t "dashboard.filters.invited"}}
+                        </span>
+                      {{/if}}
                     </span>
                     {{#if key.purpose}}
                       <span class="apim-table__purpose">{{key.purpose}}</span>

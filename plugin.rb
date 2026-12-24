@@ -97,6 +97,12 @@ after_initialize do
     DiscourseApim::Sync.start_afresh if DiscourseApim::SERVICE_SETTINGS.include?(name.to_sym)
   end
 
+  on(:user_first_logged_in) do |user|
+    if DiscourseApim.configured?
+      DiscourseApim::Key::GiveToInvitee.call(params: { user_id: user.id })
+    end
+  end
+
   # Wherever people can write something that others will read. Emails, edits and anything
   # that comes through the API all end up here too.
   add_model_callback(:post, :before_save, prepend: true) do
@@ -119,6 +125,13 @@ after_initialize do
     if payload_changed?
       %w[title raw].each do |name|
         DiscourseApim::KeyGuard.check(self, payload[name]) { |text| payload[name] = text }
+      end
+    end
+  end
+  add_model_callback(:invite, :before_save, prepend: true) do
+    if custom_message_changed?
+      DiscourseApim::KeyGuard.check(self, custom_message, before: custom_message_was) do |text|
+        self.custom_message = text
       end
     end
   end

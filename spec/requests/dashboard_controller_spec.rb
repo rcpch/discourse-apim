@@ -92,6 +92,60 @@ RSpec.describe DiscourseApim::DashboardController do
     expect(key("free-customer").reload.owner).to be_nil
   end
 
+  it "says which keys only your team can see" do
+    group = Fabricate(:group, users: [admin])
+    only_team = -> do
+      get "/apim/dashboard.json"
+      response.parsed_body["keys"].sole.dig("owner", "only_team")
+    end
+    sign_in(admin)
+
+    [staff, staff_group, group].each do |owner|
+      put "/apim/dashboard/keys/#{key_id}.json",
+          params: {
+            owner: owner.try(:username) || owner.name,
+          }
+      expect(only_team.call).to eq(true)
+    end
+
+    group.add(outsider)
+    expect(only_team.call).to eq(false)
+
+    put "/apim/dashboard/keys/#{key_id}.json", params: { owner: outsider.username }
+    expect(only_team.call).to eq(false)
+  end
+
+  context "when someone's been invited to have a key" do
+    let(:jo) { "jo@clinic.example" }
+
+    before do
+      sign_in(admin)
+      post "/apim/dashboard/keys/#{key_id}/invite.json", params: { email: jo }
+    end
+
+    it "withdraws their invitation if you choose somebody else" do
+      put "/apim/dashboard/keys/#{key_id}.json", params: { owner: outsider.username }
+
+      expect(response.parsed_body).to include("invited" => nil)
+      expect(Invite.exists?(email: jo)).to eq(false)
+    end
+
+    it "leaves it alone if you change anything else, or it can't be saved" do
+      put "/apim/dashboard/keys/#{key_id}.json", params: { owner: "", purpose: "Growth charts" }
+      expect(response.status).to eq(200)
+
+      put "/apim/dashboard/keys/#{key_id}.json",
+          params: {
+            owner: outsider.username,
+            guide_calls_per_month: 0,
+          }
+      expect(response.status).to eq(422)
+
+      expect(key("free-customer").invited_email).to eq(jo)
+      expect(Invite.exists?(email: jo)).to eq(true)
+    end
+  end
+
   it "doesn't treat saving a guide as choosing the owner" do
     owner = Fabricate(:user, email: "customer@example.org")
     sync

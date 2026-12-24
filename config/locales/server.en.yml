@@ -27,11 +27,15 @@ en:
   discourse_apim:
     all_apis: "All APIs"
     so_far: "%{period} so far"
+    invitation: "This is so that you can look after your API key (%{name}). You'll see how much it's used and any problems with it, and you can replace it if you need to."
     errors:
       azure: "Azure didn't respond as expected. Please try again in a few minutes."
       suspended: "Your key for this plan has been suspended. Please contact us."
       too_many_mailboxes: "A group can have up to %{count} shared mailboxes."
       bad_owner: "Choose a person, or a group that isn't one of Discourse's automatic groups."
+      has_owner: "This key already has an owner."
+      has_joined: "There's already an account here with that email address, so choose them as the owner instead."
+      has_joined_as: "They already have an account here, as %{username}, so choose them as the owner instead."
       purpose_missing: "Say which organisation you're from, and what you'll use the key for."
       logs_forbidden: "This site isn't allowed to read your service's logs. In Azure, give the identity it signs in with the Monitoring Reader role on your API Management service."
       logs_missing: "There are no calls in your service's logs. If it's being used, check in Azure that it has a diagnostic setting sending gateway logs to a Log Analytics workspace as resource-specific tables, and that the identity this site signs in with has the Monitoring Reader role on the service. New logs can take two hours to appear."

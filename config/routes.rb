@@ -6,6 +6,8 @@ DiscourseApim::Engine.routes.draw do
   get "/dashboard/customers.csv" => "dashboard#export", :defaults => { format: :csv }
   post "/dashboard/refresh" => "dashboard#refresh"
   put "/dashboard/keys/:id" => "dashboard#update_key"
+  post "/dashboard/keys/:key_id/invite" => "owner_invites#create"
+  delete "/dashboard/keys/:key_id/invite" => "owner_invites#destroy"
   put "/dashboard/plans/:id" => "dashboard#update_plan"
   put "/dashboard/report" => "dashboard#update_report"
   post "/dashboard/report/example" => "dashboard#example_report"

@@ -44,7 +44,11 @@ module DiscourseApim
         key[name] = params[name].to_s.strip.presence if params.key?(name)
       end
 
-      return render_json_error(key) if !key.save
+      return render_json_error(key) if key.invalid?
+
+      # Saving it forgets who was invited
+      Key::Action::WithdrawInvite.call(key:, guardian:) if key.owner_changing?
+      key.save!
 
       changes = key.saved_changes
       audit("key_assigned", key) if changes.key?("group_id") || changes.key?("user_id")

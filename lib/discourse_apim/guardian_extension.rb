@@ -15,6 +15,11 @@ module DiscourseApim
       is_admin? || @user.in_any_groups?(SiteSetting.discourse_apim_manager_groups_map)
     end
 
+    # Someone who hasn't joined yet, to have a key that their organisation is already using
+    def can_invite_apim_owner?
+      can_manage_apim? && can_invite_to_forum? && SiteSetting.allow_email_invites
+    end
+
     # The APIs on offer. People can always read about the ones they have a key for.
     def can_see_apim_reference?
       return false if !DiscourseApim.configured?

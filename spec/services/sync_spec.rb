@@ -463,6 +463,16 @@ RSpec.describe DiscourseApim::Sync do
     expect(DiscourseApim::Key.owned_by(newcomer).count).to eq(1)
   end
 
+  it "keeps a key for someone your team has invited, instead of giving it to its contact" do
+    sync
+    invite = Fabricate(:invite, email: "jo@clinic.example")
+    key(sid).update!(invited_email: invite.email, invited_by: invite.invited_by)
+    Fabricate(:user, email: "customer@example.org")
+    sync
+
+    expect(key(sid)).to have_attributes(owner: nil, invited_email: invite.email)
+  end
+
   it "leaves out the built-in key that opens every API" do
     azure.subscriptions["master"] = {
       "name" => "master",

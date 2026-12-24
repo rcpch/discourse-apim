@@ -55,6 +55,7 @@ module DiscourseApim
         details[:notes] = Note.for_staff(@key, guardian)
         details[:can_message] = @key.owner.present? &&
           guardian.can_send_private_message?(@key.owner)
+        details[:invitation] = invitation if guardian.can_invite_apim_owner?
       end
       render json: details
     end
@@ -142,6 +143,15 @@ module DiscourseApim
 
     def find_key
       @key = Key.find(params[:id])
+    end
+
+    # For your team to start from, in the language the rest of the email will be in
+    def invitation
+      {
+        email: @key.invited_email || EmailDomains.new.contact_for(@key),
+        message:
+          I18n.t("discourse_apim.invitation", locale: SiteSetting.default_locale, name: @key.name),
+      }
     end
 
     def details_from_params

@@ -2,8 +2,8 @@
 
 module DiscourseApim
   # Works out which Discourse user or group each key belongs to. An admin's choice
-  # wins, then an Azure user we've already confirmed is theirs, then an Azure user
-  # with exactly the same email address.
+  # wins, including anyone they've invited, then an Azure user we've already confirmed
+  # is theirs, then an Azure user with exactly the same email address.
   class Owners
     def initialize(azure_users)
       @azure_users = azure_users
@@ -21,22 +21,27 @@ module DiscourseApim
         .where.not(group_id: nil)
         .where.not(group_id: Group.select(:id))
         .update_all(group_id: nil, assigned: false)
+      # Most were given theirs when they first logged in
+      Key::GiveToInvitee.call(params: {})
+      # In case the same people are invited again, but not to have a key
+      Key
+        .where.not(invited_email: nil)
+        .where.not(id: Key.waiting_for_owner)
+        .update_all(Key::NOT_INVITED)
 
       groups = confirmed_groups
       users = confirmed_users
       emails = users_by_email
 
-      Key
-        .where(assigned: false)
-        .find_each do |key|
-          group_id = groups[key.azure_user_id]
-          user_id =
-            users[key.azure_user_id] || emails[key.azure_user_email.to_s.downcase] if !group_id
-          next if key.group_id == group_id && key.user_id == user_id
+      Key.owner_not_chosen.find_each do |key|
+        group_id = groups[key.azure_user_id]
+        user_id =
+          users[key.azure_user_id] || emails[key.azure_user_email.to_s.downcase] if !group_id
+        next if key.group_id == group_id && key.user_id == user_id
 
-          # An admin might have just chosen someone
-          Key.where(id: key.id, assigned: false).update_all(group_id: group_id, user_id: user_id)
-        end
+        # An admin might have just chosen someone
+        Key.where(id: key.id, assigned: false).update_all(group_id: group_id, user_id: user_id)
+      end
     end
 
     private

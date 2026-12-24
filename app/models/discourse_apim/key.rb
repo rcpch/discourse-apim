@@ -10,8 +10,11 @@ module DiscourseApim
     # What's been agreed about paying. Azure doesn't record it, so somebody here has to.
     ARRANGEMENTS = %w[paying free ours]
 
+    NOT_INVITED = { invited_email: nil, invited_by_id: nil, invited_at: nil }
+
     belongs_to :user, optional: true
     belongs_to :group, optional: true
+    belongs_to :invited_by, class_name: "User", optional: true
     belongs_to :plan,
                class_name: "DiscourseApim::Plan",
                foreign_key: :plan_azure_id,
@@ -41,8 +44,23 @@ module DiscourseApim
     validates :purpose, length: { maximum: 2000 }
 
     before_save :keep_keys_out_of_details
+    before_save :forget_invitation, if: :owner_changing?
 
     scope :owned_by, ->(owner) { where(owner.is_a?(Group) ? :group_id : :user_id => owner.id) }
+    # For somebody your team has invited to join. That's until the invitation runs out, or
+    # whoever sent it withdraws it on their own page.
+    scope :waiting_for_owner,
+          -> do
+            withdrawn = Invite.only_deleted.where(<<~SQL)
+              invites.email = discourse_apim_keys.invited_email
+                AND invites.invited_by_id = discourse_apim_keys.invited_by_id
+            SQL
+            where(invited_email: Invite.where(expires_at: Time.now..).select(:email)).where.not(
+              withdrawn.arel.exists,
+            )
+          end
+    # Your team hasn't said who has these, so it goes by whose name they're in
+    scope :owner_not_chosen, -> { where(assigned: false).where.not(id: Key.waiting_for_owner) }
 
     # Working keys that someone can use, whether they're their own or a group's
     def self.usable_by(user)
@@ -52,6 +70,14 @@ module DiscourseApim
 
     def owner
       group || user
+    end
+
+    def owner_changing?
+      will_save_change_to_user_id? || will_save_change_to_group_id?
+    end
+
+    def forget_invitation
+      assign_attributes(NOT_INVITED)
     end
 
     # Whoever uses it, as best we know

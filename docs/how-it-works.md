@@ -48,9 +48,23 @@ This runs with every update, so if a customer with a key joins your forum later,
 
 People keep their keys when they change their email address. Someone new who takes over an old address doesn't get them.
 
-Keys that match nobody are listed on the dashboard under **No owner**, for an admin or manager to assign. Until then nobody but your team can see them, and nobody gets reports or alerts about them.
-
 Azure's built-in all-access key is left out, because it opens every API.
+
+### Keys your customers can't see
+
+Until a key belongs to someone outside [your team](#your-own-team), its customer can't see how much it's used, and doesn't get reports or alerts about it. The dashboard lists these under **Customer can't see it**. They have:
+
+- no owner, because they matched nobody
+- an owner on your team, who might have made the key for a customer
+- a group with only your team in it.
+
+Suspended keys and ones marked as your own are left out.
+
+An admin or manager can open a key and choose the person or group it's for. If a group already has it, they can add people on the group's own page.
+
+If the person hasn't joined yet, **Invite by email** sends them Discourse's own invitation, with a message that you can change first. The key becomes theirs when they first log in, and a notification takes them to it. Discourse tells whoever sent the invitation too.
+
+Until then the key is listed under **Invited**, and isn't matched to anyone else. If they don't join, it goes back on the first list when the invitation runs out, after the number of days in `invite_expiry_days`. If you cancel it, invite someone else or choose an owner yourself, the link in the first email stops working, unless another key is waiting for the same person.
 
 ### Getting a key
 
@@ -82,11 +96,17 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 
 Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager groups are in `discourse_apim_manager_groups`, and need to be in the other setting too. Managers can make themselves the owner of any key and then see it, so choose people you'd trust with your customers' keys. Anyone who can see the dashboard also sees customers' details [beside their topics](#beside-topics-and-on-user-cards).
 
+To [invite someone to have a key](#keys-your-customers-cant-see), managers also need to be in one of the groups that Discourse lets invite people, in `invite_allowed_groups`.
+
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing and reassigning a key are recorded in the staff action log, as are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
+Creating, showing, replacing and reassigning a key are recorded in the staff action log, as is inviting someone to have one. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
 
 [API reference](#who-can-see-it) says who can read about each API.
+
+### Your own team
+
+In some places the plugin treats your team differently from your customers, such as when it looks for [keys that customers can't see](#keys-your-customers-cant-see). Your team is anyone who can see the dashboard, and anyone with an email address at the same work domain as one of them or as your site's `contact_email`.
 
 ## Usage figures
 
@@ -204,7 +224,7 @@ Azure doesn't record which of the two a call used, so the plugin can't tell whet
 
 ## Keys people post
 
-If someone pastes a working key into a post, title, private message or chat, it's replaced with `[API key removed]` before it's saved. That includes edits, posts waiting for approval, and anything sent by email or through Discourse's API. You can turn this off with `discourse_apim_remove_posted_keys`.
+If someone pastes a working key into a post, title, private message, chat or invitation, it's replaced with `[API key removed]` before it's saved. That includes edits, posts waiting for approval, and anything sent by email or through Discourse's API. You can turn this off with `discourse_apim_remove_posted_keys`.
 
 - Whoever wrote it gets a notification.
 - Anyone else who can use the key gets an [alert](#alerts).
@@ -270,7 +290,7 @@ People only see the button if they're allowed to message the group. On the group
 
 When someone who can see the dashboard opens a topic, the keys of whoever started it are shown above the posts, with each one's plan, status and usage. In a private message, it's the keys of the customers in it, whoever started it. Everyone's user card shows theirs too. Nobody else is sent any of this.
 
-That includes keys belonging to their groups. Up to three are shown, starting with any that need attention. Your own team's accounts are left out, as they can be in lots of customers' groups.
+That includes keys belonging to their groups. Up to three are shown, starting with any that need attention. [Your own team's](#your-own-team) accounts are left out, as they can be in lots of customers' groups.
 
 If someone has no keys, they might have one that hasn't been given an owner here. So it suggests any that were made in Azure with an email address at the same domain as theirs, for a manager to give them. Your team's own domain doesn't count, and neither do any in `discourse_apim_shared_email_domains`.
 
@@ -327,7 +347,7 @@ Someone who keeps reaching a free plan's limit could sign up again with another 
 
 Colleagues often have a key each, and that's fine. Linked keys are only listed if they made more successful calls between them than one key allows, with at least two of them making a tenth of that or more. That has to be within the time the plan's limit covers, such as 30 days, at any point in the last year.
 
-The first four don't count for your own team, who might have made keys for lots of different customers. That's anyone who can see the dashboard, and anyone with an email address at the same work domain as one of them or as your site's `contact_email`.
+The first four don't count for [your own team](#your-own-team), who might have made keys for lots of different customers.
 
 ### Comparing where calls come from
 
@@ -418,6 +438,7 @@ Discourse's database gets:
 
 - the names, descriptions and limits of your plans and APIs, and each API's definition
 - each customer's name and email address from Azure
+- the email address of anyone your team has invited to have a key, until they join or the invitation runs out
 - each key's ID, name, plan and state, and a fingerprint to [recognise it by](#keys-people-post)
 - how many calls each key made by day, hour and endpoint, how long they took, and the cause of those that went wrong
 - which keys' calls come from the same places, but not where those are

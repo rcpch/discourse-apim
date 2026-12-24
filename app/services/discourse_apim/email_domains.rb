@@ -19,6 +19,16 @@ module DiscourseApim
       user.present? && team.key?(user.id)
     end
 
+    def team_group?(group)
+      team_group_ids.include?(group.id)
+    end
+
+    # Whether nobody else can see the keys that belong to this person or group
+    def only_team?(owner)
+      return team_member?(owner) if owner.is_a?(User)
+      team_group?(owner) || groups_with_others.exclude?(owner.id)
+    end
+
     # Who to write to about a key. nil if that would only reach a colleague.
     def contact_for(key)
       key.contact || (key.azure_contact if !team?(key.azure_contact))
@@ -43,6 +53,25 @@ module DiscourseApim
             .pluck(:id, "lower(user_emails.email)")
             .to_h
         end
+    end
+
+    def team_group_ids
+      @team_group_ids ||= [
+        SiteSetting.discourse_apim_team_group.to_i,
+        *SiteSetting.discourse_apim_dashboard_groups_map,
+      ]
+    end
+
+    # Out of the ones that have keys. Your team often makes a customer's group before
+    # anybody from there has joined.
+    def groups_with_others
+      @groups_with_others ||=
+        GroupUser
+          .where(group_id: Key.where.not(group_id: nil).select(:group_id))
+          .where.not(user_id: team.keys)
+          .distinct
+          .pluck(:group_id)
+          .to_set
     end
 
     # Your admins might not have an address where they work, but your site's own should be

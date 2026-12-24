@@ -21,7 +21,7 @@ module DiscourseApim
       @guardian = guardian
       # Your team can be in lots of customers' groups
       @users = users.compact.uniq.reject { |user| domains.team_member?(user) }
-      @groups = groups.reject { |group| team_group_ids.include?(group.id) }
+      @groups = groups.reject { |group| domains.team_group?(group) }
     end
 
     # nil if they don't have any
@@ -70,13 +70,6 @@ module DiscourseApim
         .where(user_id: nil, group_id: nil, state: "active")
         .where("split_part(lower(COALESCE(contact, azure_user_email)), '@', 2) IN (?)", places)
         .to_a
-    end
-
-    def team_group_ids
-      @team_group_ids ||= [
-        SiteSetting.discourse_apim_team_group.to_i,
-        *SiteSetting.discourse_apim_dashboard_groups_map,
-      ]
     end
 
     def domains
