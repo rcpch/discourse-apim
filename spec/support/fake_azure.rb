@@ -139,14 +139,17 @@ class FakeAzure
     }
   end
 
+  def find_subscription(sid:) = @subscriptions[sid]
+
+  # Like Azure, this changes one that's already there
   def create_subscription_to_product(
     user:,
     product:,
     email:,
+    sid: "#{product}-#{user}",
     created: Time.now.utc.iso8601,
     scope: nil
   )
-    sid = "#{product}-#{user}"
     @subscriptions[sid] = {
       "name" => sid,
       "properties" => {

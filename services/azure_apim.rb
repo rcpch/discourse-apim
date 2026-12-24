@@ -391,9 +391,15 @@ class AzureAPIM
     request(Net::HTTP::Put, "users/#{user}", body: JSON.generate(body))
   end
 
-  def create_subscription_to_product(user:, product:, email:)
-    sid = "#{product}-#{user}"
+  # nil if there's no such subscription
+  def find_subscription(sid:)
+    request(Net::HTTP::Get, "subscriptions/#{sid}")
+  rescue AzureAPIMError => e
+    raise if e.code != "ResourceNotFound"
+  end
 
+  # If there's already one with this ID, Azure changes it instead of making another
+  def create_subscription_to_product(sid:, user:, product:, email:)
     body = {
       properties: {
         # Azure APIM rejects display names over 100 characters. Product names
@@ -410,8 +416,6 @@ class AzureAPIM
     }
 
     request(Net::HTTP::Put, "subscriptions/#{sid}", body: JSON.generate(body))
-
-    sid
   end
 
   def show_api_keys(sid:)

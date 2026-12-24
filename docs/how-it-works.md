@@ -72,7 +72,7 @@ People can get one key on each plan that's published in Azure and doesn't need a
 
 Each plan is shown with its limits, its APIs, and its description from Azure, which can be in Markdown or HTML. Check that they read well before you open the page to customers.
 
-If someone's key has been suspended in Azure, they can't get round it by asking for another on the same plan.
+If someone's key has been suspended in Azure, they can't get round it by asking for another on the same plan. If your team has moved it off that plan in Azure, or given it to somebody else, they can get another. The first carries on as it is.
 
 ### What it's for
 

@@ -303,6 +303,48 @@ RSpec.describe DiscourseApim::KeysController do
       expect(response.parsed_body["plans"]).to be_empty
     end
 
+    it "leaves alone a key that's been taken off the plan, and gives you another" do
+      azure.add_account(old_id, email: jane.email, scope: "/apis/growth")
+      sync
+
+      2.times { sign_up(jane) }
+
+      expect(response.status).to eq(200)
+      expect(references(jane)).to contain_exactly("free-#{old_id}", /\Afree-#{old_id}-\h{8}\z/)
+      expect(azure.find_subscription(sid: "free-#{old_id}").dig("properties", "scope")).to eq(
+        "/apis/growth",
+      )
+    end
+
+    context "when your team has chosen someone else for the key in your name" do
+      let(:contact) { Fabricate(:user, email: "it@clinic.example") }
+
+      before do
+        azure.add_account("clinic", email: "it@clinic.example")
+        sync
+      end
+
+      it "leaves it with them, and gives you another" do
+        key("free-clinic").update!(user: jane, assigned: true, organisation: "Jane's clinic")
+
+        sign_up(contact)
+
+        expect(response.status).to eq(200)
+        expect(key("free-clinic")).to have_attributes(user: jane, organisation: "Jane's clinic")
+        expect(references(contact)).to contain_exactly(/\Afree-clinic-\h{8}\z/)
+      end
+
+      it "keeps it for them if they've been invited, and gives you another" do
+        invite = Fabricate(:invite, email: "jo@clinic.example")
+        key("free-clinic").update!(invited_email: invite.email, invited_by: invite.invited_by)
+
+        sign_up(contact)
+
+        expect(key("free-clinic")).to have_attributes(owner: nil, invited_email: invite.email)
+        expect(references(contact)).to contain_exactly(/\Afree-clinic-\h{8}\z/)
+      end
+    end
+
     it "doesn't reactivate a suspended key, even one suspended since our last update" do
       sign_up(jane)
       azure.subscriptions.values.sole["properties"]["state"] = "suspended"

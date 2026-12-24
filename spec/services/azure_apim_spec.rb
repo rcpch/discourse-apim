@@ -214,6 +214,18 @@ RSpec.describe AzureAPIM do
       expect(apim.product_policy(product: "free")).to be_nil
     end
 
+    it "can tell that there's no key with an ID" do
+      url = "#{arm_base_url}/subscriptions/free-jane?api-version=2022-08-01"
+      stub_request(:get, url).to_return(
+        status: 404,
+        body: { error: { code: "ResourceNotFound", message: "Not found" } }.to_json,
+      )
+      expect(apim.find_subscription(sid: "free-jane")).to be_nil
+
+      stub_request(:get, url).to_return(status: 200, body: { name: "free-jane" }.to_json)
+      expect(apim.find_subscription(sid: "free-jane")).to include("name" => "free-jane")
+    end
+
     it "gets an API's OpenAPI document" do
       stub_request(
         :get,

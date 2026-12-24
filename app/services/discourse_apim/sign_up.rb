@@ -17,39 +17,68 @@ module DiscourseApim
     end
 
     def run
-      # They might already have one through a different Azure user
-      key = Key.owned_by(@owner).find_by(plan_azure_id: @plan.azure_id)
-      raise Suspended if key && !key.active?
+      # Two at once could each make one
+      DistributedMutex.synchronize("discourse-apim-sign-up-#{owner_column}-#{@owner.id}") do
+        # They might already have one through a different Azure user
+        key = Key.owned_by(@owner).find_by(plan_azure_id: @plan.azure_id)
+        raise Suspended if key && !key.active?
 
-      key ||= create_key
-      key.update!(@details.compact)
-      key
+        key ||= create_key
+        key.update!(@details.compact)
+        key
+      end
     end
 
     private
 
     def create_key
       azure_user = AzureUserId.find_or_create(@owner)
-      subscription = existing(azure_user)
+      subscriptions = on_plan(azure_user)
+      # They can't get round it by asking for another
+      raise Suspended if subscriptions.any? { |s| s["properties"]["state"] != "active" }
 
-      # Signing up again would reactivate a key that has been suspended
-      raise Suspended if subscription && subscription["properties"]["state"] != "active"
+      subscription = first_available(subscriptions) || create_subscription(azure_user)
+      key = Sync.new(azure: @azure).store_key(subscription)
+      key.update!(:user_id => nil, :group_id => nil, owner_column => @owner.id)
+      key
+    end
 
-      if !subscription
-        if !@azure.find_user(user: azure_user)
-          @azure.create_or_update_user(user: azure_user, email: email(azure_user), **names)
-        end
-        @azure.create_subscription_to_product(
-          user: azure_user,
-          email: email(azure_user),
-          product: @plan.azure_id,
-        )
-        subscription = existing(azure_user)
+    def on_plan(azure_user)
+      @azure
+        .list_subscriptions_for_user(user: azure_user)
+        .select { |s| s["properties"]["scope"].to_s.end_with?("/products/#{@plan.azure_id}") }
+    rescue AzureAPIMError => e
+      raise if e.code != "ResourceNotFound"
+      []
+    end
+
+    # Your team might have given one to somebody else, or be keeping it for them
+    def first_available(subscriptions)
+      chosen = Key.where.not(id: Key.owner_not_chosen).where.not(id: Key.owned_by(@owner))
+      taken = chosen.pluck(:azure_id)
+      subscriptions.find { |s| taken.exclude?(s["name"]) }
+    end
+
+    def create_subscription(azure_user)
+      if !@azure.find_user(user: azure_user)
+        @azure.create_or_update_user(user: azure_user, email: email(azure_user), **names)
       end
 
-      key = Sync.new(azure: @azure).store_key(subscription)
-      key.update!(:user_id => nil, :group_id => nil, owner_column => @owner.id) if !key.assigned
-      key
+      id = unused_id(azure_user)
+      @azure.create_subscription_to_product(
+        sid: id,
+        user: azure_user,
+        email: email(azure_user),
+        product: @plan.azure_id,
+      )
+      @azure.find_subscription(sid: id)
+    end
+
+    # A key that was made for this plan keeps its ID when it's moved off it. Azure would put it
+    # back on if we used that ID again, and could cut off a live system.
+    def unused_id(azure_user)
+      id = "#{@plan.azure_id}-#{azure_user}"
+      @azure.find_subscription(sid: id) ? "#{id}-#{SecureRandom.hex(4)}" : id
     end
 
     def group?
@@ -71,14 +100,6 @@ module DiscourseApim
 
       first_name, last_name = @owner.email.split("@")
       { first_name: first_name, last_name: last_name || first_name }
-    end
-
-    def existing(azure_user)
-      @azure
-        .list_subscriptions_for_user(user: azure_user)
-        .find { |s| s["properties"]["scope"].to_s.end_with?("/products/#{@plan.azure_id}") }
-    rescue AzureAPIMError => e
-      raise if e.code != "ResourceNotFound"
     end
   end
 end
