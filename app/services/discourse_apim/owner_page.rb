@@ -88,12 +88,14 @@ module DiscourseApim
       endpoints = EndpointSummary.new(@guardian, from).by_key(owned)
       summary = ErrorSummary.new(@guardian, from)
       problems = summary.by_key(owned)
+      yearly = YearlyUsage.new(owned)
       apis = Api.all.index_by(&:azure_id)
 
       owned
         .map do |key|
           key_json(key, stats[key.id], apis).merge(
             days: days[key.id],
+            years: serialize(yearly.for(key), YearlyUsageSerializer),
             endpoints: endpoints[key.id] || [],
             problems: problems[key.id] || [],
             problems_known_from: summary.known_from,
@@ -161,6 +163,10 @@ module DiscourseApim
 
     def reference
       @reference ||= Reference.new(@guardian)
+    end
+
+    def serialize(items, serializer)
+      ActiveModel::ArraySerializer.new(items, each_serializer: serializer, root: false).as_json
     end
 
     def plans

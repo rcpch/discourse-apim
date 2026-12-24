@@ -1282,6 +1282,53 @@
   }
 }
 
+.apim-years {
+  margin-top: var(--space-2);
+  overflow-x: auto;
+
+  table {
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: var(--space-1) var(--space-6) var(--space-1) 0;
+    color: var(--primary);
+    font-weight: normal;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  thead th {
+    color: var(--primary-high);
+    vertical-align: bottom;
+  }
+
+  tbody tr,
+  tfoot tr {
+    border-top: 1px solid var(--content-border-color);
+  }
+
+  tfoot th,
+  tfoot td {
+    font-weight: bold;
+  }
+
+  .--calls {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @include viewport.until(sm) {
+    font-size: var(--font-down-1);
+
+    th,
+    td {
+      padding-inline-end: var(--space-3);
+    }
+  }
+}
+
 .apim-month-bars {
   display: block;
   width: 100%;

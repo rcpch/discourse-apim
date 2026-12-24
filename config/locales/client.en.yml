@@ -432,6 +432,12 @@ en:
         above_guide_about: "calls more than agreed"
         own: "Our own systems"
         own_about: "left out of the rest"
+      years:
+        title: "Calls by month and year"
+        about: "Only successful calls are counted."
+        month: "Month"
+        so_far: "so far"
+        total: "Total"
       team_report:
         title: "Summary emails"
         about: "Calls, who to contact, your biggest customers, and who's started or stopped. Sent to %{email}. Everyone chooses for themselves."

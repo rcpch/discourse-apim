@@ -366,6 +366,7 @@ export default class ApimCustomer extends Component {
                 @problems={{this.details.problems}}
                 @problemsKnownFrom={{this.details.problems_known_from}}
                 @usageKey={{this.apiKey}}
+                @years={{this.details.years}}
               />
             {{/if}}
           </DConditionalLoadingSpinner>

@@ -18,6 +18,7 @@ import ApimEndpoints from "./endpoints.gjs";
 import ApimFigure from "./figure.gjs";
 import ApimProblems from "./problems.gjs";
 import ApimUsageChart from "./usage-chart.gjs";
+import ApimYears from "./years.gjs";
 
 const RANGES = [30, 90, 365];
 
@@ -183,6 +184,8 @@ export default class ApimUsage extends Component {
         {{dIcon "download"}}
         {{t "usage.csv"}}
       </a>
+
+      <ApimYears @years={{@years}} />
 
       <ApimEndpoints @endpoints={{this.endpoints}} @id={{this.endpointsId}}>
         {{#if @inWindow}}

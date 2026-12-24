@@ -44,6 +44,8 @@ module DiscourseApim
       problems = ErrorSummary.new(guardian, from)
       details = {
         days: DailyUsage.new(@key).since(from),
+        years:
+          serialize_data(YearlyUsage.new([@key]).for(@key), YearlyUsageSerializer, root: false),
         endpoints: EndpointSummary.new(guardian, from).by_key([@key])[@key.id] || [],
         problems: problems.by_key([@key])[@key.id] || [],
         problems_known_from: problems.known_from,

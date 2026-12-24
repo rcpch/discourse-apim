@@ -147,6 +147,7 @@ export default class ApimKeyCard extends Component {
           @problems={{@apiKey.problems}}
           @problemsKnownFrom={{@apiKey.problems_known_from}}
           @usageKey={{@apiKey}}
+          @years={{@apiKey.years}}
         />
       {{/if}}
 

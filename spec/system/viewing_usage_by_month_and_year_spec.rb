@@ -4,10 +4,12 @@ require_relative "../support/fake_azure"
 
 RSpec.describe "Viewing usage by month and year" do
   fab!(:analyst, :user)
+  fab!(:customer) { Fabricate(:user, username: "jane", email: "it@clinic.example") }
   fab!(:team) { Fabricate(:group, users: [analyst]) }
 
   let(:azure) { FakeAzure.new }
   let(:usage_page) { PageObjects::Pages::ApimUsage.new }
+  let(:keys_page) { PageObjects::Pages::ApimKeys.new }
   let(:this_month) { Time.now.utc.beginning_of_month }
   let(:last_month) { this_month.prev_month }
 
@@ -86,5 +88,15 @@ RSpec.describe "Viewing usage by month and year" do
 
     usage_page.open_organisation("clinic.example")
     expect(PageObjects::Modals::Base.new).to have_content("it@clinic.example")
+  end
+
+  it "shows customers what they've used" do
+    key("free-clinic").update!(user: customer)
+    sign_in(customer)
+
+    keys_page.visit_for(customer).open_years
+    expect(keys_page).to have_calls_by_year(last_month.strftime("%B"), 50, 40)
+    expect(keys_page).to have_calls_by_year(this_month.strftime("%B"), "30 so far", 0)
+    expect(keys_page).to have_calls_by_year("Total", 80, 40)
   end
 end

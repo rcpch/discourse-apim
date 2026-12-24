@@ -404,6 +404,29 @@ RSpec.describe DiscourseApim::KeysController do
     expect(response.parsed_body["endpoints"].first).to include("calls" => 108)
   end
 
+  it "shows calls by month and year" do
+    freeze_time Time.utc(2026, 11, 24, 14, 30)
+    azure.add_account(old_id, email: jane.email)
+    azure.record("free-#{old_id}", Time.utc(2025, 12, 3), success: 5, other: 1)
+    azure.record("free-#{old_id}", Time.utc(2026, 11, 2), success: 2)
+    sync
+    sign_in(jane)
+
+    years = [
+      {
+        "name" => "2026 so far",
+        "starts_on" => "2026-01-01",
+        "calls" => 2,
+        "months" => [*[0] * 10, 2, nil],
+      },
+      { "name" => "2025", "starts_on" => "2025-01-01", "calls" => 5, "months" => [*[nil] * 11, 5] },
+    ]
+    expect(page(username: jane.username)["keys"].sole["years"]).to eq(years)
+
+    get "/apim/keys/#{key("free-#{old_id}").id}.json", params: { days: 30 }
+    expect(response.parsed_body["years"]).to eq(years)
+  end
+
   describe "confirming it's you" do
     before do
       SiteSetting.discourse_apim_confirm_before_showing_keys = true
