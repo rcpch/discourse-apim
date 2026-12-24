@@ -103,6 +103,16 @@ Calls with a missing or wrong key aren't included, as nobody can tell whose they
 - Each key's page also lists the 25 endpoints it called most, whether or not the calls worked. Those figures are kept by day for 400 days.
 - If a key is deleted in Azure, its figures are deleted here.
 
+### If it can't read your logs
+
+Usage comes from API Management's own reports instead, until [Microsoft turns those off](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/analytics-dashboard-retirement-march-2027) on 15 March 2027. They have nearly the same calls, though they can be a few percent short. They don't say:
+
+- which endpoints were called
+- why calls were rejected. **Who to contact** still lists customers who reached their limit, by counting calls that were blocked after it had been used up.
+- exactly when a call was made. A key's last call is right to within a few minutes if it was recent, and otherwise to the hour or day.
+
+The first update takes about a minute for every 100 keys, and goes back up to three years. The dashboard tells admins what's stopping the plugin reading the logs. Once it can, it reads everything in them, and their figures replace the ones from the reports.
+
 ## Why calls went wrong
 
 Each key's page groups its rejected calls by endpoint and cause, and says what to do about each. The dashboard has the same list for all your customers together.
@@ -133,7 +143,7 @@ Limits that reset more than once a day, or never, are described on the page but 
 | Not used lately | No calls for 90 days |
 | Not used yet | No calls since it was created |
 | Suspended | It's been turned off in Azure |
-| No usage figures yet | The logs haven't been read |
+| No usage figures yet | None have been copied from Azure |
 | Working normally | None of the above |
 
 The four in bold count as needing attention, and are listed first on the dashboard.

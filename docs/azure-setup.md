@@ -1,6 +1,6 @@
 # Setting up Azure
 
-The plugin needs a way to sign in to Azure, two roles on your API Management service, and the service's request logs in a Log Analytics workspace.
+The plugin needs a way to sign in to Azure, two roles on your API Management service, and the service's request logs in a Log Analytics workspace. If it takes you a while to arrange the second role or the logs, it works without them until 15 March 2027, but [with less detail](how-it-works.md#if-it-cant-read-your-logs).
 
 You'll need the [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli), and permission to give out roles, which Owners and User Access Administrators have but Contributors don't. Start with your service's ID, which the later steps use:
 
@@ -77,6 +77,8 @@ Microsoft.ApiManagement/service/subscriptions/regeneratePrimaryKey/action
 Microsoft.ApiManagement/service/subscriptions/regenerateSecondaryKey/action
 Microsoft.Insights/logs/read
 ```
+
+If it can't read the logs, it also uses `Microsoft.ApiManagement/service/reports/read`.
 
 </details>
 

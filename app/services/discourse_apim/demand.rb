@@ -25,8 +25,7 @@ module DiscourseApim
           limited = @keys.select { |key| key.plan&.quota_calls }
           start = @now.beginning_of_day - (DAYS - 1).days
           from = [start, Sync.errors_known_from&.beginning_of_day].compact.max
-          turned_away =
-            by_day(CallError.where(reason: "QuotaExceeded"), limited, from, "SUM(calls)")
+          turned_away = TurnedAway.by_day(limited, from)
           successful = by_day(Usage.daily, turned_away.keys, from, "SUM(success)")
 
           turned_away.to_h do |key, days|

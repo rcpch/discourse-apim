@@ -53,6 +53,48 @@ RSpec.describe DiscourseApim::FollowUps do
     )
   end
 
+  describe "without Azure's logs, which say why each call was blocked" do
+    before { PluginStore.set("discourse-apim", "logs_problem", "Not allowed") }
+
+    def add_day(days_ago, **counts)
+      time = days_ago.days.ago.utc.beginning_of_day
+      add_usage(key("free-clinic"), time, hourly: false, **counts)
+    end
+
+    it "goes by when they'd used up their limit" do
+      add_day(24, success: 200)
+      add_day(20, success: 40, blocked: 5)
+      add_day(19, success: 10, blocked: 41)
+      add_day(3, blocked: 41)
+
+      expect(list[:customers].sole).to include(
+        kind: "blocked",
+        reasons: [
+          "87 calls were blocked on 3 days of the last 90, because its limit had been reached. " \
+            "The latest was on 19 December. It needs about 340 calls a month.",
+        ],
+      )
+    end
+
+    it "ignores calls that were blocked for another reason" do
+      add_day(29, success: 249) # Just before it reset on 27 November
+      add_day(24, blocked: 100)
+      add_day(20, success: 100, blocked: 100)
+      add_calls("paid-council", 1, 100)
+      add_usage(key("paid-council"), 2.days.ago.beginning_of_day, hourly: false, blocked: 100)
+
+      expect(found).to be_empty
+    end
+
+    it "includes the day it reset, as we don't know which calls came first" do
+      key("free-clinic").update!(azure_created_at: Time.utc(2026, 1, 1, 10))
+      add_day(30, success: 200)
+      add_day(25, success: 50, blocked: 20)
+
+      expect(found).to eq([%w[free-clinic blocked]])
+    end
+  end
+
   it "only suggests a plan they could move to, with everything they can use now" do
     add_calls("free-clinic", 0..29, 8)
     add_blocked("free-clinic", 3, 41)

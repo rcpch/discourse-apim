@@ -327,6 +327,19 @@ RSpec.describe DiscourseApim::DashboardController do
     expect(response.parsed_body["keys"].size).to eq(1)
   end
 
+  it "tells admins why it can't read the logs, if it's managing without them" do
+    DiscourseApim::Sync.start_afresh
+    hide_logs("Give it a role")
+    sync
+
+    { admin => "Give it a role", staff => nil }.each do |user, problem|
+      sign_in(user)
+      get "/apim/dashboard.json"
+      expect(response.parsed_body).to include("logs_problem" => problem, "error" => nil)
+      expect(response.parsed_body["totals"]).to include("calls" => 100, "rejected" => 10)
+    end
+  end
+
   it "leaves figures blank when they aren't known, rather than showing none" do
     azure.first_logged_call = 2.hours.ago
     DiscourseApim::Sync.start_afresh

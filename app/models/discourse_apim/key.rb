@@ -83,6 +83,13 @@ module DiscourseApim
       guide_calls_per_month || plan&.guide_calls_per_month
     end
 
+    # When its plan's limit had last reset. Azure counts from when the key was created, not from
+    # the start of the month.
+    def limit_reset_at(time)
+      created = azure_created_at || time
+      created + ((time - created) / plan.quota_seconds).floor * plan.quota_seconds
+    end
+
     # What it can call
     def api_ids
       return plan&.api_ids || [] if plan_azure_id

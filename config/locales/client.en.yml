@@ -25,8 +25,8 @@ en:
       advice:
         limit_reached: "Calls are being blocked until your limit resets on %{date}. If you can't wait until then, contact us about another plan."
         near_limit: "If you reach your limit, calls will be blocked until it resets on %{date}. If you're likely to need more, contact us about another plan."
-        failing: "%{percent}% of your calls in the last 24 hours weren't successful. See what went wrong below, and check whether anything changed in your system."
-        failing_before: "%{percent}% of your calls weren't successful in the 6 hours before %{time}. See what went wrong below, and check whether anything changed in your system."
+        failing: "%{percent}% of your calls in the last 24 hours weren't successful. Check whether anything changed in your system, and what the API's responses say."
+        failing_before: "%{percent}% of your calls weren't successful in the 6 hours before %{time}. Check whether anything changed in your system, and what the API's responses say."
         gone_quiet: "There have been no calls since %{time}, which is unusual for this key. If you haven't stopped using it on purpose, check that your system can still reach the API."
         never_used: "Your first call can take a few minutes to appear here."
         suspended: "This key has been turned off, so calls made with it are rejected. Contact us if you think that's wrong."
@@ -391,8 +391,9 @@ en:
         first_title: "Fetch your API keys from Azure"
         first_about: "This reads your plans, keys and usage. It changes nothing in Azure. After that they're kept up to date every ten minutes."
         first_button: "Fetch from Azure"
-        first_wait: "Fetching. This can take a minute, and will appear here when it's done."
+        first_wait: "Fetching. This can take a few minutes, and will appear here when it's done."
         error: "The last update from Azure failed: %{error}"
+        using_reports: "Usage figures are coming from Azure's own reports, which don't say why calls were rejected or which endpoints were used. Microsoft is turning those reports off on 15 March 2027. %{problem}"
         widespread:
           silent: "Nobody has made any calls for three days. If that isn't right, check in Azure that your service is still sending its gateway logs to Log Analytics. Weekly and monthly reports will wait until there are some."
           errors: "Most customers are having calls rejected at the same time, so there may be a problem with your service. They haven't been sent alerts about it."

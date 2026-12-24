@@ -38,7 +38,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [x] **R39 - Limit alerts** - at 75%, 90% and 100%, once each per period, by Discourse notification and email.
 - [x] **R62 - 'Has something broken?' alerts** - when a key that is normally busy goes quiet, or its rejected calls jump. Each key is compared with its own last four weeks at the same day and hour, so nights and weekends don't set it off. If lots of customers go quiet at once, staff are told instead.
 - [x] **R37 - Service overview for staff** - every customer with plan, usage, trend, error rate and last call, and who needs attention first. Filter for those failing, gone quiet, near a limit or not used lately. Includes CSV export. Open to any group you choose.
-- [x] **R78 - Read usage from Azure's logs** - Microsoft retires the ready-made reports [on 15 March 2027](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/analytics-dashboard-retirement-march-2027). `s/monthly-usage-email.py` still uses them, and stops working then.
+- [x] **R78 - Read usage from Azure's logs** - Microsoft retires the ready-made reports [on 15 March 2027](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/analytics-dashboard-retirement-march-2027). The plugin only uses them while it can't read the logs. `s/monthly-usage-email.py` always does, and stops working then.
 
 ## Release 2 - Fix it yourself
 
@@ -93,6 +93,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [x] **R6 - Isolate plugin routes as a Rails engine**
 - [~] **R42 - Notification settings** - reports and alerts can each be turned on or off, people choose how often they hear from us, and all wording is in locale files. Still to do: settings for the thresholds, and for the wording of each email.
 - [x] **R16 - De-duplicate the README roadmap** - the README links to this file.
+- [ ] **R84 - Stop using Azure's reports** - once they've gone, on 15 March 2027, take out the code that reads them (see R78) and `s/monthly-usage-email.py`.
 
 ## Later: another gateway
 

@@ -179,12 +179,7 @@ module DiscourseApim
     end
 
     def made_after_limit(keys)
-      blocked =
-        CallError
-          .where(key_id: keys.map(&:id), reason: "QuotaExceeded")
-          .distinct
-          .pluck(:key_id, :starts_at)
-          .group_by(&:first)
+      blocked = TurnedAway.by_day(keys, @now - LOOK_BACK)
 
       keys
         .permutation(2)
@@ -192,9 +187,10 @@ module DiscourseApim
           made = later.azure_created_at
           next if !made || (earlier.azure_created_at && earlier.azure_created_at > made)
 
-          times = (blocked[earlier.id] || []).map(&:last)
-          since = times.select { |time| time <= made && time >= made - SOON_AFTER }.min
-          [later, earlier, (made.to_date - since.to_date).to_i] if since
+          made = made.utc.to_date
+          soon_after = (made - SOON_AFTER.in_days.to_i)..made
+          since = blocked[earlier]&.keys&.select { |date| soon_after.cover?(date) }&.min
+          [later, earlier, (made - since).to_i] if since
         end
         .min_by(&:last)
     end

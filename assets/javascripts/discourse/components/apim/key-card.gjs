@@ -41,7 +41,7 @@ export default class ApimKeyCard extends Component {
       return t("last_call", { ago: ago(last_called_at) });
     }
 
-    // It might be older than Azure's logs
+    // It might be older than Azure's figures
     return known_from
       ? t("no_calls_since", {
           date: formatDate(known_from, { year: "numeric" }),

@@ -285,16 +285,140 @@ RSpec.describe DiscourseApim::Sync do
     expect(usage(hourly: false).values).to eq([1, 2])
   end
 
-  it "still copies keys when it can't read the logs" do
-    azure.stubs(:first_logged_call).raises(AzureAPIMError.new("No logs"))
+  describe "when it can't read the logs" do
+    before { hide_logs }
 
-    expect(described_class.run).to eq(false)
-    expect(described_class.last_error).to eq("No logs")
-    expect(described_class.keys_synced_at).to eq_time(Time.now)
-    expect(DiscourseApim::Health.for([key(sid)]).values.sole).to have_attributes(
-      status: "unknown",
-      allowance: nil,
-    )
+    it "uses Azure's reports instead" do
+      azure.record(sid, Time.utc(2025, 6, 1, 9, 30), success: 8)
+      azure.record(sid, Time.utc(2026, 12, 21, 9, 5), success: 2, other: 1)
+      azure.record(sid, Time.utc(2026, 12, 21, 9, 50), success: 3)
+      azure.record(sid, Time.utc(2026, 12, 22, 14, 5), success: 4)
+
+      2.times { expect(described_class.run).to eq(true) }
+      expect(usage(hourly: false)).to eq(
+        Time.utc(2025, 6, 1) => 8,
+        Time.utc(2026, 12, 21) => 5,
+        Time.utc(2026, 12, 22) => 4,
+      )
+      expect(usage(hourly: true)).to eq(
+        Time.utc(2026, 12, 21, 9) => 5,
+        Time.utc(2026, 12, 22, 14) => 4,
+      )
+      expect(described_class.known_from).to eq_time(Time.utc(2025, 6, 1))
+      expect(described_class).to have_attributes(
+        up_to_date?: true,
+        last_error: nil,
+        logs_problem: "No logs",
+        errors_known_from: nil,
+      )
+    end
+
+    it "knows where its figures start, even if there weren't any at first" do
+      sync
+      expect(described_class.known_from).to be_nil
+
+      azure.record(sid, Time.utc(2026, 12, 22, 14, 35), success: 1)
+      freeze_time Time.utc(2026, 12, 22, 14, 40)
+      sync
+      expect(described_class.known_from).to eq_time(Time.utc(2026, 12, 22))
+    end
+
+    it "goes back to the logs once it can, without losing what's older than them" do
+      azure.record(sid, Time.utc(2025, 6, 1, 9, 30), success: 8)
+      azure.record(sid, Time.utc(2026, 12, 1, 9, 30), success: 5)
+      sync
+      # The reports can be a few calls short
+      key(sid).usages.where(starts_at: Time.utc(2026, 12, 1)..).update_all(success: 4)
+
+      show_logs
+      azure.record_error(sid, Time.utc(2026, 12, 2, 9), 422)
+      sync
+      expect(usage(hourly: false)).to eq(
+        Time.utc(2025, 6, 1) => 8,
+        Time.utc(2026, 12, 1) => 5,
+        Time.utc(2026, 12, 2) => 0,
+      )
+      expect(usage(hourly: true).values).to eq([5, 0])
+      expect(DiscourseApim::CallError.sole.code).to eq(422)
+      expect(described_class.logs_problem).to be_nil
+      expect(described_class.known_from).to eq_time(Time.utc(2025, 6, 1))
+      expect(described_class.errors_known_from).to eq_time(Time.utc(2025, 12, 1))
+
+      # and keeps going if it can't again
+      hide_logs
+      azure.record(sid, Time.utc(2026, 12, 22, 14, 5), success: 6)
+      sync
+      expect(usage(hourly: true).values).to eq([5, 0, 6])
+      expect(described_class.logs_problem).to eq("No logs")
+    end
+
+    it "asks for as few reports as it can" do
+      reports = []
+      %i[reported_usage reported_history].each do |name|
+        report = azure.method(name)
+        azure.define_singleton_method(name) do |**options|
+          reports << name
+          report.call(**options)
+        end
+      end
+
+      # One for each key is fewer than one for each day in three years
+      sync
+      expect(reports).to eq([:reported_history])
+
+      reports.clear
+      3.times { |n| azure.add_account("other#{n}", email: "other#{n}@example.org") }
+      azure.record("free-other1", Time.utc(2026, 12, 22, 9), success: 3)
+      freeze_time Time.utc(2026, 12, 22, 14, 40)
+      sync
+      # Today for all of them, then each hour for the only one that's been used
+      expect(reports).to eq(%i[reported_usage reported_history])
+      expect(key("free-other1").usages.order(:hourly).pluck(:hourly, :success)).to eq(
+        [[false, 3], [true, 3]],
+      )
+    end
+
+    it "works out when a key was last used from the number of calls going up" do
+      azure.record(sid, Time.utc(2026, 12, 22, 14, 5), success: 1)
+      sync
+      last_call = -> { key(sid).last_called_at }
+      expect(last_call.call).to eq_time(Time.utc(2026, 12, 22, 14))
+
+      azure.record(sid, Time.utc(2026, 12, 22, 14, 38), success: 1)
+      freeze_time Time.utc(2026, 12, 22, 14, 40)
+      sync
+      expect(last_call.call).to eq_time(Time.utc(2026, 12, 22, 14, 40))
+
+      freeze_time Time.utc(2026, 12, 22, 14, 50)
+      sync
+      expect(last_call.call).to eq_time(Time.utc(2026, 12, 22, 14, 40))
+
+      # After a gap, it can only tell which hour it was in
+      azure.record(sid, Time.utc(2026, 12, 22, 17, 5), success: 1)
+      freeze_time Time.utc(2026, 12, 22, 17, 20)
+      sync
+      expect(last_call.call).to eq_time(Time.utc(2026, 12, 22, 17))
+    end
+
+    it "still copies keys if there are no reports either, and says how to fix the logs" do
+      azure.stubs(:reported_history).raises(AzureAPIMError.new("Retired"))
+
+      expect(described_class.run).to eq(false)
+      expect(described_class.last_error).to eq("No logs")
+      expect(described_class.keys_synced_at).to eq_time(Time.now)
+      expect(DiscourseApim::Health.for([key(sid)]).values.sole).to have_attributes(
+        status: "unknown",
+        allowance: nil,
+      )
+    end
+
+    it "doesn't use them for anything else that goes wrong" do
+      azure.stubs(:first_logged_call).raises(AzureAPIMError.new("Timed out"))
+      azure.expects(:reported_history).never
+
+      expect(described_class.run).to eq(false)
+      expect(described_class.last_error).to eq("Timed out")
+    end
   end
 
   it "starts afresh when it's pointed at a different service" do

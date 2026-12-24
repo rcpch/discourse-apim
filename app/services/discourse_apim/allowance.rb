@@ -39,9 +39,7 @@ module DiscourseApim
       guide = key.guide_calls_per_month || plan&.guide_calls_per_month
 
       if plan&.quota_tracked?
-        # Azure counts from when the key was created, not from the start of the month
-        created = key.azure_created_at || now
-        starts_at = created + ((now - created) / plan.quota_seconds).floor * plan.quota_seconds
+        starts_at = key.limit_reset_at(now)
         new(plan.quota_calls, starts_at, starts_at + plan.quota_seconds, now, enforced: true)
       elsif guide
         starts_at = now.beginning_of_month

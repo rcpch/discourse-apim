@@ -20,7 +20,7 @@ module DiscourseApim
       lines.sum(&:calls)
     end
 
-    # nil if the logs don't go back that far
+    # nil if Azure's figures don't go back that far
     def previous_calls
       lines.sum(&:previous_calls) if lines.all?(&:previous_calls)
     end

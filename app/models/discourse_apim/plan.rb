@@ -21,7 +21,7 @@ module DiscourseApim
     end
 
     # Quotas can also reset every few minutes, or never. We only know how many calls were
-    # made each hour, and only for as far back as the logs go, so we don't keep track of
+    # made each hour, and only for as far back as Azure does, so we don't keep track of
     # those.
     def quota_tracked?
       quota_calls.present? && quota_seconds >= 1.day

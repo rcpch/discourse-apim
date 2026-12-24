@@ -4,12 +4,19 @@ require "net/http"
 require "json"
 
 class AzureAPIMError < StandardError
-  attr_reader :code
+  attr_reader :code, :retry_after
 
-  def initialize(msg, code = nil)
+  # retry_after is how many seconds Azure asked us to wait, if it did
+  def initialize(msg, code = nil, retry_after: nil)
     @code = code
+    @retry_after = retry_after
     super(msg)
   end
+end
+
+# When there are no logs, or we aren't allowed to read them, so there's no point trying again
+# until somebody has changed something in Azure
+class AzureLogsError < AzureAPIMError
 end
 
 class AzureAPIM
@@ -21,12 +28,18 @@ class AzureAPIM
   LOGS_URL = "https://api.loganalytics.azure.com/v1"
   LOGS_AUDIENCE = "https://api.loganalytics.io"
 
-  # The ARM APIs we call are normally quick, but adding up a busy service's logs can
+  # The ARM APIs we call are normally quick, but adding up a busy service's calls can
   # be slow. Net::HTTP's defaults are 60s for both, and we'd rather fail faster than
-  # that for everything except the logs.
+  # that for everything except usage.
   DEFAULT_OPEN_TIMEOUT = 10
   DEFAULT_READ_TIMEOUT = 30
-  LOGS_READ_TIMEOUT = 180
+  USAGE_READ_TIMEOUT = 180
+
+  # Azure only allows about 100 reports a minute, then says how long to wait
+  MOST_WAITS = 5
+
+  # We say what to do about these, or expect them, so they'd only be noise in the site's log
+  EXPECTED_ERRORS = %w[ResourceNotFound InsufficientAccessError SubscriptionRequestsThrottled]
 
   # Azure and the CLI both hand out tokens with at least 5 minutes left
   TOKEN_CACHE_TIME = 4.minutes
@@ -276,9 +289,11 @@ class AzureAPIM
 
     if json["error"] || !response.is_a?(Net::HTTPSuccess)
       error = json["error"] || {}
-      Rails.logger.error(
-        "AzureAPIM #{method::METHOD} #{endpoint} failed: #{response.code} #{response.body}",
-      )
+      if EXPECTED_ERRORS.exclude?(error["code"])
+        Rails.logger.error(
+          "AzureAPIM #{method::METHOD} #{endpoint} failed: #{response.code} #{response.body}",
+        )
+      end
 
       # Azure reports which field was wrong in error.details - without it
       # the top level message is just "One or more fields contain incorrect values:"
@@ -295,7 +310,7 @@ class AzureAPIM
           "Azure returned an error without an explanation (status #{response.code})"
       message = "#{message} (#{details})" unless details.empty?
 
-      raise AzureAPIMError.new(message, error["code"])
+      raise AzureAPIMError.new(message, error["code"], retry_after: response["Retry-After"]&.to_i)
     end
 
     json
@@ -415,7 +430,7 @@ class AzureAPIM
         0,
         "first_call",
       )
-    raise AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing")) if time.nil?
+    raise AzureLogsError.new(I18n.t("discourse_apim.errors.logs_missing")) if time.nil?
 
     Time.iso8601(time)
   end
@@ -496,22 +511,81 @@ class AzureAPIM
   def query_logs(query)
     url = URI.parse("#{LOGS_URL}#{@resource_id}/query")
     body = JSON.generate(query: query)
-    json = perform(Net::HTTP::Post, url, "logs", body, LOGS_READ_TIMEOUT, audience: LOGS_AUDIENCE)
+    json = perform(Net::HTTP::Post, url, "logs", body, USAGE_READ_TIMEOUT, audience: LOGS_AUDIENCE)
 
     # A workspace that's never had any logs has nothing to send back
     table =
       json["tables"]&.first ||
-        raise(AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing")))
+        raise(AzureLogsError.new(I18n.t("discourse_apim.errors.logs_missing")))
     names = table["columns"].map { |column| column["name"] }
     table["rows"].map { |row| names.zip(row).to_h }
   rescue AzureAPIMError => e
     # Azure doesn't say what to do about either of these
     if e.code == "InsufficientAccessError"
-      raise AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_forbidden"), e.code)
+      raise AzureLogsError.new(I18n.t("discourse_apim.errors.logs_forbidden"), e.code)
     elsif e.message.include?("Failed to resolve table")
-      raise AzureAPIMError.new(I18n.t("discourse_apim.errors.logs_missing"), e.code)
+      raise AzureLogsError.new(I18n.t("discourse_apim.errors.logs_missing"), e.code)
     end
 
     raise
+  end
+
+  # Calls made with each key in one day or hour, from API Management's built-in reports. For
+  # sites that can't read the logs, until Microsoft turns the reports off on 15 March 2027.
+  # https://learn.microsoft.com/en-us/rest/api/apimanagement/reports
+  def reported_usage(from:, to:)
+    report("bySubscription", from, to).map do |row|
+      reported_calls(row, key: row["subscriptionId"].split("/").last, starts_at: from.utc.iso8601)
+    end
+  end
+
+  # The same for one key, by UTC day or hour. They count from "from", so it has to start one.
+  def reported_history(key:, from:, to:, hourly:)
+    rows = report("byTime", from, to, key: key, interval: hourly ? "PT1H" : "P1D")
+    rows.map { |row| reported_calls(row, key: key, starts_at: row["timestamp"]) }
+  end
+
+  private
+
+  def report(name, from, to, key: nil, **params)
+    # It can only be asked for times up to and including the last one, in whole seconds
+    last = to - 1.second
+    return [] if last < from
+
+    first, last = [from, last].map { |time| "datetime'#{time.utc.strftime("%Y-%m-%dT%H:%M:%S")}'" }
+    filter = "timestamp ge #{first} and timestamp le #{last}"
+    filter += " and subscriptionId eq '#{key.gsub("'", "''")}'" if key
+    waits = 0
+
+    begin
+      request(
+        Net::HTTP::Get,
+        "reports/#{name}",
+        params: {
+          "$filter": filter,
+          **params,
+        },
+        follow_pages: true,
+        read_timeout: USAGE_READ_TIMEOUT,
+      ).select { |row| row["callCountTotal"].to_i > 0 }
+    rescue AzureAPIMError => e
+      raise if !e.retry_after || (waits += 1) > MOST_WAITS
+      sleep(e.retry_after.clamp(1, 60))
+      retry
+    end
+  end
+
+  # As they'd come from the logs, except that we only know which day or hour the last call was in
+  def reported_calls(row, key:, starts_at:)
+    {
+      "key" => key,
+      "starts_at" => starts_at,
+      "success" => row["callCountSuccess"].to_i,
+      "blocked" => row["callCountBlocked"].to_i,
+      "failed" => row["callCountFailed"].to_i,
+      "other" => row["callCountOther"].to_i,
+      "average_ms" => row["apiTimeAvg"],
+      "last_call" => starts_at,
+    }
   end
 end

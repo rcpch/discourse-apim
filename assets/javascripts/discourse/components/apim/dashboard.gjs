@@ -71,6 +71,12 @@ export default class ApimDashboard extends Component {
     return error ? t("dashboard.error", { error }) : null;
   }
 
+  // For admins, as they can fix it
+  get reportsNote() {
+    const { error, logs_problem: problem } = this.data;
+    return problem && !error ? t("dashboard.using_reports", { problem }) : null;
+  }
+
   get widespreadNote() {
     const { widespread } = this.data;
     return widespread ? t(`dashboard.widespread.${widespread}`) : null;
@@ -243,6 +249,9 @@ export default class ApimDashboard extends Component {
         @flash={{this.widespreadNote}}
         @type="warning"
       />
+      {{#if this.reportsNote}}
+        <p class="apim-note">{{this.reportsNote}}</p>
+      {{/if}}
       {{#if this.emailsNote}}
         <p class="apim-note">{{this.emailsNote}}</p>
       {{/if}}

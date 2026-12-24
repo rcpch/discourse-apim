@@ -18,7 +18,7 @@ module DiscourseApim
       now.values.sum(&:first)
     end
 
-    # nil if the logs don't go back that far
+    # nil if Azure's figures don't go back that far
     def previous_calls
       before.values.sum(&:first) if previous_known?
     end

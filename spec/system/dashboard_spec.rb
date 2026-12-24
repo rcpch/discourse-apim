@@ -90,9 +90,24 @@ RSpec.describe "API dashboard" do
     expect(page).to have_css(".--customers tbody tr", count: 2)
   end
 
-  it "shows customers without figures when it can't read the logs" do
+  it "shows figures from Azure's reports when it can't read the logs" do
     DiscourseApim::Sync.start_afresh
-    azure.stubs(:first_logged_call).raises(AzureAPIMError.new("Turn on the logs"))
+    DiscourseApim::Usage.delete_all
+    hide_logs("Turn on the logs.")
+    DiscourseApim::Sync.run
+    sign_in(admin)
+
+    visit("/apim")
+    expect(page).to have_css(".apim-note", text: "15 March 2027. Turn on the logs.")
+    expect(page).to have_no_css(".alert-error")
+    expect(page).to have_css(".--customers tbody tr", text: "900")
+    expect(page).to have_css(".apim-attention li", count: 1, text: "clinic@example.com")
+  end
+
+  it "shows customers without figures when it can't get any" do
+    DiscourseApim::Sync.start_afresh
+    hide_logs("Turn on the logs")
+    azure.stubs(:reported_history).raises(AzureAPIMError.new("Retired"))
     DiscourseApim::Sync.run
     sign_in(admin)
 

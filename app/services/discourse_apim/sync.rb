@@ -10,11 +10,13 @@ module DiscourseApim
     # How much to ask for at once, as Azure limits how much it'll send back
     HOURS_AT_ONCE = 5.days
     DAYS_AT_ONCE = 30.days
+    # How far back to go the first time, if we're using Azure's reports instead of the logs
+    REPORTS_FROM = 3.years
     # Every service has this one, for Azure's own test console. It opens every API, so
     # nobody should be able to give it to a customer.
     BUILT_IN_KEY = "master"
 
-    # There are keys and plans to show, even if we can't read the logs
+    # There are keys and plans to show, even if there's no usage yet
     def self.keys_synced_at
       stored_time("keys_synced_at")
     end
@@ -24,9 +26,15 @@ module DiscourseApim
       stored_time("last_synced_at")
     end
 
-    # and since here, which is as far back as the logs went when we first read them
+    # and since here, which is as far back as Azure's figures went when we first read them
     def self.known_from
       stored_time("known_from")
+    end
+
+    # What's stopping us reading the logs, if we're using Azure's reports instead. Those don't
+    # say why calls went wrong, or which endpoints they were to.
+    def self.logs_problem
+      PluginStore.get(STORE, "logs_problem")
     end
 
     # How far back we know why calls went wrong. That's later than known_from if the plugin
@@ -155,10 +163,23 @@ module DiscourseApim
     def usage
       unused = Key.where(last_called_at: nil).ids
 
-      read_logs("last_synced_at", "known_from") do |since|
+      begin
+        usage_from_logs
+      rescue AzureLogsError => e
+        usage_from_reports(e)
+      end
+
+      Key.where(id: unused).where.not(last_called_at: nil).each(&:announce_first_call)
+    end
+
+    def usage_from_logs
+      # Goes by when we last read the logs, so once we can, their figures replace the reports'
+      read_logs("usage_synced_at", "known_from") do |since|
         fetch_usage(since.beginning_of_day, hourly: false)
         fetch_usage([since, @now - Usage::HOURLY_RETENTION].max.beginning_of_hour, hourly: true)
       end
+      PluginStore.set(STORE, "last_synced_at", @now.iso8601)
+      PluginStore.remove(STORE, "logs_problem")
 
       read_logs("errors_synced_at", "errors_known_from") do |since|
         in_batches(
@@ -173,8 +194,58 @@ module DiscourseApim
           DAYS_AT_ONCE,
         ) { |range| store_endpoint_calls(@azure.endpoint_calls(**range)) }
       end
+    end
 
-      Key.where(id: unused).where.not(last_called_at: nil).each(&:announce_first_call)
+    def usage_from_reports(problem)
+      last = self.class.last_synced_at
+      since = last ? last - OVERLAP : @now - REPORTS_FROM
+
+      fetch_reports(since.beginning_of_day, Key.all, hourly: false)
+      recent = [since, @now - Usage::HOURLY_RETENTION].max.beginning_of_hour
+      used = Usage.daily.where(starts_at: recent.beginning_of_day..).select(:key_id)
+      noting_new_calls(last) { fetch_reports(recent, Key.where(id: used), hourly: true) }
+
+      # There might not have been any calls the first time
+      first = Usage.daily.minimum(:starts_at) if !self.class.known_from
+      PluginStore.set(STORE, "known_from", first.iso8601) if first
+      PluginStore.set(STORE, "last_synced_at", @now.iso8601)
+      PluginStore.set(STORE, "logs_problem", problem.message)
+    rescue AzureAPIMError => e
+      Rails.logger.warn("discourse-apim: could not read Azure's reports: #{e.message}")
+      # They won't be there for ever, so say what to do about the logs
+      raise problem
+    end
+
+    # The reports only say how many calls there were in each hour. If there are more than there
+    # were at the last update, there's just been one.
+    def noting_new_calls(last)
+      latest = Usage.hourly.where(starts_at: (@now - 1.hour).beginning_of_hour..).group(:key_id)
+      before = latest.calls_by_group
+      yield
+      return if !last || last < @now - 1.hour
+
+      more = latest.calls_by_group.select { |id, calls| calls > before[id].to_i }
+      note_last_calls(more.transform_values { @now.iso8601 })
+    end
+
+    # Each report has every key for one day or hour, or one key for as many as you like. Azure
+    # only allows about 100 a minute, so this goes for whichever needs fewer.
+    def fetch_reports(from, keys, hourly:)
+      length = hourly ? 1.hour : 1.day
+      starts = ((@now - from) / length).ceil.times.map { |n| from + n * length }
+      keys = keys.pluck(:azure_id)
+
+      if starts.size < keys.size
+        starts.each do |start|
+          to = [start + length, @now].min
+          store_usage(@azure.reported_usage(from: start, to: to), hourly: hourly)
+        end
+      else
+        keys.each do |key|
+          rows = @azure.reported_history(key: key, from: from, to: @now, hourly: hourly)
+          store_usage(rows, hourly: hourly)
+        end
+      end
     end
 
     # Everything in the logs the first time, then back to the last update each time after,
@@ -185,7 +256,11 @@ module DiscourseApim
 
       yield last ? last - OVERLAP : first
 
-      PluginStore.set(STORE, known_from, first.iso8601) if first
+      if first
+        # The reports might have gone back further
+        first = [first, self.class.stored_time(known_from)].compact.min
+        PluginStore.set(STORE, known_from, first.iso8601)
+      end
       PluginStore.set(STORE, synced_at, @now.iso8601)
     end
 

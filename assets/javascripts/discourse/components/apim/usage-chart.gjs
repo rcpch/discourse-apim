@@ -64,7 +64,7 @@ export default class ApimUsageChart extends Component {
     });
   }
 
-  // Azure's logs might not go back as far as the chart does
+  // Azure's figures might not go back as far as the chart does
   get startNote() {
     const { days, knownFrom } = this.args;
 

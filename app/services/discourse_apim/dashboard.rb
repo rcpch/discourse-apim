@@ -23,6 +23,7 @@ module DiscourseApim
         synced_at: Sync.last_synced_at,
         known_from: Sync.known_from&.to_date,
         error: Sync.last_error,
+        logs_problem: (Sync.logs_problem if @guardian.is_admin?),
         widespread: AlertCheck.widespread,
         can_manage: @guardian.can_manage_apim?,
         can_change_settings: @guardian.is_admin?,
@@ -162,7 +163,7 @@ module DiscourseApim
       timed = rows.select { |row| row[:average_ms] }
 
       {
-        # nil if the logs don't go back that far, rather than looking like there were none
+        # nil if Azure's figures don't go back that far, rather than looking like there were none
         day_calls: Sync.known?(24.hours.ago) ? stats.values.sum(&:day_calls) : nil,
         calls: calls,
         previous_calls:

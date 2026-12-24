@@ -36,7 +36,7 @@ export default class ApimAllowance extends Component {
     return t("allowance.note");
   }
 
-  // Azure's logs might not go back to when this period started
+  // Azure's figures might not go back to when this period started
   get startNote() {
     const { allowance, knownFrom } = this.args;
 

@@ -69,7 +69,7 @@ export function ago(value) {
   return moment(value).fromNow();
 }
 
-// For staff. Keys can be older than Azure's logs, so "never" isn't always true.
+// For staff. Keys can be older than Azure's figures, so "never" isn't always true.
 export function describeLastCall({ last_called_at, known_from }) {
   if (last_called_at) {
     return ago(last_called_at);
@@ -94,7 +94,7 @@ export function percentOf(part, whole) {
 
 // The dashboard's table has shorter wording than elsewhere
 export function describeChange(now, before, wording = "usage") {
-  // Azure's logs don't go back that far
+  // Azure's figures don't go back that far
   if (before === null) {
     return null;
   }

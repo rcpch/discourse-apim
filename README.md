@@ -58,7 +58,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 
 - Discourse 2026.11 or later, hosted somewhere you can install plugins.
 - Azure API Management, on any tier except Consumption, which has no users or request logs.
-- The service's request logs in a Log Analytics workspace. Without them people can still get keys, but there are no usage figures, reports or alerts.
+- The service's request logs in a Log Analytics workspace. Until 15 March 2027 the plugin can manage without them, but [with less detail](docs/how-it-works.md#if-it-cant-read-your-logs).
 
 ## Quick start
 
@@ -76,7 +76,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 
 2. In Azure, let your site manage the service and read its logs. [Setting up Azure](docs/azure-setup.md) has the commands.
 3. In your site's settings, at `/admin/plugins/discourse-apim/settings`, fill in the service name, subscription ID and resource group.
-4. Open **API dashboard** in the sidebar. The first update takes about a minute, or longer if your logs go back a long way.
+4. Open **API dashboard** in the sidebar. The first update takes about a minute, or longer if your logs go back a long way or it can't read them.
 5. Give keys without an owner to the right people or groups, and set any guide limits. Under **Who to contact**, say who's paying and which keys are your own.
 6. Open **API reference** in the sidebar. Save an example for any endpoint that needs a better one, and choose which endpoints people can send requests to from there.
 7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys. If other people should see the dashboard or make changes on it, choose their groups too.

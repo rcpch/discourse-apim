@@ -198,7 +198,21 @@ class FakeAzure
       end
   end
 
-  def usage(from:, to:, hourly:)
+  def usage(from:, to:, hourly:) = add_up(from, to, hourly)
+
+  # Azure's reports have the same calls, but not when the last one was
+  def reported_usage(from:, to:)
+    start = from.utc.iso8601
+    add_up(from, to, false).map { |row| row.merge("starts_at" => start, "last_call" => start) }
+  end
+
+  def reported_history(key:, from:, to:, hourly:)
+    add_up(from, to, hourly)
+      .select { |row| row["key"] == key }
+      .map { |row| row.merge("last_call" => row["starts_at"]) }
+  end
+
+  def add_up(from, to, hourly)
     @calls.flat_map do |sid, calls|
       calls
         .select { |call| call[:time] >= from && call[:time] < to }
@@ -243,6 +257,17 @@ module ApimHelpers
 
   def sync
     DiscourseApim::Sync.new.keys_and_usage
+  end
+
+  # So the plugin has to use Azure's reports
+  def hide_logs(message = "No logs")
+    %i[first_logged_call usage].each do |read|
+      azure.stubs(read).raises(AzureLogsError.new(message))
+    end
+  end
+
+  def show_logs
+    azure.unstub(:first_logged_call, :usage)
   end
 
   def key(azure_id)

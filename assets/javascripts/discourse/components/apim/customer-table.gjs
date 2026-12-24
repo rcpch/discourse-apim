@@ -46,7 +46,7 @@ const COLUMNS = {
   last_call: (key) => key.last_called_at ?? "",
 };
 
-// The rest all come from Azure's logs, which we might not be able to read
+// The rest need usage figures, which we might not have yet
 const WITHOUT_USAGE = ["customer", "status"];
 
 const columnLabel = (column) => t(`dashboard.columns.${column}`);

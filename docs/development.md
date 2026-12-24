@@ -60,7 +60,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/key_guard.rb`, `fingerprints.rb` | Takes keys out of what people post |
 | `app/services/discourse_apim/team_notice.rb` | What your team is told |
 | `app/services/discourse_apim/follow_ups.rb` | Who to contact, and why |
-| `app/services/discourse_apim/demand.rb` | Who needs more calls than they're allowed, and which plan would suit them |
+| `app/services/discourse_apim/demand.rb`, `turned_away.rb` | Who needs more calls than they're allowed, and which plan would suit them |
 | `app/services/discourse_apim/lookalikes.rb`, `email_domains.rb` | Keys that might be the same customer's |
 | `app/services/discourse_apim/dashboard.rb`, `owner_page.rb` | What each page is sent |
 | `lib/discourse_apim/guardian_extension.rb` | Who can do what |
@@ -86,7 +86,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 The plugin uses the [Azure Resource Manager API](https://learn.microsoft.com/en-us/rest/api/apimanagement/) for everything except usage, which is a [query on the service's logs](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/api/azure-resource-queries). Two older ways that you'll see in other examples have gone or are going:
 
 - The direct management API and its shared access keys were [retired in March 2025](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/direct-management-api-retirement-march-2025).
-- The reports API, which gives ready-made totals, [retires in March 2027](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/analytics-dashboard-retirement-march-2027).
+- The reports API, which gives ready-made totals, [retires in March 2027](https://learn.microsoft.com/en-us/azure/api-management/breaking-changes/analytics-dashboard-retirement-march-2027). The plugin only uses it when it can't read the logs.
 
 ## Trying Apache APISIX
 

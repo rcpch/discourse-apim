@@ -352,7 +352,7 @@ RSpec.describe AzureAPIM do
         { status: 400, body: { error: missing_table }.to_json },
       ].each do |response|
         stub_logs(**response)
-        expect { apim.first_logged_call }.to raise_error(AzureAPIMError, /diagnostic setting/)
+        expect { apim.first_logged_call }.to raise_error(AzureLogsError, /diagnostic setting/)
       end
     end
 
@@ -360,7 +360,15 @@ RSpec.describe AzureAPIM do
       error = { code: "InsufficientAccessError", message: "Insufficient access" }
       stub_logs(status: 403, body: { error: error }.to_json)
 
-      expect { apim.first_logged_call }.to raise_error(AzureAPIMError, /Monitoring Reader/)
+      expect { apim.first_logged_call }.to raise_error(AzureLogsError, /Monitoring Reader/)
+    end
+
+    it "can tell that apart from anything else going wrong" do
+      stub_logs(status: 503, body: "")
+
+      expect { apim.first_logged_call }.to raise_error(AzureAPIMError) do |error|
+        expect(error).not_to be_a(AzureLogsError)
+      end
     end
 
     it "passes on Azure's own reason for anything else" do
@@ -378,6 +386,105 @@ RSpec.describe AzureAPIM do
         AzureAPIMError,
         "The request had some invalid properties (Unexpected token)",
       )
+    end
+  end
+
+  describe "reading Azure's reports" do
+    before do
+      stub_request(:get, metadata_url).to_return(body: { access_token: "arm-token" }.to_json)
+    end
+
+    def report(name, **query)
+      stub_request(:get, "#{arm_base_url}/reports/#{name}").with(
+        query: {
+          "api-version" => "2022-08-01",
+          **query,
+        },
+      )
+    end
+
+    def counts(total, **details)
+      {
+        callCountSuccess: total - 3,
+        callCountBlocked: 1,
+        callCountFailed: 0,
+        callCountOther: 2,
+        callCountTotal: total,
+        apiTimeAvg: 20.5,
+        **details,
+      }
+    end
+
+    let(:calls) do
+      {
+        "success" => 7,
+        "blocked" => 1,
+        "failed" => 0,
+        "other" => 2,
+        "average_ms" => 20.5,
+        "key" => "free-jane",
+        "starts_at" => "2026-12-01T09:00:00Z",
+        "last_call" => "2026-12-01T09:00:00Z",
+      }
+    end
+
+    it "gets every key's calls in an hour, leaving out the ones that weren't used" do
+      report(
+        "bySubscription",
+        "$filter" =>
+          "timestamp ge datetime'2026-12-01T09:00:00' and timestamp le datetime'2026-12-01T09:59:59'",
+      ).to_return(
+        body: {
+          value: [
+            counts(10, subscriptionId: "/subscriptions/free-jane"),
+            { subscriptionId: "/subscriptions/free-john", callCountTotal: 0 },
+          ],
+        }.to_json,
+      )
+
+      rows = apim.reported_usage(from: Time.utc(2026, 12, 1, 9), to: Time.utc(2026, 12, 1, 10))
+      expect(rows).to eq([calls])
+    end
+
+    it "gets one key's calls by the hour or day" do
+      { true => "PT1H", false => "P1D" }.each do |hourly, interval|
+        report(
+          "byTime",
+          "interval" => interval,
+          "$filter" =>
+            "timestamp ge datetime'2026-12-01T00:00:00' and timestamp le datetime'2026-12-02T09:29:59' " \
+              "and subscriptionId eq 'free-jane'",
+        ).to_return(body: { value: [counts(10, timestamp: "2026-12-01T09:00:00Z")] }.to_json)
+
+        rows =
+          apim.reported_history(
+            key: "free-jane",
+            from: Time.utc(2026, 12, 1),
+            to: Time.utc(2026, 12, 2, 9, 30),
+            hourly: hourly,
+          )
+        expect(rows).to eq([calls])
+      end
+    end
+
+    it "waits when Azure asks it to, but not for ever" do
+      throttled = {
+        status: 429,
+        headers: {
+          "Retry-After" => "7",
+        },
+        body: { error: { code: "SubscriptionRequestsThrottled", message: "Slow down" } }.to_json,
+      }
+      requests = stub_request(:get, %r{/reports/bySubscription})
+      requests.to_return(throttled, throttled, { body: { value: [] }.to_json })
+      period = { from: Time.utc(2026, 12, 1), to: Time.utc(2026, 12, 2) }
+
+      apim.expects(:sleep).with(7).twice
+      expect(apim.reported_usage(**period)).to eq([])
+
+      requests.to_return(throttled)
+      apim.expects(:sleep).with(7).times(5)
+      expect { apim.reported_usage(**period) }.to raise_error(AzureAPIMError, "Slow down")
     end
   end
 end

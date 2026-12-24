@@ -21,9 +21,9 @@ module DiscourseApim
         :day_rejected,
         :allowance,
         :alerts,
-        # Whether we've been able to read the logs
+        # Whether we've had any figures from Azure yet
         :usage_known,
-        # Set if the key is older than the logs, so it might have been used before then
+        # Set if the key is older than the figures, so it might have been used before then
         :known_from,
         keyword_init: true,
       ) do
