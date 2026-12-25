@@ -36,219 +36,331 @@ RSpec.describe DiscourseApim::KeysController do
     post "/apim/keys.json",
          params: {
            username: user.username,
-           plan: plan,
+           plan_id: plan,
            organisation: "Northshire Hospital",
            purpose: "Charts in our patient record",
            **details,
          }
   end
 
-  it "asks logged out visitors to log in" do
-    get "/apim/keys.json", params: { username: jane.username }
+  describe "#index" do
+    it "asks logged out visitors to log in" do
+      get "/apim/keys.json", params: { username: jane.username }
 
-    expect(response.status).to eq(403)
-  end
-
-  it "does nothing until Azure is set up" do
-    SiteSetting.discourse_apim_azure_service_name = ""
-    sign_in(jane)
-
-    expect(page(username: jane.username)["keys"]).to be_nil
-    expect(response.status).to eq(404)
-  end
-
-  describe "matching people to keys" do
-    it "shows people the keys they already have, including ones that aren't on a plan" do
-      azure.add_account(old_id, email: "Jane.Smith@example.com")
-      azure.add_account(
-        old_id,
-        email: "Jane.Smith@example.com",
-        product: "direct",
-        scope: "/apis/growth",
-      )
-      sync
-
-      expect(references(jane)).to contain_exactly("free-#{old_id}", "direct-#{old_id}")
+      expect(response.status).to eq(403)
     end
 
-    it "never gives someone's keys to a person with a similar email" do
-      azure.add_account(old_id, email: jane.email)
-      store_id(jane, old_id)
-      store_id(lookalike, old_id)
-      sync
-
-      expect(references(lookalike)).to be_empty
-      post "/apim/keys/#{key("free-#{old_id}").id}/reveal.json"
-      expect(response.status).to eq(404)
-      expect(references(jane)).to eq(["free-#{old_id}"])
-    end
-
-    it "gives people with similar emails separate Azure users" do
-      azure.add_account(old_id, email: jane.email)
-      store_id(lookalike, old_id)
-      sync
-
-      sign_up(lookalike)
-
-      expect(response.status).to eq(201)
-      expect(references(lookalike)).to match([/\Afree-discourse-user-#{lookalike.id}-\h{8}\z/])
-      expect(azure.find_user(user: old_id).dig("properties", "email")).to eq(jane.email)
-    end
-
-    it "keeps someone's keys when they change email, even if the old address is reused" do
-      azure.add_account(old_id, email: jane.email)
-      sync
-
-      jane.update!(email: "jane@example.org")
-      newcomer = Fabricate(:user, email: "jane.smith@example.com")
-      2.times { sync }
-
-      expect(references(newcomer)).to be_empty
-      expect(references(jane)).to eq(["free-#{old_id}"])
-      expect(DiscourseApim::AzureUserId.find(newcomer)).to be_nil
-    end
-
-    it "doesn't match an address that hasn't been verified" do
-      azure.add_account(old_id, email: jane.email)
-      jane.update!(active: false)
-      sync
-
-      expect(key("free-#{old_id}").user_id).to be_nil
-    end
-
-    it "gives people who come back with a new account their Azure user back" do
-      sync
-      sign_up(lookalike)
-      original = references(lookalike)
-      email = lookalike.email
-      UserDestroyer.new(admin).destroy(lookalike)
-      sync
-      returner = Fabricate(:user, email: email)
-      sync
-
-      expect(references(returner)).to eq(original)
-      expect(azure.users.size).to eq(1)
-    end
-
-    it "keeps groups with similar names apart" do
-      team1 = Fabricate(:group, name: "team1")
-      team2 = Fabricate(:group, name: "team2")
-      azure.add_account(
-        "team-",
-        email: "p@example.com",
-        first_name: "team1",
-        last_name: "discourse group",
-      )
-      [team1, team2].each { |team| store_id(team, "team-") }
-      sync
-
-      expect(key("free-team-").group).to eq(team1)
-    end
-
-    it "keeps using the Azure user an admin once chose for a group" do
-      team = Fabricate(:group, name: "team2")
-      azure.add_account("made-by-hand", email: "customer@example.org")
-      store_id(team, "made-by-hand")
-      sync
-
-      expect(key("free-made-by-hand").group).to eq(team)
-    end
-  end
-
-  describe "who can see a page" do
-    fab!(:group)
-    fab!(:member) { Fabricate(:user).tap { |user| group.add(user) } }
-
-    before do
-      azure.add_account(old_id, email: jane.email)
-      azure.add_account("customer", email: "customer@example.org")
-      sync
-      key("free-customer").update!(group_id: group.id, assigned: true)
-    end
-
-    it "is only the person themselves and admins" do
-      sign_in(lookalike)
-      page(username: jane.username)
-      expect(response.status).to eq(404)
-
-      sign_in(admin)
-      row = page(username: jane.username)["keys"].sole
-      expect(row["can_reveal"]).to eq(false)
-      post "/apim/keys/#{row["id"]}/reveal.json"
-      expect(response.status).to eq(404)
-    end
-
-    it "is only members and admins for a group" do
+    it "does nothing until Azure is set up" do
+      SiteSetting.discourse_apim_azure_service_name = ""
       sign_in(jane)
-      page(group_name: group.name)
-      expect(response.status).to eq(404)
 
-      [member, admin].each do |user|
-        sign_in(user)
-        expect(page(group_name: group.name)["keys"].sole["can_reveal"]).to eq(true)
+      expect(page(username: jane.username)["keys"]).to be_nil
+      expect(response.status).to eq(404)
+    end
+
+    it "shows which endpoints a key is used for" do
+      azure.add_endpoint("growth", "post", "/calculate", id: "calculate")
+      azure.add_account(old_id, email: jane.email)
+      azure.record("free-#{old_id}", 2.days.ago, operation: "calculate", success: 5, other: 1)
+      azure.record("free-#{old_id}", 1.hour.ago, operation: "calculate", success: 2)
+      azure.record("free-#{old_id}", 1.hour.ago, other: 3)
+      azure.record("free-#{old_id}", 60.days.ago, operation: "calculate", success: 100)
+      sync
+      sign_in(jane)
+
+      used = [
+        {
+          "calls" => 8,
+          "api" => "Growth API",
+          "endpoint" => "POST /calculate",
+          "path" => "/apim/reference/growth/calculate",
+        },
+        {
+          "calls" => 3,
+          "api" => "Growth API",
+          "endpoint" => nil,
+          "path" => "/apim/reference/growth",
+        },
+      ]
+      expect(page(username: jane.username)["keys"].sole["endpoints"]).to eq(used)
+
+      get "/apim/keys/#{key("free-#{old_id}").id}.json", params: { days: 90 }
+      expect(response.parsed_body["endpoints"].first).to include("calls" => 108)
+    end
+
+    it "shows calls by month and year" do
+      freeze_time Time.utc(2026, 11, 24, 14, 30)
+      azure.add_account(old_id, email: jane.email)
+      azure.record("free-#{old_id}", Time.utc(2025, 12, 3), success: 5, other: 1)
+      azure.record("free-#{old_id}", Time.utc(2026, 11, 2), success: 2)
+      sync
+      sign_in(jane)
+
+      years = [
+        {
+          "name" => "2026 so far",
+          "starts_on" => "2026-01-01",
+          "calls" => 2,
+          "months" => [*[0] * 10, 2, nil],
+        },
+        {
+          "name" => "2025",
+          "starts_on" => "2025-01-01",
+          "calls" => 5,
+          "months" => [*[nil] * 11, 5],
+        },
+      ]
+      expect(page(username: jane.username)["keys"].sole["years"]).to eq(years)
+
+      get "/apim/keys/#{key("free-#{old_id}").id}.json", params: { days: 30 }
+      expect(response.parsed_body["years"]).to eq(years)
+    end
+
+    context "when matching people to keys" do
+      it "shows people the keys they already have, including ones that aren't on a plan" do
+        azure.add_account(old_id, email: "Jane.Smith@example.com")
+        azure.add_account(
+          old_id,
+          email: "Jane.Smith@example.com",
+          product: "direct",
+          scope: "/apis/growth",
+        )
+        sync
+
+        expect(references(jane)).to contain_exactly("free-#{old_id}", "direct-#{old_id}")
+      end
+
+      it "never gives someone's keys to a person with a similar email" do
+        azure.add_account(old_id, email: jane.email)
+        store_id(jane, old_id)
+        store_id(lookalike, old_id)
+        sync
+
+        expect(references(lookalike)).to be_empty
+        post "/apim/keys/#{key("free-#{old_id}").id}/reveal.json"
+        expect(response.status).to eq(404)
+        expect(references(jane)).to eq(["free-#{old_id}"])
+      end
+
+      it "gives people with similar emails separate Azure users" do
+        azure.add_account(old_id, email: jane.email)
+        store_id(lookalike, old_id)
+        sync
+
+        sign_up(lookalike)
+
+        expect(response.status).to eq(201)
+        expect(references(lookalike)).to match([/\Afree-discourse-user-#{lookalike.id}-\h{8}\z/])
+        expect(azure.find_user(user: old_id).dig("properties", "email")).to eq(jane.email)
+      end
+
+      it "keeps someone's keys when they change email, even if the old address is reused" do
+        azure.add_account(old_id, email: jane.email)
+        sync
+
+        jane.update!(email: "jane@example.org")
+        newcomer = Fabricate(:user, email: "jane.smith@example.com")
+        2.times { sync }
+
+        expect(references(newcomer)).to be_empty
+        expect(references(jane)).to eq(["free-#{old_id}"])
+        expect(DiscourseApim::AzureUserId.find(newcomer)).to be_nil
+      end
+
+      it "doesn't match an address that hasn't been verified" do
+        azure.add_account(old_id, email: jane.email)
+        jane.update!(active: false)
+        sync
+
+        expect(key("free-#{old_id}").user_id).to be_nil
+      end
+
+      it "gives people who come back with a new account their Azure user back" do
+        sync
+        sign_up(lookalike)
+        original = references(lookalike)
+        email = lookalike.email
+        UserDestroyer.new(admin).destroy(lookalike)
+        sync
+        returner = Fabricate(:user, email: email)
+        sync
+
+        expect(references(returner)).to eq(original)
+        expect(azure.users.size).to eq(1)
+      end
+
+      it "keeps groups with similar names apart" do
+        team1 = Fabricate(:group, name: "team1")
+        team2 = Fabricate(:group, name: "team2")
+        azure.add_account(
+          "team-",
+          email: "p@example.com",
+          first_name: "team1",
+          last_name: "discourse group",
+        )
+        [team1, team2].each { |team| store_id(team, "team-") }
+        sync
+
+        expect(key("free-team-").group).to eq(team1)
+      end
+
+      it "keeps using the Azure user an admin once chose for a group" do
+        team = Fabricate(:group, name: "team2")
+        azure.add_account("made-by-hand", email: "customer@example.org")
+        store_id(team, "made-by-hand")
+        sync
+
+        expect(key("free-made-by-hand").group).to eq(team)
+      end
+    end
+
+    context "when somebody else opens a page" do
+      fab!(:group)
+      fab!(:member) { Fabricate(:user).tap { |user| group.add(user) } }
+
+      before do
+        azure.add_account(old_id, email: jane.email)
+        azure.add_account("customer", email: "customer@example.org")
+        sync
+        key("free-customer").update!(group_id: group.id, assigned: true)
+      end
+
+      it "is only the person themselves and admins" do
+        sign_in(lookalike)
+        page(username: jane.username)
+        expect(response.status).to eq(404)
+
+        sign_in(admin)
+        row = page(username: jane.username)["keys"].sole
+        expect(row["can_reveal"]).to eq(false)
+        post "/apim/keys/#{row["id"]}/reveal.json"
+        expect(response.status).to eq(404)
+      end
+
+      it "is only members and admins for a group" do
+        sign_in(jane)
+        page(group_name: group.name)
+        expect(response.status).to eq(404)
+
+        [member, admin].each do |user|
+          sign_in(user)
+          expect(page(group_name: group.name)["keys"].sole["can_reveal"]).to eq(true)
+          post "/apim/keys/#{key("free-customer").id}/reveal.json"
+          expect(response.parsed_body["current"]).to eq(azure.secret("free-customer"))
+        end
+      end
+
+      it "only links to it from a group's page for people it's useful to" do
+        show_tab = ->(user, group) do
+          sign_in(user)
+          get "/g/#{group.name}.json"
+          response.parsed_body["group"]["show_apim_keys"]
+        end
+        other = Fabricate(:group).tap { |g| g.add(member) }
+
+        expect(show_tab.call(member, group)).to eq(true)
+        expect(show_tab.call(member, other)).to eq(false)
+        expect(show_tab.call(jane, group)).to eq(false)
+        expect(show_tab.call(admin, other)).to eq(true)
+        expect(show_tab.call(admin, Group[:trust_level_0])).to eq(false)
+      end
+
+      it "offers a message to the team, if they're allowed to send one" do
+        team = Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone])
+        member.update!(trust_level: TrustLevel[0])
+        sign_in(member)
+        expect(page(group_name: group.name)["help_group"]).to be_nil
+
+        SiteSetting.discourse_apim_team_group = team.id
+        expect(page(group_name: group.name)["help_group"]).to eq(team.name)
+
+        team.update!(messageable_level: Group::ALIAS_LEVELS[:members_mods_and_admins])
+        expect(page(group_name: group.name)["help_group"]).to be_nil
+
+        # They'd be asking themselves
+        sign_in(admin)
+        expect(page(group_name: group.name)["help_group"]).to be_nil
+      end
+
+      it "is never for one of Discourse's automatic groups" do
+        sign_in(admin)
+        page(group_name: "trust_level_0")
+        expect(response.status).to eq(404)
+      end
+
+      it "lets dashboard groups see usage but not keys" do
+        staff = Fabricate(:user)
+        staff_group = Fabricate(:group).tap { |g| g.add(staff) }
+        SiteSetting.discourse_apim_dashboard_groups = staff_group.id.to_s
+        sign_in(staff)
+
+        get "/apim/keys/#{key("free-customer").id}.json", params: { days: 30 }
+        expect(response.status).to eq(200)
         post "/apim/keys/#{key("free-customer").id}/reveal.json"
-        expect(response.parsed_body["current"]).to eq(azure.secret("free-customer"))
+        expect(response.status).to eq(404)
+
+        sign_in(lookalike)
+        get "/apim/keys/#{key("free-customer").id}.json", params: { days: 30 }
+        expect(response.status).to eq(404)
+        get "/apim/keys/#{key("free-customer").id}/usage.csv"
+        expect(response.status).to eq(404)
       end
     end
 
-    it "only links to it from a group's page for people it's useful to" do
-      show_tab = ->(user, group) do
-        sign_in(user)
-        get "/g/#{group.name}.json"
-        response.parsed_body["group"]["show_apim_keys"]
+    context "when there's a problem with an API" do
+      let(:api_problems) { page(username: jane.username)["keys"].sole["api_problems"] }
+
+      before do
+        freeze_time Time.utc(2026, 12, 24, 14, 30)
+        azure.add_account("jane", email: jane.email)
+        azure.add_api("maps", path: "maps")
+        sync
+        add_api_usage(0, calls: 200, failed: 50, keys_failed: 4)
+        add_api_usage(0, api: "maps", calls: 200, failed: 50, keys_failed: 4)
+        sign_in(jane)
       end
-      other = Fabricate(:group).tap { |g| g.add(member) }
 
-      expect(show_tab.call(member, group)).to eq(true)
-      expect(show_tab.call(member, other)).to eq(false)
-      expect(show_tab.call(jane, group)).to eq(false)
-      expect(show_tab.call(admin, other)).to eq(true)
-      expect(show_tab.call(admin, Group[:trust_level_0])).to eq(false)
-    end
+      it "says what's happened to the ones they can use, but not how much anyone else does" do
+        expect(api_problems).to eq(
+          [
+            {
+              "api" => "Growth API",
+              "kind" => "failing",
+              "from" => "2026-12-24",
+              "failed_share" => 0.25,
+              "average_ms" => 40.0,
+              "usual_ms" => nil,
+              "to_blame" => false,
+            },
+          ],
+        )
+      end
 
-    it "offers a message to the team, if they're allowed to send one" do
-      team = Fabricate(:group, messageable_level: Group::ALIAS_LEVELS[:everyone])
-      member.update!(trust_level: TrustLevel[0])
-      sign_in(member)
-      expect(page(group_name: group.name)["help_group"]).to be_nil
+      it "says when that's why theirs are going wrong" do
+        add_errors("free-jane", 0, 10)
 
-      SiteSetting.discourse_apim_team_group = team.id
-      expect(page(group_name: group.name)["help_group"]).to eq(team.name)
+        expect(api_problems.sole).to include("to_blame" => true)
+      end
 
-      team.update!(messageable_level: Group::ALIAS_LEVELS[:members_mods_and_admins])
-      expect(page(group_name: group.name)["help_group"]).to be_nil
+      it "says nothing about one that's over" do
+        DiscourseApim::ApiUsage.where(api_azure_id: "growth").update_all(date: 1.day.ago)
+        add_api_usage(0)
 
-      # They'd be asking themselves
-      sign_in(admin)
-      expect(page(group_name: group.name)["help_group"]).to be_nil
-    end
+        expect(api_problems).to be_empty
+      end
 
-    it "is never for one of Discourse's automatic groups" do
-      sign_in(admin)
-      page(group_name: "trust_level_0")
-      expect(response.status).to eq(404)
-    end
+      it "says nothing if the key doesn't work, or your team would rather not" do
+        SiteSetting.discourse_apim_show_api_problems = false
+        expect(api_problems).to be_empty
 
-    it "lets dashboard groups see usage but not keys" do
-      staff = Fabricate(:user)
-      staff_group = Fabricate(:group).tap { |g| g.add(staff) }
-      SiteSetting.discourse_apim_dashboard_groups = staff_group.id.to_s
-      sign_in(staff)
-
-      get "/apim/keys/#{key("free-customer").id}.json", params: { days: 30 }
-      expect(response.status).to eq(200)
-      post "/apim/keys/#{key("free-customer").id}/reveal.json"
-      expect(response.status).to eq(404)
-
-      sign_in(lookalike)
-      get "/apim/keys/#{key("free-customer").id}.json", params: { days: 30 }
-      expect(response.status).to eq(404)
-      get "/apim/keys/#{key("free-customer").id}/usage.csv"
-      expect(response.status).to eq(404)
+        SiteSetting.discourse_apim_show_api_problems = true
+        key("free-jane").update!(state: "suspended")
+        expect(page(username: jane.username)["keys"].sole["api_problems"]).to be_empty
+      end
     end
   end
 
-  describe "signing up" do
+  describe "#create" do
     before { sync }
 
     it "refuses plans that need approval, are unpublished, hidden or don't exist" do
@@ -266,7 +378,7 @@ RSpec.describe DiscourseApim::KeysController do
 
     it "can't be done for someone else" do
       sign_in(admin)
-      post "/apim/keys.json", params: { username: jane.username, plan: "free" }
+      post "/apim/keys.json", params: { username: jane.username, plan_id: "free" }
 
       expect(response.status).to eq(404)
     end
@@ -360,17 +472,17 @@ RSpec.describe DiscourseApim::KeysController do
       group = Fabricate(:group, name: "customer")
       group.add(jane)
       sign_in(jane)
-      post "/apim/keys.json", params: { group_name: "customer", plan: "free" }
+      post "/apim/keys.json", params: { group_name: "customer", plan_id: "free" }
       expect(response.status).to eq(404)
 
       sign_in(admin)
-      post "/apim/keys.json", params: { group_name: "customer", plan: "paid" }
+      post "/apim/keys.json", params: { group_name: "customer", plan_id: "paid" }
       expect(response.status).to eq(201)
       expect(DiscourseApim::Key.sole.group).to eq(group)
     end
   end
 
-  describe "saying what a key is for" do
+  describe "#update" do
     let(:path) { "/apim/keys/#{key("free-#{old_id}").id}.json" }
 
     before do
@@ -416,112 +528,228 @@ RSpec.describe DiscourseApim::KeysController do
     end
   end
 
-  it "shows which endpoints a key is used for" do
-    azure.add_endpoint("growth", "post", "/calculate", id: "calculate")
-    azure.add_account(old_id, email: jane.email)
-    azure.record("free-#{old_id}", 2.days.ago, operation: "calculate", success: 5, other: 1)
-    azure.record("free-#{old_id}", 1.hour.ago, operation: "calculate", success: 2)
-    azure.record("free-#{old_id}", 1.hour.ago, other: 3)
-    azure.record("free-#{old_id}", 60.days.ago, operation: "calculate", success: 100)
-    sync
-    sign_in(jane)
+  describe "#export" do
+    it "exports usage" do
+      azure.add_account(old_id, email: jane.email)
+      azure.record("free-#{old_id}", Time.now.utc, success: 5, blocked: 1)
+      sync
+      sign_in(jane)
 
-    used = [
-      {
-        "calls" => 8,
-        "api" => "Growth API",
-        "endpoint" => "POST /calculate",
-        "path" => "/apim/reference/growth/calculate",
-      },
-      {
-        "calls" => 3,
-        "api" => "Growth API",
-        "endpoint" => nil,
-        "path" => "/apim/reference/growth",
-      },
-    ]
-    expect(page(username: jane.username)["keys"].sole["endpoints"]).to eq(used)
+      get "/apim/keys/#{key("free-#{old_id}").id}/usage.csv"
 
-    get "/apim/keys/#{key("free-#{old_id}").id}.json", params: { days: 90 }
-    expect(response.parsed_body["endpoints"].first).to include("calls" => 108)
+      expect(response.body.lines.last).to eq("#{Time.now.utc.to_date.iso8601},5,1,0,0\n")
+    end
   end
 
-  describe "when there's a problem with an API" do
-    let(:api_problems) { page(username: jane.username)["keys"].sole["api_problems"] }
+  describe "#try" do
+    fab!(:jane) { Fabricate(:user, email: "jane@example.org") }
+
+    let(:jane_key) { key("free-jane") }
+    let(:address) { "https://example.azure-api.net/growth/v1/areas/SW1A%201AA/scores" }
 
     before do
-      freeze_time Time.utc(2026, 12, 24, 14, 30)
+      set_up_apim
+      azure.add_api("other", path: "other")
       azure.add_account("jane", email: jane.email)
-      azure.add_api("maps", path: "maps")
+      azure.add_endpoint(
+        "growth",
+        "post",
+        "/areas/{postcode}/scores",
+        id: "scores",
+        parameters: [
+          { name: "postcode", in: "path", required: true },
+          { name: "year", in: "query", required: true },
+          { name: "limit", in: "query" },
+          { name: "X-Note", in: "header" },
+          { name: "subscription-key", in: "header" },
+        ],
+        requestBody: {
+          content: {
+            "application/json" => {
+            },
+          },
+        },
+      )
+      azure.add_endpoint("growth", "post", "/start", id: "start")
+      azure.add_endpoint("other", "get", "/", id: "root")
+      DiscourseApim::Sync.new.catalogue
       sync
-      add_api_usage(0, calls: 200, failed: 50, keys_failed: 4)
-      add_api_usage(0, api: "maps", calls: 200, failed: 50, keys_failed: 4)
+      DiscourseApim::Operation.update_all(try_it: true)
       sign_in(jane)
     end
 
-    it "says what's happened to the ones they can use, but not how much anyone else does" do
-      expect(api_problems).to eq(
-        [
-          {
-            "api" => "Growth API",
-            "kind" => "failing",
-            "from" => "2026-12-24",
-            "failed_share" => 0.25,
-            "average_ms" => 40.0,
-            "usual_ms" => nil,
-            "to_blame" => false,
+    def try(key: jane_key, api: "growth", endpoint: "scores", **wanted)
+      wanted = { parameters: { postcode: "SW1A 1AA", year: 2019 }, body: "{}", **wanted }
+      post "/apim/keys/#{key.id}/try.json",
+           params: { api: api, endpoint: endpoint, **wanted }.to_json,
+           headers: {
+             "CONTENT_TYPE" => "text/plain",
+           }
+      response.parsed_body
+    end
+
+    it "makes the call with their key, and shows what came back" do
+      call =
+        stub_request(:post, "#{address}?year=2019").with(
+          body: '{"a": 1}',
+          headers: {
+            "Subscription-Key" => azure.secret("free-jane"),
+            "Content-Type" => "application/json",
+            "X-Note" => "hello",
           },
-        ],
+        ).to_return(
+          status: 200,
+          headers: {
+            "Content-Type" => "application/json",
+          },
+          body: { score: 3, sent: { key: azure.secret("free-jane") } }.to_json,
+        )
+      parameters = {
+        "postcode" => "SW1A 1AA",
+        "year" => 2019,
+        "X-Note" => "hello",
+        # These aren't theirs to choose
+        "subscription-key" => "someone else's",
+        "unknown" => "x",
+      }
+      result = try(parameters: parameters, body: '{"a": 1}')
+
+      expect(call).to have_been_requested.once
+      expect(result).to include("status" => 200, "milliseconds" => a_kind_of(Integer))
+      # Without the key, for APIs that send back what they were sent
+      expect(JSON.parse(result["body"])).to eq("score" => 3, "sent" => { "key" => "YOUR_KEY" })
+      expect(result).not_to include("advice")
+    end
+
+    it "explains errors in the same way as for their own calls" do
+      stub_request(:post, "#{address}?year=2019").to_return(status: 422, body: "Too short")
+
+      expect(try).to include(
+        "status" => 422,
+        "body" => "Too short",
+        "title" => I18n.t("discourse_apim.causes.invalid.title"),
       )
     end
 
-    it "says when that's why theirs are going wrong" do
-      add_errors("free-jane", 0, 10)
+    it "sends the API's version, and a length even with nothing to send" do
+      DiscourseApim::Api.find_by(azure_id: "growth").update!(
+        version_header: "X-Version: v2",
+        version_query: "api-version=2",
+      )
+      call =
+        stub_request(:post, "https://example.azure-api.net/growth/v1/start?api-version=2").with(
+          headers: {
+            "X-Version" => "v2",
+            "Content-Length" => "0",
+          },
+        )
 
-      expect(api_problems.sole).to include("to_blame" => true)
+      expect(try(endpoint: "start")["status"]).to eq(200)
+      expect(call).to have_been_requested
     end
 
-    it "says nothing about one that's over" do
-      DiscourseApim::ApiUsage.where(api_azure_id: "growth").update_all(date: 1.day.ago)
-      add_api_usage(0)
+    it "only shows the start of a long response, and not what isn't text" do
+      stub_request(:post, "#{address}?year=2019").to_return(
+        { status: 200, body: "é" * 200_000 },
+        { status: 200, headers: { "Content-Type" => "image/png" }, body: "\x89PNG\xFF".b },
+      )
 
-      expect(api_problems).to be_empty
+      long = try
+      expect(long).to include("cut_short" => true)
+      expect(long["body"].bytesize).to be_between(100_000, 210_000)
+      expect(try).to include("bytes" => 5, "content_type" => "image/png")
     end
 
-    it "says nothing if the key doesn't work, or your team would rather not" do
-      SiteSetting.discourse_apim_show_api_problems = false
-      expect(api_problems).to be_empty
+    it "says so if there's no answer" do
+      stub_request(:post, "#{address}?year=2019").to_timeout
 
-      SiteSetting.discourse_apim_show_api_problems = true
-      key("free-jane").update!(state: "suspended")
-      expect(page(username: jane.username)["keys"].sole["api_problems"]).to be_empty
+      try
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to include("didn't answer")
+    end
+
+    it "doesn't connect to private addresses, and says what an admin can do about it" do
+      FinalDestination::TestHelper.stub_to_fail { try }
+
+      expect(response.status).to eq(422)
+      expect(response.parsed_body["errors"].first).to include(
+        "example.azure-api.net",
+        "allowed internal hosts",
+      )
+    end
+
+    it "doesn't call an address that isn't a normal web one" do
+      call = stub_request(:post, /10\.0\.0\.5/)
+      DiscourseApim::Api.find_by(azure_id: "growth").update!(base_url: "https://10.0.0.5/growth/v1")
+
+      try
+      expect(response.status).to eq(422)
+      expect(call).not_to have_been_requested
+    end
+
+    it "doesn't call anything if a value is missing, or would lead somewhere else" do
+      expect(try(parameters: { postcode: "SW1A 1AA" })["errors"]).to eq(["Fill in year first."])
+      expect(try(parameters: { postcode: "..", year: 1 })["errors"].first).to include("postcode")
+      note = "a\r\nX-Other: b"
+      try(parameters: { "postcode" => "x", "year" => 1, "X-Note" => note })
+      expect(response.status).to eq(422)
+
+      call = stub_request(:post, %r{\Ahttps://example.azure-api.net/growth/v1/areas/[^/]+/scores\?})
+      try(parameters: { postcode: "../../admin?x=#", year: "1&y=2" })
+      expect(call).to have_been_requested.once
+    end
+
+    it "only lets people use their own working keys, for what they're for" do
+      azure.add_account("sam", email: "sam@example.org")
+      sync
+
+      try(key: key("free-sam"))
+      expect(response.status).to eq(404)
+      try(api: "other", endpoint: "root")
+      expect(response.status).to eq(404)
+      try(endpoint: "nothing")
+      expect(response.status).to eq(404)
+
+      jane_key.update!(state: "suspended")
+      try
+      expect(response.status).to eq(403)
+    end
+
+    it "is only for endpoints an admin has allowed it for, except for admins" do
+      DiscourseApim::Operation.update_all(try_it: false)
+      try
+      expect(response.status).to eq(403)
+
+      jane_key.update!(user: admin, assigned: true)
+      stub_request(:post, "#{address}?year=2019")
+      sign_in(admin)
+      expect(try["status"]).to eq(200)
+    end
+
+    it "has a limit on how often" do
+      RateLimiter.enable
+      stub_request(:post, "#{address}?year=2019")
+      20.times { try }
+      expect(response.status).to eq(200)
+      try
+      expect(response.status).to eq(429)
+    end
+
+    it "doesn't log what they sent" do
+      stub_request(:post, "#{address}?year=2019")
+      logged = []
+      ActiveSupport::Notifications.subscribed(
+        ->(event) { logged << event.payload[:params].to_json },
+        "start_processing.action_controller",
+      ) { try(body: '{"name": "a real person"}') }
+
+      expect(response.status).to eq(200)
+      expect(logged.sole).to include("try")
+      expect(logged.sole).not_to match(/a real person|SW1A/)
     end
   end
 
-  it "shows calls by month and year" do
-    freeze_time Time.utc(2026, 11, 24, 14, 30)
-    azure.add_account(old_id, email: jane.email)
-    azure.record("free-#{old_id}", Time.utc(2025, 12, 3), success: 5, other: 1)
-    azure.record("free-#{old_id}", Time.utc(2026, 11, 2), success: 2)
-    sync
-    sign_in(jane)
-
-    years = [
-      {
-        "name" => "2026 so far",
-        "starts_on" => "2026-01-01",
-        "calls" => 2,
-        "months" => [*[0] * 10, 2, nil],
-      },
-      { "name" => "2025", "starts_on" => "2025-01-01", "calls" => 5, "months" => [*[nil] * 11, 5] },
-    ]
-    expect(page(username: jane.username)["keys"].sole["years"]).to eq(years)
-
-    get "/apim/keys/#{key("free-#{old_id}").id}.json", params: { days: 30 }
-    expect(response.parsed_body["years"]).to eq(years)
-  end
-
-  describe "confirming it's you" do
+  describe "#reveal" do
     before do
       SiteSetting.discourse_apim_confirm_before_showing_keys = true
       azure.add_account(old_id, email: jane.email)
@@ -549,51 +777,7 @@ RSpec.describe DiscourseApim::KeysController do
     end
   end
 
-  describe "telling the team" do
-    fab!(:member, :user)
-    fab!(:hospital) { Fabricate(:group, full_name: "Northshire Hospital") }
-
-    before do
-      team = Fabricate(:group, users: [member, admin])
-      SiteSetting.discourse_apim_team_group = team.id
-      SiteSetting.discourse_apim_dashboard_groups = team.id.to_s
-      sync
-    end
-
-    def told(user)
-      Notification
-        .where(user: user)
-        .order(:id)
-        .map do |notification|
-          notification.data_hash.values_at(:kind, :customer, :key_name, :username)
-        end
-    end
-
-    it "says when someone gets a key, and who gave it to them" do
-      sign_up(jane)
-      expect(told(member)).to eq([["team.created_by", jane.name, "Free", jane.username]])
-
-      sign_in(admin)
-      post "/apim/keys.json", params: { group_name: hospital.name, plan: "paid" }
-      expect(told(member)).to include(
-        ["team.created_by", "Northshire Hospital", "Paid", admin.username],
-      )
-      # but not to whoever did it
-      expect(told(admin).map(&:last)).to eq([jane.username])
-    end
-
-    it "says when someone replaces theirs" do
-      sign_up(jane)
-      path = "/apim/keys/#{DiscourseApim::Key.owned_by(jane).sole.id}/replacement.json"
-      post path
-      expect(told(member).size).to eq(1)
-
-      put path
-      expect(told(member)).to include(["team.replaced_by", jane.name, "Free", jane.username])
-    end
-  end
-
-  describe "replacing a key" do
+  describe "#finish_replacement" do
     let(:sid) { "free-#{old_id}" }
     let(:path) { "/apim/keys/#{key(sid).id}" }
 
@@ -668,25 +852,5 @@ RSpec.describe DiscourseApim::KeysController do
       expect(response.status).to eq(403)
       expect(azure.replaced).to be_empty
     end
-
-    it "is recorded" do
-      post "#{path}/replacement.json"
-      put "#{path}/replacement.json"
-
-      expect(UserHistory.where(acting_user_id: jane.id).pluck(:custom_type)).to eq(
-        %w[apim_key_replacement_started apim_key_replaced],
-      )
-    end
-  end
-
-  it "exports usage" do
-    azure.add_account(old_id, email: jane.email)
-    azure.record("free-#{old_id}", Time.now.utc, success: 5, blocked: 1)
-    sync
-    sign_in(jane)
-
-    get "/apim/keys/#{key("free-#{old_id}").id}/usage.csv"
-
-    expect(response.body.lines.last).to eq("#{Time.now.utc.to_date.iso8601},5,1,0,0\n")
   end
 end

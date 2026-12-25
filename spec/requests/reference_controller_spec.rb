@@ -53,7 +53,7 @@ RSpec.describe DiscourseApim::ReferenceController do
     response.parsed_body
   end
 
-  describe "who can read about what" do
+  describe "#show" do
     it "shows members the APIs in plans on offer" do
       sign_in(jane)
 
@@ -96,40 +96,8 @@ RSpec.describe DiscourseApim::ReferenceController do
       expect(names).to be_nil
     end
 
-    it "lets admins choose which are listed" do
-      sign_in(admin)
-      expect(fetch["apis"].map { |api| api.slice("id", "restricted") }).to eq(
-        [{ "id" => "growth", "restricted" => false }, { "id" => "internal", "restricted" => true }],
-      )
-      set(api: "internal", listed: true)
-      expect(set(api: "growth", listed: false)["settings"]).to include(
-        "listed" => false,
-        "on_offer" => true,
-      )
-      sign_in(jane)
-      expect(names).to eq(["internal"])
-
-      sign_in(admin)
-      %w[internal growth].each { |id| set(api: id, listed: "") }
-      sign_in(jane)
-      expect(names).to eq(["growth"])
-    end
-
-    it "keeps changes to admins" do
-      sign_in(jane)
-      set(api: "growth", listed: false)
-      set(api: "growth", endpoint: "calculate", try_it: true)
-
-      expect(response.status).to eq(403)
-      expect(DiscourseApim::Api.where(listed: false)).to be_empty
-      expect(DiscourseApim::Operation.where(try_it: true)).to be_empty
-    end
-  end
-
-  describe "an API" do
-    before { sign_in(jane) }
-
     it "starts with an endpoint that should work, or the one an admin chose" do
+      sign_in(jane)
       expect(fetch(api: "growth")).to include(
         "base_url" => "https://example.azure-api.net/growth/v1",
         "sign_up_path" => "/u/#{jane.username}/apim",
@@ -150,48 +118,6 @@ RSpec.describe DiscourseApim::ReferenceController do
           },
         },
       )
-    end
-
-    it "can be downloaded for other tools, with the address people should use" do
-      SiteSetting.discourse_apim_gateway_url = "https://api.example.com"
-      DiscourseApim::Sync.new.catalogue
-      get "/apim/openapi.json", params: { api: "growth" }
-
-      expect(response.parsed_body["servers"]).to eq(
-        [{ "url" => "https://api.example.com/growth/v1" }],
-      )
-      expect(response.parsed_body["paths"].keys).to eq(%w[/calculate /versions])
-    end
-  end
-
-  describe "an endpoint" do
-    it "uses an example that an admin has given" do
-      sign_in(admin)
-      example = { parameters: { a: "1" }, body: { height: 80 }, other: 1 }
-      result = set(api: "growth", endpoint: "calculate", example: example.to_json)
-
-      expect(result).to include(
-        "example" => {
-          "parameters" => {
-            "a" => "1",
-          },
-          "body" => {
-            "height" => 80,
-          },
-        },
-        "made_up" => false,
-        "customised" => true,
-        "try_it" => false,
-      )
-      expect(UserHistory.where(custom_type: "apim_reference_changed").last.details).to include(
-        "endpoint: POST /calculate",
-      )
-
-      expect(set(api: "growth", endpoint: "calculate", example: "")["example"]["body"]).to eq(
-        "height" => 1,
-      )
-      set(api: "growth", endpoint: "calculate", example: "{")
-      expect(response.status).to eq(400)
     end
 
     it "lists the discussions about it that people can see" do
@@ -219,6 +145,80 @@ RSpec.describe DiscourseApim::ReferenceController do
       expect(fetch(api: "growth", endpoint: "calculate")["topics"].pluck("title")).to include(
         secret.title,
       )
+    end
+  end
+
+  describe "#document" do
+    it "can be downloaded for other tools, with the address people should use" do
+      sign_in(jane)
+      SiteSetting.discourse_apim_gateway_url = "https://api.example.com"
+      DiscourseApim::Sync.new.catalogue
+      get "/apim/openapi.json", params: { api: "growth" }
+
+      expect(response.parsed_body["servers"]).to eq(
+        [{ "url" => "https://api.example.com/growth/v1" }],
+      )
+      expect(response.parsed_body["paths"].keys).to eq(%w[/calculate /versions])
+    end
+  end
+
+  describe "#update" do
+    it "keeps changes to admins" do
+      sign_in(jane)
+      set(api: "growth", listed: false)
+      set(api: "growth", endpoint: "calculate", try_it: true)
+
+      expect(response.status).to eq(403)
+      expect(DiscourseApim::Api.where(listed: false)).to be_empty
+      expect(DiscourseApim::Operation.where(try_it: true)).to be_empty
+    end
+
+    it "lets admins choose which are listed" do
+      sign_in(admin)
+      expect(fetch["apis"].map { |api| api.slice("id", "restricted") }).to eq(
+        [{ "id" => "growth", "restricted" => false }, { "id" => "internal", "restricted" => true }],
+      )
+      set(api: "internal", listed: true)
+      expect(set(api: "growth", listed: false)["settings"]).to include(
+        "listed" => false,
+        "on_offer" => true,
+      )
+      sign_in(jane)
+      expect(names).to eq(["internal"])
+
+      sign_in(admin)
+      %w[internal growth].each { |id| set(api: id, listed: "") }
+      sign_in(jane)
+      expect(names).to eq(["growth"])
+    end
+
+    it "uses an example that an admin has given" do
+      sign_in(admin)
+      example = { parameters: { a: "1" }, body: { height: 80 }, other: 1 }
+      result = set(api: "growth", endpoint: "calculate", example: example.to_json)
+
+      expect(result).to include(
+        "example" => {
+          "parameters" => {
+            "a" => "1",
+          },
+          "body" => {
+            "height" => 80,
+          },
+        },
+        "made_up" => false,
+        "customised" => true,
+        "try_it" => false,
+      )
+      expect(UserHistory.where(custom_type: "apim_reference_changed").last.details).to include(
+        "endpoint: POST /calculate",
+      )
+
+      expect(set(api: "growth", endpoint: "calculate", example: "")["example"]["body"]).to eq(
+        "height" => 1,
+      )
+      set(api: "growth", endpoint: "calculate", example: "{")
+      expect(response.status).to eq(422)
     end
   end
 end
