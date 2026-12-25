@@ -73,6 +73,9 @@ module ::DiscourseApim
 end
 
 require_relative "lib/discourse_apim/engine"
+require_relative "lib/discourse_apim/client_secret_validator"
+require_relative "lib/discourse_apim/gateway_url_validator"
+require_relative "lib/discourse_apim/timezone_setting_validator"
 # In production, everything in app/ is loaded before the block below runs
 require_relative "services/azure_apim"
 

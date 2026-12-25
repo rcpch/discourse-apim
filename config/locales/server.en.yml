@@ -1,17 +1,17 @@
 en:
   site_settings:
-    discourse_apim_enabled: "Give members API keys, usage and alerts from Azure API Management. Nothing appears until the three Azure settings below are filled in. After that, open the API dashboard from the sidebar."
+    discourse_apim_enabled: "Give members API keys, usage and alerts from Azure API Management. Nothing appears until you've filled in {{settings:discourse_apim_azure_service_name,discourse_apim_azure_subscription_id,discourse_apim_azure_resource_group_name|the service's name, subscription and resource group}}. After that, open the API dashboard from the sidebar."
     discourse_apim_azure_service_name: "Name of your Azure API Management service, as in https://NAME.azure-api.net"
     discourse_apim_azure_subscription_id: "ID of the Azure subscription the service is in"
     discourse_apim_azure_resource_group_name: "Name of the Azure resource group the service is in"
     discourse_apim_azure_tenant_id: "Only if this site isn't hosted in Azure: ID of your Microsoft Entra tenant"
     discourse_apim_azure_client_id: "Only if this site isn't hosted in Azure: client ID of an app registration that can manage the service"
-    discourse_apim_azure_client_secret: "Only if this site isn't hosted in Azure: a client secret for that app registration. Leave blank to use the server's managed identity."
+    discourse_apim_azure_client_secret: "Only if this site isn't hosted in Azure: a client secret for that app registration. Fill in {{setting:discourse_apim_azure_tenant_id}} and {{setting:discourse_apim_azure_client_id}} first. Leave blank to use the server's managed identity."
     discourse_apim_gateway_url: "Address people call your APIs on, if you use your own domain, such as https://api.example.com. Leave blank to use https://NAME.azure-api.net."
     discourse_apim_dashboard_groups: "Groups that can see the API dashboard: every customer, with their plan, usage, status and contact details. They can't see API keys. Admins always have access."
-    discourse_apim_manager_groups: "Groups that can also change things on the dashboard: who each key belongs to, what customers have agreed to, guide limits and which plans are on offer. They can suspend or replace any key, and give any key to anyone, including themselves, so choose people you'd trust with your customers' keys. They need to be able to see the dashboard too. Admins always can."
+    discourse_apim_manager_groups: "Groups that can also change things on the dashboard: who each key belongs to, what customers have agreed to, guide limits and which plans are on offer. They can suspend or replace any key, and give any key to anyone, including themselves, so choose people you'd trust with your customers' keys. They need to be in {{setting:discourse_apim_dashboard_groups}} too. Admins always can."
     discourse_apim_team_group: "Your API team. People with a key can ask for help, which starts a message to this group with the key's plan, usage and recent errors, but never the key. The group's own settings must let everyone message it. Leave blank to turn this off."
-    discourse_apim_team_notices: "Tell your API team when a key is created, replaced, suspended, deleted or moved to another plan, someone posts one here, or an API is much slower than usual or failing. Only members who can see the API dashboard are told."
+    discourse_apim_team_notices: "Tell {{setting:discourse_apim_team_group}} when a key is created, replaced, suspended, deleted or moved to another plan, someone posts one here, or an API is much slower than usual or failing. Only members who are also in {{setting:discourse_apim_dashboard_groups}} are told."
     discourse_apim_reference_groups: "Groups that can read the API reference, for the APIs in plans you offer. To let people read it without logging in, add anonymous_users, or everyone if that isn't there. Anyone with a key can always read about its APIs."
     discourse_apim_questions_category: "Category to suggest when someone asks a question from the API reference. Leave blank to let them choose."
     discourse_apim_ask_purpose: "Ask people what they'll use a key for, and which organisation they're from, before they get one"
@@ -23,8 +23,12 @@ en:
     discourse_apim_reports_enabled: "Email people reports about their API usage. Each person chooses how often. Reports for periods that finished more than a few days ago aren't sent."
     discourse_apim_alerts_enabled: "Tell people when they're close to a limit, most of their calls are being rejected, a key goes unusually quiet, or someone else posts their key here"
     discourse_apim_default_report_frequency: "How often people get usage reports until they choose for themselves. Anyone who has turned off all email from this site gets none."
-    discourse_apim_timezone: "Timezone for report dates and times, such as Europe/London. Reports are sent from 8am."
+    discourse_apim_timezone: "Timezone for the dates in reports and messages, such as Europe/London. Reports are sent from 8am."
     discourse_apim_year_start_month: "Month your year starts in, such as April if your financial year runs from April to March. Usage is added up by year on the dashboard, and on people's own pages."
+    errors:
+      discourse_apim_client_secret: "Fill in %{settings} first, so that Azure knows which app registration this is for."
+      discourse_apim_gateway_url: "Use a full address that starts with https://, such as https://api.example.com, without anything after a question mark or hash. People's API keys are sent there, so it has to be secure."
+      discourse_apim_timezone: "Use the name of a timezone, such as Europe/London or America/New_York."
   system_messages:
     apim_plan_approved:
       title: "API plan request approved"

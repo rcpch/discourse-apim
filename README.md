@@ -108,8 +108,8 @@ People who use your APIs get their keys, see their usage and hear about problems
 | `discourse_apim_azure_service_name` | Your service's name, as in `https://NAME.azure-api.net` | |
 | `discourse_apim_azure_subscription_id` | The Azure subscription it's in | |
 | `discourse_apim_azure_resource_group_name` | The resource group it's in | |
-| `discourse_apim_azure_tenant_id`, `_client_id` and `_client_secret` | How to sign in to Azure, if your site isn't hosted there | |
-| `discourse_apim_gateway_url` | Where people call your APIs, if you use your own domain | Azure's address |
+| `discourse_apim_azure_tenant_id`, `_client_id` and `_client_secret` | How to sign in to Azure, if your site isn't hosted there. Fill in the secret last. | |
+| `discourse_apim_gateway_url` | Where people call your APIs, if you use your own domain. It has to start with `https://`. | Azure's address |
 | `discourse_apim_dashboard_groups` | Groups that can see the dashboard. Admins always can. | Admins |
 | `discourse_apim_manager_groups` | Groups that can also make changes on it, such as who owns each key and who's paying, and suspend or replace keys | Admins |
 | `discourse_apim_team_group` | The group that looks after your APIs. People can ask it for help. | None |

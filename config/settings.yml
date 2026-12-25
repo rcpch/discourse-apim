@@ -1,80 +1,96 @@
 discourse_apim:
   discourse_apim_enabled:
+    section: "discourse_apim_azure"
     default: true
     client: true
   discourse_apim_azure_service_name:
+    section: "discourse_apim_azure"
     type: string
     default: ""
   discourse_apim_azure_subscription_id:
+    section: "discourse_apim_azure"
     type: string
     default: ""
   discourse_apim_azure_resource_group_name:
+    section: "discourse_apim_azure"
     type: string
     default: ""
   discourse_apim_azure_tenant_id:
+    section: "discourse_apim_azure"
     type: string
     default: ""
   discourse_apim_azure_client_id:
+    section: "discourse_apim_azure"
     type: string
     default: ""
   discourse_apim_azure_client_secret:
+    section: "discourse_apim_azure"
     type: string
     default: ""
     secret: true
+    validator: "DiscourseApim::ClientSecretValidator"
   discourse_apim_gateway_url:
+    section: "discourse_apim_azure"
     type: string
     default: ""
+    validator: "DiscourseApim::GatewayUrlValidator"
   discourse_apim_dashboard_groups:
+    section: "discourse_apim_access"
     type: group_list
     list_type: compact
     default: "1"
     allow_any: false
     refresh: true
     disallowed_groups: "0|4|5"
+    area: "group_permissions"
   discourse_apim_manager_groups:
+    section: "discourse_apim_access"
     type: group_list
     list_type: compact
     default: "1"
     allow_any: false
     refresh: true
     disallowed_groups: "0|4|5"
-  discourse_apim_team_group:
-    type: group
-    default: ""
-  discourse_apim_team_notices:
-    default: true
+    area: "group_permissions"
   discourse_apim_reference_groups:
+    section: "discourse_apim_access"
     type: group_list
     list_type: compact
     default: "10"
     allow_any: false
     refresh: true
+    area: "group_permissions"
+  discourse_apim_team_group:
+    section: "discourse_apim_support"
+    type: group
+    default: ""
+  discourse_apim_team_notices:
+    section: "discourse_apim_support"
+    default: true
   discourse_apim_questions_category:
+    section: "discourse_apim_support"
     type: category
     default: ""
     client: true
+  discourse_apim_show_api_problems:
+    section: "discourse_apim_support"
+    default: true
   discourse_apim_ask_purpose:
+    section: "discourse_apim_keys"
     default: true
     client: true
-  discourse_apim_show_api_problems:
-    default: true
   discourse_apim_confirm_before_showing_keys:
+    section: "discourse_apim_keys"
     default: true
   discourse_apim_remove_posted_keys:
+    section: "discourse_apim_keys"
     default: true
-  discourse_apim_compare_callers:
-    default: false
-  discourse_apim_shared_email_domains:
-    type: list
-    list_type: simple
-    default: "gmail.com|googlemail.com|outlook.com|hotmail.com|hotmail.co.uk|live.com|live.co.uk|msn.com|icloud.com|me.com|mac.com|yahoo.com|yahoo.co.uk|aol.com|proton.me|protonmail.com|gmx.com|gmx.net|gmx.de|web.de|mail.com|zoho.com|fastmail.com|btinternet.com|qq.com|163.com|yandex.ru"
   discourse_apim_reports_enabled:
-    default: false
-    client: true
-  discourse_apim_alerts_enabled:
+    section: "discourse_apim_reports"
     default: false
     client: true
   discourse_apim_default_report_frequency:
+    section: "discourse_apim_reports"
     type: enum
     default: monthly
     choices:
@@ -82,12 +98,29 @@ discourse_apim:
       - monthly
       - attention
       - never
+    depends_on:
+      - discourse_apim_reports_enabled
+  discourse_apim_alerts_enabled:
+    section: "discourse_apim_reports"
+    default: false
+    client: true
   discourse_apim_timezone:
+    section: "discourse_apim_reports"
     type: string
     default: "UTC"
+    validator: "DiscourseApim::TimezoneSettingValidator"
   discourse_apim_year_start_month:
+    section: "discourse_apim_reports"
     type: enum
     enum: "DiscourseApim::YearStartMonthSiteSetting"
     default: 1
     locale_default:
       en_GB: 4
+  discourse_apim_compare_callers:
+    section: "discourse_apim_lookalikes"
+    default: false
+  discourse_apim_shared_email_domains:
+    section: "discourse_apim_lookalikes"
+    type: list
+    list_type: simple
+    default: "gmail.com|googlemail.com|outlook.com|hotmail.com|hotmail.co.uk|live.com|live.co.uk|msn.com|icloud.com|me.com|mac.com|yahoo.com|yahoo.co.uk|aol.com|proton.me|protonmail.com|gmx.com|gmx.net|gmx.de|web.de|mail.com|zoho.com|fastmail.com|btinternet.com|qq.com|163.com|yandex.ru"

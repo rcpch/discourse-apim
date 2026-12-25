@@ -4,6 +4,13 @@ en:
       site_settings:
         categories:
           discourse_apim: "Azure API Management"
+        sections:
+          discourse_apim_azure: "Your Azure service"
+          discourse_apim_access: "Who can see what"
+          discourse_apim_support: "Help and problems"
+          discourse_apim_keys: "API keys"
+          discourse_apim_reports: "Reports, alerts and dates"
+          discourse_apim_lookalikes: "Customers with several keys"
   js:
     review:
       types:

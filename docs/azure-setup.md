@@ -44,7 +44,7 @@ az role assignment create --assignee <appId from above> \
   --role "Monitoring Reader" --scope "$APIM_ID"
 ```
 
-The first command prints an `appId`, `password` and `tenant`. Put them in the plugin's client ID, client secret and tenant ID settings. The secret stops working after a year, so set yourself a reminder to replace it.
+The first command prints an `appId`, `password` and `tenant`. Put them in the plugin's client ID, client secret and tenant ID settings, with the secret last. The secret stops working after a year, so set yourself a reminder to replace it.
 
 Our own site is on an Azure machine, so this way has had less testing. Step 3 checks that it works.
 
