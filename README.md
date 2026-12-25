@@ -64,7 +64,15 @@ People who use your APIs get their keys, see their usage and hear about problems
 
 *The customer health report, with a line for each organisation.*
 
-![A group's API keys page. One key is working normally. Below that are what it's for, how much of its guide limit has been used, a button to show the key, a chart of its calls by day, the endpoints it called, the calls that were rejected with the reason for each, and a button to ask for help.](docs/images/keys.png)
+![The dashboard's usage page for the year so far. It starts with the number of successful calls and organisations compared with a year earlier, and how many are new or have stopped. Below are a table of calls by month, and a list of made-up organisations with whether they pay, a small chart, their calls and how many were above their guide.](docs/images/usage.png)
+
+*How much each organisation has used, for sending invoices.*
+
+![A topic asking why calls come back with a 403. Above the first post, a box that only the team can see says that this person's key has reached its limit, when that resets, how many calls it's made and when the last one was.](docs/images/topic.png)
+
+*A customer's keys, beside their question.*
+
+![A group's API keys page. Its key is working, but above its guide limit. Below that are what it's for, how much of the guide has been used, buttons to ask for a different plan and to show or replace the key, a chart of its calls by day, the endpoints it called, the calls that were rejected with the reason for each, and a button to ask for help.](docs/images/keys.png)
 
 *A team's API keys page.*
 
