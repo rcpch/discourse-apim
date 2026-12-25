@@ -9,7 +9,10 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import { focusAfterRender, formatNumber, t } from "../../lib/apim.js";
-import ApimPeopleFieldset, { chosenPeople } from "../apim/people-fieldset.gjs";
+import ApimPeopleFieldset, {
+  chosenPeople,
+  peopleWith,
+} from "../apim/people-fieldset.gjs";
 
 // Asks lots of customers to join at once, so that they can see their keys
 export default class ApimBulkInvite extends Component {
@@ -20,7 +23,14 @@ export default class ApimBulkInvite extends Component {
   @tracked form = null;
   @tracked sending = false;
 
-  draft = { message: this.args.model.message, people: this.#findPeople() };
+  draft = {
+    message: this.args.model.message,
+    people: peopleWith(
+      this.args.model.keys,
+      ({ invite_email }) => invite_email,
+      (keys) => this.#describe(keys)
+    ),
+  };
 
   willDestroy() {
     super.willDestroy(...arguments);
@@ -75,47 +85,13 @@ export default class ApimBulkInvite extends Component {
     }
   }
 
-  // Once each, however many keys are theirs
-  #findPeople() {
-    const people = new Map();
-
-    for (const key of this.args.model.keys) {
-      const email = key.invite_email;
-
-      if (email) {
-        people.set(email, [...(people.get(email) ?? []), key]);
-      }
-    }
-
-    return [...people].map(([email, keys]) => ({
-      name: email,
-      about: this.#describe(email, keys),
-      key_ids: keys.map(({ id }) => id),
-      chosen: true,
-    }));
-  }
-
-  #describe(email, keys) {
-    const names = keys
-      .map(
-        (key) =>
-          key.organisation ??
-          key.name_from_team ??
-          // Somebody on your team
-          (key.owner ? null : key.customer)
-      )
-      .filter((name) => name && name.toLowerCase() !== email);
-    const what =
-      keys.length > 1
-        ? t("bulk_invite.keys", { number: formatNumber(keys.length) })
-        : keys[0].name;
-    const calls = keys.reduce((sum, key) => sum + key.calls, 0);
-
-    return [
-      ...new Set(names),
-      what,
-      ...(this.args.model.usageKnown ? [this.#count("calls", calls)] : []),
-    ].join(", ");
+  #describe(keys) {
+    return this.args.model.usageKnown
+      ? this.#count(
+          "calls",
+          keys.reduce((sum, { calls }) => sum + calls, 0)
+        )
+      : null;
   }
 
   #count(name, count) {

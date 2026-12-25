@@ -4,7 +4,6 @@ module PageObjects
   module Modals
     class ApimBulkInvite < PageObjects::Modals::Base
       MODAL_SELECTOR = ".apim-bulk-invite-modal"
-      PERSON = "#{MODAL_SELECTOR} .form-kit__field-checkbox"
 
       def write_message(text)
         PageObjects::Components::FormKit
@@ -14,22 +13,13 @@ module PageObjects
         self
       end
 
-      def leave_out(email)
-        PageObjects::Components::FormKitField.new(find(PERSON, text: email)).uncheck
-        self
-      end
-
       def send_invitations(count)
         footer.click_button("Send #{count} invitations")
         self
       end
 
-      # Only these, given as { email => something it says about them }
-      def has_people?(people)
-        has_css?(PERSON, count: people.size) &&
-          people.all? do |email, about|
-            has_css?(PERSON, text: /#{Regexp.escape(email)}.*#{about}/m)
-          end
+      def people
+        PageObjects::Components::ApimPeople.new(MODAL_SELECTOR)
       end
 
       def has_problem?(text)

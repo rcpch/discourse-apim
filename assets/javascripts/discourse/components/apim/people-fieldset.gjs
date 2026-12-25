@@ -1,11 +1,52 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
-import { ignoreEnter } from "../../lib/apim.js";
+import { formatNumber, ignoreEnter, t } from "../../lib/apim.js";
 
 // Takes what FormKit gives @onRegisterApi
 export function chosenPeople(formApi) {
   return (formApi?.get("people") ?? []).filter(({ chosen }) => chosen);
+}
+
+// Once each, however many of the keys are theirs. "addressOf" says how to reach whoever has a
+// key, if there's a way, and "describe" how they've used all of theirs.
+export function peopleWith(keys, addressOf, describe) {
+  const people = new Map();
+
+  for (const key of keys) {
+    const address = addressOf(key);
+
+    if (address) {
+      people.set(address, [...(people.get(address) ?? []), key]);
+    }
+  }
+
+  return [...people].map(([address, theirs]) => ({
+    name: address,
+    about: [
+      ...placesOf(address, theirs),
+      theirs.length > 1
+        ? t("people.keys", { number: formatNumber(theirs.length) })
+        : theirs[0].name,
+      describe(theirs),
+    ]
+      .filter(Boolean)
+      .join(", "),
+    key_ids: theirs.map(({ id }) => id),
+    chosen: true,
+  }));
+}
+
+// Some are only known by their address, so there's no need to say it twice
+function placesOf(address, keys) {
+  const places = keys.map(
+    (key) =>
+      key.organisation ??
+      key.name_from_team ??
+      (key.owner?.only_team ? null : key.customer)
+  );
+
+  return new Set(places.filter((place) => place?.toLowerCase() !== address));
 }
 
 // Everyone who's about to be written to, so that some can be left out. They're the form's

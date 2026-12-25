@@ -38,7 +38,7 @@ RSpec.describe "Inviting several customers at once" do
     expect(dashboard).to have_no_way_to_invite_customers
 
     dashboard.filter_by("needs_owner").invite_customers
-    expect(invite_window).to have_people(
+    expect(invite_window.people).to have_only(
       "it@clinic.example" => "2 keys, 0 calls in 30 days",
       "it@council.example" => "Free",
       "it@school.example" => "Free",
@@ -49,7 +49,8 @@ RSpec.describe "Inviting several customers at once" do
     invite_window.write_message("Come and see your keys").send_invitations(3)
     expect(invite_window).to have_problem("We can't invite it@school.example")
 
-    invite_window.leave_out("it@school.example").send_invitations(2)
+    invite_window.people.leave_out("it@school.example")
+    invite_window.send_invitations(2)
     expect(toasts).to have_success("2 invitations sent")
     expect(invite_window).to be_closed
     expect(dashboard).to have_customer("it@school.example", "Customer can't see it")

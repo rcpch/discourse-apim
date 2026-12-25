@@ -32,10 +32,10 @@ RSpec.describe "Contacting several customers at once" do
   it "lets staff message everyone who's joined, and gives them addresses for the rest" do
     sign_in(admin)
     dashboard.open.contact_customers
-    expect(contact_window).to have_customers("Jane Smith" => "@jane, Free", "Raj Patel" => "Paid")
+    expect(contact_window.people).to have_only("Jane Smith" => "@jane, Free", "Raj Patel" => "Paid")
     expect(contact_window).to have_content("1 customer can't be reached")
 
-    contact_window.leave_out("Raj Patel")
+    contact_window.people.leave_out("Raj Patel")
     contact_window.write(title: "Maintenance " * 30, message: "The API will be off for an hour.")
     contact_window.send_messages
     expect(contact_window).to have_problem("Title is too long")

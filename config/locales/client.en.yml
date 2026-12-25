@@ -467,7 +467,6 @@ en:
         left_out:
           one: "There's nobody we can invite for %{number} more key on this list. Open it to choose somebody."
           other: "There's nobody we can invite for %{number} more keys on this list. Open each one to choose somebody."
-        keys: "%{number} keys"
         calls:
           one: "%{number} call in 30 days"
           other: "%{number} calls in 30 days"
@@ -507,6 +506,7 @@ en:
       people:
         choose_all: "Choose all"
         choose_none: "Choose none"
+        keys: "%{number} keys"
       follow_up:
         title: "Who to contact"
         about: "Mostly worked out from each customer's usage, so check before you send anything. Once you've been in touch, add a note and take them off the list for a while."
