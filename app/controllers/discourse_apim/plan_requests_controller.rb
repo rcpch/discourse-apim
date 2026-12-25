@@ -12,8 +12,8 @@ module DiscourseApim
         on_model_not_found(:key) { raise Discourse::NotFound }
         on_failed_policy(:can_manage_key) { raise Discourse::NotFound }
         on_failed_policy(:key_is_working) { raise Discourse::InvalidAccess }
-        on_failed_policy(:nothing_waiting) { render_problem("already_asked") }
-        on_model_not_found(:plan) { render_problem("plan_not_offered") }
+        on_failed_policy(:nothing_waiting) { render_problem(:already_asked) }
+        on_model_not_found(:plan) { render_problem(:plan_not_offered) }
         on_failure { render json: failed_json, status: :unprocessable_entity }
       end
     end
@@ -24,7 +24,7 @@ module DiscourseApim
         on_failed_contract { |contract| render_json_error(contract) }
         on_model_not_found(:key) { raise Discourse::NotFound }
         on_failed_policy(:can_manage_key) { raise Discourse::NotFound }
-        on_model_not_found(:plan_request) { render_problem("already_answered") }
+        on_model_not_found(:plan_request) { render_problem(:already_answered) }
         on_failure { render json: failed_json, status: :unprocessable_entity }
       end
     end
@@ -33,10 +33,6 @@ module DiscourseApim
 
     def limit_requests
       RateLimiter.new(current_user, "apim-ask-for-plan", 10, 1.hour).performed!
-    end
-
-    def render_problem(name)
-      render_json_error(I18n.t("discourse_apim.errors.#{name}"), skip_error_prefix: true)
     end
   end
 end

@@ -34,6 +34,13 @@ module DiscourseApim
       owner
     end
 
+    # Takes the name of one of our own errors, some text or whatever has the errors. These appear
+    # beside what somebody's typed, so they don't need "An error occurred" as well.
+    def render_problem(problem)
+      problem = I18n.t("discourse_apim.errors.#{problem}") if problem.is_a?(Symbol)
+      render_json_error(problem, skip_error_prefix: true)
+    end
+
     def audit(action, key, details = {})
       AuditLog.record(action, key, by: current_user, **details)
     end

@@ -13,9 +13,7 @@ module DiscourseApim
         on_failed_contract { |contract| render_problem(contract) }
         on_failed_policy(:can_invite_owner) { raise Discourse::InvalidAccess }
         on_model_not_found(:key) { raise Discourse::NotFound }
-        on_failed_policy(:customer_cannot_see_key) do
-          render_problem(I18n.t("discourse_apim.errors.has_owner"))
-        end
+        on_failed_policy(:customer_cannot_see_key) { render_problem(:has_owner) }
         on_failed_policy(:has_not_joined) { |policy| render_problem(policy.reason) }
         on_model_errors(:invite) { |invite| render_problem(invite) }
         # Such as when they've sent too many
@@ -35,9 +33,7 @@ module DiscourseApim
           end
           on_failed_contract { |contract| render_problem(contract) }
           on_failed_policy(:can_invite_owners) { render json: failed_json, status: :forbidden }
-          on_model_not_found(:invitees) do
-            render_problem(I18n.t("discourse_apim.errors.nobody_to_invite"))
-          end
+          on_model_not_found(:invitees) { render_problem(:nobody_to_invite) }
           on_model_errors(:invite) do |invite, invitee:|
             reason = invite.errors.full_messages.first
             render_problem(
@@ -59,11 +55,6 @@ module DiscourseApim
     end
 
     private
-
-    # These appear beside the address they've typed, so don't need "An error occurred" as well
-    def render_problem(problem)
-      render_json_error(problem, skip_error_prefix: true)
-    end
 
     def row(key)
       Dashboard.new(guardian).rows_for([key]).sole
