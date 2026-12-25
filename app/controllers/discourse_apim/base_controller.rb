@@ -45,6 +45,10 @@ module DiscourseApim
       AuditLog.record(action, key, by: current_user, **details)
     end
 
+    def limit(name, most, period, user: current_user)
+      RateLimiter.new(user, "apim-#{name}", most, period).performed!
+    end
+
     def send_csv(filename, rows, dated: true)
       # Spreadsheets run cells starting with these as formulas
       safe =

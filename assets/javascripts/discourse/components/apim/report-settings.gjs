@@ -53,14 +53,16 @@ export default class ApimReportSettings extends Component {
       : "discourse_apim.reports.launch_start";
   }
 
+  // Returns nothing if it fails
   async request(path, type, data = {}) {
     this.saved = false;
 
     try {
-      return await ajax(`/apim/reports${path}.json`, {
+      const reports = await ajax(`/apim/reports${path}.json`, {
         type,
         data: { ...this.args.query, ...data },
       });
+      return reports ?? {};
     } catch (error) {
       popupAjaxError(error);
     }

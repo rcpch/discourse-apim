@@ -90,7 +90,7 @@ RSpec.describe DiscourseApim::KeysController do
 
       sign_up(lookalike)
 
-      expect(response.status).to eq(200)
+      expect(response.status).to eq(201)
       expect(references(lookalike)).to match([/\Afree-discourse-user-#{lookalike.id}-\h{8}\z/])
       expect(azure.find_user(user: old_id).dig("properties", "email")).to eq(jane.email)
     end
@@ -291,7 +291,7 @@ RSpec.describe DiscourseApim::KeysController do
       SiteSetting.discourse_apim_ask_purpose = false
       sign_up(jane, organisation: nil, purpose: nil)
 
-      expect(response.status).to eq(200)
+      expect(response.status).to eq(201)
       expect(DiscourseApim::Key.sole).to have_attributes(organisation: nil, purpose: nil)
     end
 
@@ -309,7 +309,7 @@ RSpec.describe DiscourseApim::KeysController do
 
       2.times { sign_up(jane) }
 
-      expect(response.status).to eq(200)
+      expect(response.status).to eq(201)
       expect(references(jane)).to contain_exactly("free-#{old_id}", /\Afree-#{old_id}-\h{8}\z/)
       expect(azure.find_subscription(sid: "free-#{old_id}").dig("properties", "scope")).to eq(
         "/apis/growth",
@@ -329,7 +329,7 @@ RSpec.describe DiscourseApim::KeysController do
 
         sign_up(contact)
 
-        expect(response.status).to eq(200)
+        expect(response.status).to eq(201)
         expect(key("free-clinic")).to have_attributes(user: jane, organisation: "Jane's clinic")
         expect(references(contact)).to contain_exactly(/\Afree-clinic-\h{8}\z/)
       end
@@ -365,7 +365,7 @@ RSpec.describe DiscourseApim::KeysController do
 
       sign_in(admin)
       post "/apim/keys.json", params: { group_name: "customer", plan: "paid" }
-      expect(response.status).to eq(200)
+      expect(response.status).to eq(201)
       expect(DiscourseApim::Key.sole.group).to eq(group)
     end
   end

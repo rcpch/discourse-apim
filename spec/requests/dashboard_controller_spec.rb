@@ -516,7 +516,7 @@ RSpec.describe DiscourseApim::DashboardController do
       MessageBus
         .track_publish(DiscourseApim::Dashboard::CHANNEL) { post "/apim/dashboard/refresh.json" }
         .sole
-    expect(response.status).to eq(200)
+    expect(response.status).to eq(204)
     expect(message.group_ids).to contain_exactly(Group::AUTO_GROUPS[:admins], staff_group.id)
 
     get "/apim/dashboard.json"

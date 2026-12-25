@@ -165,6 +165,10 @@ module DiscourseApim
       @plans ||= Plan.all.to_a
     end
 
+    def every_api
+      @every_api ||= Api.pluck(:azure_id)
+    end
+
     def demand
       @demand ||= Demand.new(theirs, now: @now)
     end
@@ -249,7 +253,7 @@ module DiscourseApim
         next if other == key || calls[other.id].to_i.zero? || !lookalikes.same_person?(key, other)
 
         limit = other.monthly_calls
-        (!limit || limit >= needs) && (key.api_ids - other.api_ids).empty?
+        (!limit || limit >= needs) && (key.api_ids(every_api) - other.api_ids(every_api)).empty?
       end
     end
 

@@ -6,6 +6,11 @@ module DiscourseApim
 
     skip_before_action :check_xhr, only: :export
     before_action :find_key, except: %i[index create]
+    before_action(only: :create) { limit("sign-up", 10, 1.hour) }
+    before_action(only: :try) { limit("try-it", 20, 1.minute) }
+    before_action(only: %i[reveal start_replacement finish_replacement]) do
+      limit("show-key", 30, 10.minutes)
+    end
 
     def index
       render json: OwnerPage.new(find_owner, guardian)
@@ -25,12 +30,11 @@ module DiscourseApim
       checked = Key.new(details)
       return render_json_error(checked) if checked.invalid?
 
-      RateLimiter.new(current_user, "apim-sign-up", 10, 1.hour).performed!
       key = SignUp.new(owner, plan, details).run
       audit("key_created", key, plan: plan.name)
       TeamNotice.tell("created_by", key, by: current_user)
 
-      render json: OwnerPage.new(owner, guardian)
+      render json: OwnerPage.new(owner, guardian), status: :created
     rescue SignUp::Suspended
       render_json_error(I18n.t("discourse_apim.errors.suspended"), status: 403)
     end
@@ -93,7 +97,6 @@ module DiscourseApim
       operation = Operation.find_by!(api_azure_id: wanted["api"], azure_id: wanted["endpoint"])
       raise Discourse::NotFound if !@key.api_ids.include?(operation.api_azure_id)
       raise Discourse::InvalidAccess if !operation.try_it && !guardian.is_admin?
-      RateLimiter.new(current_user, "apim-try-it", 20, 1.minute).performed!
 
       try_it = TryIt.new(@key, operation, parameters: wanted["parameters"], body: wanted["body"])
       hijack do
@@ -131,13 +134,13 @@ module DiscourseApim
       audit("key_replaced", @key, turned_off: old)
       TeamNotice.tell("replaced_by", @key, by: current_user)
 
-      render json: success_json
+      head :no_content
     end
 
     def cancel_replacement
       raise Discourse::NotFound if !guardian.can_manage_apim_owner?(@key.owner)
       @key.update!(replacing_since: nil)
-      render json: success_json
+      head :no_content
     end
 
     private
@@ -172,7 +175,6 @@ module DiscourseApim
       raise Discourse::NotFound if !guardian.can_reveal_apim_key?(@key)
       raise Discourse::InvalidAccess if manage && !guardian.can_manage_apim_owner?(@key.owner)
       raise Discourse::InvalidAccess if !@key.active?
-      RateLimiter.new(current_user, "apim-show-key", 30, 10.minutes).performed!
 
       return true if session_confirmed?
       render json: { confirm_session: true }

@@ -268,12 +268,13 @@ export function mailtoLink(email, { title, body } = {}) {
 }
 
 // Makes a request that hands out or changes a key. The server might first want
-// people to confirm it's them. Returns null if they'd rather not.
+// people to confirm it's them. Returns null if they'd rather not, and an empty object if it's
+// done but there's nothing to show.
 export async function confirmedRequest(dialog, path, type) {
   const result = await ajax(path, { type });
 
-  if (!result.confirm_session) {
-    return result;
+  if (!result?.confirm_session) {
+    return result ?? {};
   }
 
   // The ways this person can do that. Before 2026.12, Discourse doesn't say.

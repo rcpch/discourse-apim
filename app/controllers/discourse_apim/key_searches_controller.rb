@@ -25,7 +25,7 @@ module DiscourseApim
 
     # Each one asks Azure
     def limit_searches
-      RateLimiter.new(current_user, "apim-key-search", 20, 1.minute).performed!
+      limit("key-search", 20, 1.minute)
     end
   end
 end

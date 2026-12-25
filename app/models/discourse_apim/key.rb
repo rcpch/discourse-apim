@@ -150,10 +150,11 @@ module DiscourseApim
       [plan_azure_id, api_azure_id] == [other.plan_azure_id, other.api_azure_id]
     end
 
-    # What it can call
-    def api_ids
+    # What it can call. Pass every API's ID if you're asking about lots of keys, as some can call
+    # them all.
+    def api_ids(every_api = nil)
       return plan&.api_ids || [] if plan_azure_id
-      api_azure_id ? [api_azure_id] : Api.pluck(:azure_id)
+      api_azure_id ? [api_azure_id] : every_api || Api.pluck(:azure_id)
     end
 
     # Which of these plans it could move to without losing anything it can call now

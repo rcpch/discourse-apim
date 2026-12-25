@@ -5,6 +5,8 @@ module DiscourseApim
     skip_before_action :check_xhr, only: %i[page export]
     before_action :ensure_can_see_dashboard
     before_action :ensure_can_manage, only: %i[update_key update_plan]
+    before_action(only: :refresh) { limit("refresh", 6, 1.minute, user: nil) }
+    before_action(only: :example_report) { limit("example-report", 5, 1.hour) }
 
     def page
       render "default/empty"
@@ -21,10 +23,9 @@ module DiscourseApim
     end
 
     def refresh
-      RateLimiter.new(nil, "apim-refresh", 6, 1.minute).performed!
       ::Jobs.enqueue(::Jobs::DiscourseApimSync)
 
-      render json: success_json
+      head :no_content
     end
 
     def update_key
@@ -89,12 +90,10 @@ module DiscourseApim
     end
 
     def example_report
-      RateLimiter.new(current_user, "apim-example-report", 5, 1.hour).performed!
-
       recipient = Recipient.for_team(current_user)
       recipient.save! if recipient.new_record?
       recipient.send_team_report(recipient.report_frequency || "monthly")
-      render json: success_json
+      head :no_content
     end
 
     private

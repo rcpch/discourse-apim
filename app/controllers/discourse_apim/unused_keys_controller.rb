@@ -13,6 +13,7 @@ module DiscourseApim
                        :redirect_to_login_if_required,
                        :redirect_to_profile_if_required
 
+    before_action :limit_updates, only: :update
     before_action { response.headers["Referrer-Policy"] = "no-referrer" }
 
     def show
@@ -20,8 +21,6 @@ module DiscourseApim
     end
 
     def update
-      RateLimiter.new(nil, "apim-unused-keys-#{request.ip}", 20, 1.minute).performed!
-
       service = params.require(:needed) == "false" ? Key::Retire : Key::Keep
       service.call(params: params.permit(:key_id, :token).to_h, guardian: Guardian.new) do
         on_success { show_keys(saved: true) }
@@ -35,6 +34,10 @@ module DiscourseApim
     end
 
     private
+
+    def limit_updates
+      RateLimiter.new(nil, "apim-unused-keys-#{request.ip}", 20, 1.minute).performed!
+    end
 
     def show_keys(saved: false, status: :ok)
       @saved = saved

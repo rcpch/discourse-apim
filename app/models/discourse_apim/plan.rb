@@ -27,6 +27,16 @@ module DiscourseApim
         .sort_by { |plan| [plan.monthly_calls || Float::INFINITY, plan.name] }
     end
 
+    # Looks them all up at once, so that asking each plan for them doesn't
+    def self.preload_api_names(plans)
+      names = Api.where(azure_id: plans.flat_map(&:api_ids)).order(:name).pluck(:azure_id, :name)
+      plans.each do |plan|
+        plan.api_names = names.filter_map { |id, name| name if plan.api_ids.include?(id) }
+      end
+    end
+
+    attr_writer :api_names
+
     # Quotas can also reset every few minutes, or never. We only know how many calls were
     # made each hour, and only for as far back as Azure does, so we don't keep track of
     # those.

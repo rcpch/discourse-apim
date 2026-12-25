@@ -43,8 +43,7 @@ module ::Jobs
         User.where(id: keys.where.not(user_id: nil).select(:user_id)).to_a +
           Group.where(id: keys.where.not(group_id: nil).select(:group_id)).to_a
 
-      owners.flat_map { |owner| DiscourseApim::Recipient.everyone_for(owner) } +
-        DiscourseApim::Recipient.everyone_on_team
+      DiscourseApim::Recipient.everyone_for(*owners) + DiscourseApim::Recipient.everyone_on_team
     end
 
     def send_once(recipient, frequency, period)

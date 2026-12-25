@@ -3,6 +3,8 @@
 module DiscourseApim
   class ReportsController < BaseController
     before_action :find_own_owner
+    before_action(only: :example) { limit("example-report", 5, 1.hour) }
+    before_action(only: :add_mailbox) { limit("add-mailbox", 10, 1.day) }
 
     def update
       recipient = Recipient.for_user(current_user, @owner)
@@ -18,21 +20,18 @@ module DiscourseApim
     end
 
     def example
-      RateLimiter.new(current_user, "apim-example-report", 5, 1.hour).performed!
-
       recipient = Recipient.for_user(current_user, @owner)
       recipient.save! if recipient.new_record?
       report = Report.new(@owner, recipient.report_frequency || "monthly")
       Email::Sender.new(Mailer.report(recipient, report), :apim_report, current_user).send
 
-      render json: success_json
+      head :no_content
     end
 
     def add_mailbox
       if !@owner.is_a?(Group) || !guardian.can_manage_apim_owner?(@owner)
         raise Discourse::InvalidAccess
       end
-      RateLimiter.new(current_user, "apim-add-mailbox", 10, 1.day).performed!
 
       mailboxes = Recipient.for_owner(@owner).mailboxes
       email = params.require(:email).to_s.strip.downcase
@@ -60,7 +59,8 @@ module DiscourseApim
       if !recipient.confirmed_at
         ::Jobs.enqueue(:discourse_apim_send_mailbox_confirmation, recipient_id: recipient.id)
       end
-      render json: OwnerPage.new(@owner, guardian).reports
+      status = recipient.previously_new_record? ? :created : :ok
+      render json: OwnerPage.new(@owner, guardian).reports, status:
     end
 
     def remove_mailbox

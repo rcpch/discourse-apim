@@ -31,7 +31,7 @@ module DiscourseApim
       return render_json_error(note) if !note.save
 
       @key.update!(follow_up_after: hide_until) if hide_until
-      render_notes
+      render_notes(status: :created)
     end
 
     def remove_note
@@ -44,8 +44,8 @@ module DiscourseApim
 
     private
 
-    def render_notes
-      render json: { notes: serialize_data(@key.notes.latest_first, NoteSerializer) }
+    def render_notes(status: :ok)
+      render json: { notes: serialize_data(@key.notes.latest_first, NoteSerializer) }, status:
     end
 
     def find_key

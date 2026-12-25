@@ -14,6 +14,7 @@ module DiscourseApim
     skip_before_action :verify_authenticity_token, only: :update, if: :one_click?
 
     before_action :find_recipient
+    before_action :limit_updates, only: :update
     before_action { response.headers["Referrer-Policy"] = "no-referrer" }
 
     def show
@@ -22,8 +23,6 @@ module DiscourseApim
     end
 
     def update
-      RateLimiter.new(nil, "apim-preferences-#{request.ip}", 20, 1.minute).performed!
-
       if one_click?
         @recipient.frequency = "never"
         @recipient.go_live_until = nil
@@ -40,6 +39,10 @@ module DiscourseApim
     end
 
     private
+
+    def limit_updates
+      RateLimiter.new(nil, "apim-preferences-#{request.ip}", 20, 1.minute).performed!
+    end
 
     def one_click?
       params["List-Unsubscribe"] == "One-Click"

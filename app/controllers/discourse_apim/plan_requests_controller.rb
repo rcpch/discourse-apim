@@ -32,7 +32,7 @@ module DiscourseApim
     private
 
     def limit_requests
-      RateLimiter.new(current_user, "apim-ask-for-plan", 10, 1.hour).performed!
+      limit("ask-for-plan", 10, 1.hour)
     end
   end
 end

@@ -45,19 +45,40 @@ module DiscourseApim
       end
     end
 
-    # Everyone who could hear about an owner's keys. Rows aren't saved until they're needed.
-    def self.everyone_for(owner)
-      users = User.where(id: owner.is_a?(Group) ? owner.group_users.select(:user_id) : owner.id)
-      users = users.real.activated.not_staged.not_suspended.includes(:user_option, :user_stat).to_a
-      existing = for_owner(owner).where.not(user_id: nil).index_by(&:user_id)
+    # Everyone who could hear about these owners' keys. Rows aren't saved until they're needed.
+    def self.everyone_for(*owners)
+      groups, people = owners.partition { |owner| owner.is_a?(Group) }
+      members = GroupUser.where(group_id: groups).pluck(:group_id, :user_id)
+      pairs = [
+        *people.map { |person| [{ owner_user_id: person.id }, person.id] },
+        *members.map { |group_id, user_id| [{ owner_group_id: group_id }, user_id] },
+      ]
+      users =
+        User
+          .where(id: pairs.map(&:last))
+          .real
+          .activated
+          .not_staged
+          .not_suspended
+          .includes(:user_option, :user_stat)
+          .index_by(&:id)
 
-      people =
-        users.map do |user|
-          existing[user.id] ||
-            new(user: user, frequency: default_frequency(user), **owner_columns(owner))
+      saved = where(owner_group_id: groups).or(where(owner_user_id: people)).to_a
+      mailboxes, choices = saved.partition(&:mailbox?)
+      choices =
+        choices.index_by do |choice|
+          [choice.slice(:owner_user_id, :owner_group_id).compact.symbolize_keys, choice.user_id]
         end
 
-      people + for_owner(owner).mailboxes.where.not(confirmed_at: nil).to_a
+      recipients =
+        pairs.filter_map do |owner, user_id|
+          next if !(user = users[user_id])
+
+          recipient = choices[[owner, user_id]] || new(frequency: default_frequency(user), **owner)
+          recipient.user = user
+          recipient
+        end
+      recipients + mailboxes.select(&:confirmed_at)
     end
 
     def self.for_team(user)

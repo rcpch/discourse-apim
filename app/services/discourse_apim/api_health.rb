@@ -46,8 +46,10 @@ module DiscourseApim
       return {} if !SiteSetting.discourse_apim_show_api_problems
 
       keys = keys.select(&:active?)
-      health = self.for(Api.where(azure_id: keys.flat_map(&:api_ids)))
-      keys.to_h { |key| [key.id, health.values_at(*key.api_ids).compact.filter_map(&:problem)] }
+      every_api = Api.pluck(:azure_id)
+      api_ids = keys.to_h { |key| [key.id, key.api_ids(every_api)] }
+      health = self.for(Api.where(azure_id: api_ids.values.flatten))
+      api_ids.transform_values { |ids| health.values_at(*ids).compact.filter_map(&:problem) }
     end
 
     def initialize(api, days, today)

@@ -188,7 +188,7 @@ module DiscourseApim
     def plans_to_request(key)
       return [] if !key.active? || !can_manage?
 
-      @requestable ||= Plan.requestable
+      @requestable ||= Plan.preload_api_names(Plan.requestable)
       serialize(key.could_move_to(@requestable), PlanSerializer)
     end
 
@@ -212,7 +212,7 @@ module DiscourseApim
 
     def apis_for(key, apis)
       apis
-        .values_at(*key.api_ids)
+        .values_at(*key.api_ids(apis.keys))
         .compact
         .map do |api|
           api.slice(:name, :base_url, :key_header, :version_header, :version_query).merge(
@@ -239,7 +239,7 @@ module DiscourseApim
 
       plans = Plan.offered.where.not(azure_id: owned.map(&:plan_azure_id).compact).order(:name)
       plans = plans.where(self_service: true) if !group?
-      serialize(plans, PlanSerializer)
+      serialize(Plan.preload_api_names(plans.to_a), PlanSerializer)
     end
   end
 end
