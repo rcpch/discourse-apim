@@ -44,6 +44,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Record who's paying, which Azure doesn't, and keep notes about each customer.
 - Approve or turn down requests for a different plan in Discourse's review queue. Approving one moves the key in Azure.
 - Suspend a key, or replace one that isn't safe any more. If there's no hurry, ask its owner to replace it by a date, and see who has. They're told why each time.
+- Ask customers if they still need keys that nobody's using, and turn off the ones they don't, so there are fewer to leak. They can answer without an account, and turn a key back on themselves if they need it after all.
 - See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
 - Find customers by plan, API, how many calls they make or whether they pay. Then download the list, or share a link to it.
@@ -97,7 +98,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 5. Under **Customer can't see it**, give each key to the person or group it's for, or invite people by email to have theirs. Admins can invite everyone on the list at once. Set any guide limits, and choose which plans customers can ask to move to. Under **Who to contact**, say who's paying and which keys are your own.
 6. Open **API reference** in the sidebar. Save an example for any endpoint that needs a better one, and choose which endpoints people can send requests to from there.
 7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys and problems with APIs. If other people should see the dashboard or make changes on it, choose their groups too.
-8. When you're happy with what you see, turn on reports and alerts. Until you do, the only emails are invitations and messages that you send yourself, answers to people who've asked for a different plan, and your reasons for suspending or replacing someone's key.
+8. When you're happy with what you see, turn on reports and alerts. Until you do, the only emails are invitations, messages and questions that you send yourself, answers to people who've asked for a different plan, and why someone's key was suspended, replaced or turned back on.
 
 ## Settings
 

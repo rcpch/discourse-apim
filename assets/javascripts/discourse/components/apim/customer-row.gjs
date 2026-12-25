@@ -25,6 +25,12 @@ const replaceTag = ({ notice }) =>
         date: formatDate(notice.due_on),
       })
     : null;
+const neededTag = ({ idle_check }) =>
+  idle_check?.state === "overdue"
+    ? t("dashboard.no_answer", { date: formatDate(idle_check.due_on) })
+    : idle_check?.state === "waiting"
+      ? t("dashboard.filters.asked_if_needed")
+      : null;
 const calls = (key) => t("dashboard.calls", { calls: formatNumber(key.calls) });
 const change = (key) =>
   describeChange(key.calls, key.previous_calls, "dashboard");
@@ -51,7 +57,10 @@ export default <template>
       </button>
       <span class="apim-table__about">
         {{whoAndWhat @apiKey}}
-        {{#each (array (agreedTag @apiKey) (replaceTag @apiKey)) as |tag|}}
+        {{#each
+          (array (agreedTag @apiKey) (replaceTag @apiKey) (neededTag @apiKey))
+          as |tag|
+        }}
           {{#if tag}}
             <span class="apim-table__tag">{{tag}}</span>
           {{/if}}

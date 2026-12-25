@@ -17,6 +17,7 @@ module DiscourseApim
     try(AzureAPIMError) { step :reactivate_in_azure }
 
     transaction do
+      only_if(:turned_off_as_unused) { step :keep }
       step :reactivate_here
       step :resolve_notice
     end
@@ -42,6 +43,15 @@ module DiscourseApim
 
     def reactivate_in_azure(key:)
       AzureAPIM.instance.change_subscription_state(sid: key.azure_id, state: "active")
+    end
+
+    def turned_off_as_unused(key:)
+      key.idle_check&.turned_off?
+    end
+
+    # It must be needed after all, so this stops your team asking again too soon
+    def keep(key:)
+      key.idle_check.resolve("kept")
     end
 
     def reactivate_here(key:)

@@ -5,9 +5,15 @@ module PageObjects
     class ApimKeys < PageObjects::Pages::Base
       API_PROBLEM = ".apim-key [data-api-problem]"
       NOTICE = ".apim-key-notice"
+      STILL_NEEDED = ".apim-still-needed"
 
       def visit_for(user)
         visit("/u/#{user.username}/apim")
+        self
+      end
+
+      def visit_for_group(group)
+        visit("/g/#{group.name}/apim")
         self
       end
 
@@ -46,6 +52,22 @@ module PageObjects
         self
       end
 
+      # When they're asked if they still need a key
+      def keep_key
+        find(STILL_NEEDED).click_button("Yes, keep it on")
+        self
+      end
+
+      def turn_off_key
+        find(STILL_NEEDED).click_button("No, turn it off")
+        self
+      end
+
+      def turn_key_back_on
+        find(STILL_NEEDED).click_button("Turn it back on")
+        self
+      end
+
       def plan_form
         PageObjects::Components::FormKit.new(".apim-plan-request .form-kit")
       end
@@ -70,6 +92,18 @@ module PageObjects
 
       def has_no_notice?
         has_css?(".apim-key") && has_no_css?(NOTICE)
+      end
+
+      def has_question?(text)
+        has_css?(STILL_NEEDED, text:)
+      end
+
+      def has_no_question?
+        has_css?(".apim-key") && has_no_css?(STILL_NEEDED)
+      end
+
+      def has_no_way_to_answer?
+        has_css?(STILL_NEEDED) && has_no_css?("#{STILL_NEEDED} button")
       end
 
       def has_api_problem?(text)

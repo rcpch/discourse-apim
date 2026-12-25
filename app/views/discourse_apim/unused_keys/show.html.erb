@@ -1,0 +1,41 @@
+<% content_for(:title) { t("discourse_apim.unused.page.title") } %>
+<div class="container apim-unused-keys">
+  <h1><%= t("discourse_apim.unused.page.title") %></h1>
+
+  <% if @failed %>
+    <p role="alert"><strong><%= t("discourse_apim.errors.azure") %></strong></p>
+  <% elsif @saved %>
+    <p role="status"><strong><%= t("discourse_apim.unused.page.saved") %></strong></p>
+  <% end %>
+
+  <% @idle_checks.each do |idle_check| %>
+    <% key = idle_check.key %>
+    <section style="margin: 0 0 2em;">
+      <h2 id="key-<%= key.id %>"><%= key.name_with_apis %></h2>
+
+      <% if idle_check.waiting? %>
+        <p>
+          <%= key.describe_last_call %>
+          <%= t("discourse_apim.unused.page.question", date: DiscourseApim::TimeWindows.describe(idle_check.due_on)) %>
+        </p>
+        <p><%= t("discourse_apim.unused.page.why") %></p>
+      <% elsif idle_check.turned_off? %>
+        <p><%= t("discourse_apim.unused.page.turned_off") %></p>
+      <% else %>
+        <p><%= t("discourse_apim.unused.page.#{key.active? ? "staying_on" : "suspended"}") %></p>
+      <% end %>
+
+      <% if idle_check.waiting? || idle_check.turned_off? %>
+        <%= form_tag("#{Discourse.base_path}/apim/unused-keys/#{idle_check.token}") do %>
+          <%= hidden_field_tag :key_id, key.id, id: nil %>
+          <% if idle_check.waiting? %>
+            <%= button_tag t("discourse_apim.unused.page.keep"), name: "needed", value: "true", class: "btn btn-primary", "aria-describedby": "key-#{key.id}" %>
+            <%= button_tag t("discourse_apim.unused.page.turn_off"), name: "needed", value: "false", class: "btn", "aria-describedby": "key-#{key.id}" %>
+          <% else %>
+            <%= button_tag t("discourse_apim.unused.page.turn_on"), name: "needed", value: "true", class: "btn btn-primary", "aria-describedby": "key-#{key.id}" %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+</div>

@@ -13,6 +13,10 @@ DiscourseApim::Engine.routes.draw do
   post "/dashboard/keys/:key_id/replacement-request" => "customer_keys#ask_for_replacement"
   delete "/dashboard/keys/:key_id/replacement-request" =>
            "customer_keys#stop_asking_for_replacement"
+  put "/dashboard/keys/:key_id/keep" => "customer_keys#keep"
+  put "/dashboard/keys/:key_id/retire" => "customer_keys#retire"
+  post "/dashboard/idle-checks" => "idle_checks#create"
+  post "/dashboard/idle-checks/retire" => "idle_checks#retire_unanswered"
   get "/dashboard/messages/new" => "messages#new", :defaults => { format: :json }
   post "/dashboard/messages" => "messages#create"
   post "/dashboard/invites" => "owner_invites#bulk_create"
@@ -57,6 +61,7 @@ DiscourseApim::Engine.routes.draw do
     delete "/keys/:id/replacement" => "keys#cancel_replacement"
     post "/keys/:key_id/plan-request" => "plan_requests#create"
     delete "/keys/:key_id/plan-request" => "plan_requests#destroy"
+    put "/keys/:key_id/idle-check" => "idle_checks#update"
 
     put "/reports" => "reports#update"
     post "/reports/example" => "reports#example"
@@ -68,6 +73,8 @@ DiscourseApim::Engine.routes.draw do
   # Opened from emails, without logging in
   get "/preferences/:token" => "preferences#show", :as => :preferences
   post "/preferences/:token" => "preferences#update"
+  get "/unused-keys/:token" => "unused_keys#show"
+  post "/unused-keys/:token" => "unused_keys#update"
 end
 
 Discourse::Application.routes.draw do

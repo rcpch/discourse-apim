@@ -231,6 +231,15 @@ RSpec.describe DiscourseApim::McpTools do
       expect(response.body).not_to include(analyst.username)
     end
 
+    it "says if they've been asked whether they still need one" do
+      asked = -> { result_of(described_class::ListKeys)["keys"].sole["asked_if_still_needed"] }
+      expect(asked.call).to be_nil
+
+      ask_if_needed(key("free-jane"), by: analyst, due_on: 1.day.ago)
+      expect(asked.call).to include("state" => "overdue")
+      expect(asked.call).not_to have_key("username")
+    end
+
     it "says why calls went wrong, and what to do" do
       add_calls("free-jane", [1, 40], 5)
       add_errors("free-jane", 2, 30, code: 429, reason: "RateLimitExceeded")

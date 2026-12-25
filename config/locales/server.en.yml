@@ -70,6 +70,7 @@ en:
         completed: "Turned down, and we've told them why."
     questions:
       reply: "If you have any questions, reply to this message."
+      email: "If you have any questions, reply to this email."
       contact: "If you have any questions, contact us."
     owner_message:
       greeting: "Hello %{name},"
@@ -93,6 +94,40 @@ en:
         title: "You don't need to replace your API key"
         text: "We asked you to replace your API key (%{key}), but you don't need to any more."
         action: "The one you're using will carry on working. If you've already started replacing it, you can still finish."
+      retired:
+        title: "Your API key has been turned off"
+        text: "We've turned off your API key (%{key}), so any calls made with it are being rejected. This is why:"
+        action: "If you need it after all, you can turn it back on yourself. It's the same key, so you won't have to change anything in your systems."
+        button: "Turn it back on"
+      unused:
+        title:
+          one: "Do you still need your API key?"
+          other: "Do you still need your API keys?"
+        action:
+          one: "Please tell us by %{date} whether you still need it. If we don't hear from you, we might turn it off, so that nobody else can use it without you noticing. You'd still be able to turn it back on."
+          other: "Please tell us by %{date} whether you still need them. If we don't hear from you, we might turn them off, so that nobody else can use them without you noticing. You'd still be able to turn them back on."
+        button: "Answer"
+    unused:
+      name: "%{plan}, for %{apis}"
+      about: "Nobody seems to be using your API key (%{key})."
+      last_call: "The last call was on %{date}."
+      never: "There haven't been any calls since it was made, on %{date}."
+      no_calls: "There haven't been any calls since %{date}."
+      why_you: "You're getting this because you have an API key from %{site}."
+      reason:
+        declined: "Nobody's been using it, and we were told that it isn't needed any more."
+        unanswered: "Nobody's been using it, and we hadn't heard by %{date} that it's still needed."
+      page:
+        title: "API keys that nobody's using"
+        saved: "Thank you. We've saved your answer."
+        question: "Do you still need this key? Please tell us by %{date}."
+        why: "If we don't hear from you, we might turn it off, so that nobody else can use it without you noticing. You'd still be able to turn it back on here."
+        keep: "Yes, keep it on"
+        turn_off: "No, turn it off"
+        turned_off: "This key is off, so any calls made with it are rejected. If you need it after all, you can turn it back on. It's the same key, so you won't have to change anything in your systems."
+        turn_on: "Turn it back on"
+        staying_on: "This key is staying on, so there's nothing else you need to do."
+        suspended: "This key has been turned off. If you think that's wrong, contact us."
     invitation: "This is so that you can look after your API key (%{name}). You'll see how much it's used and any problems with it, and you can replace it if you need to."
     bulk_invitation: "This is so that you can look after your API key. You'll see how much it's used and any problems with it, and you can replace it if you need to."
     errors:
@@ -118,6 +153,10 @@ en:
       already_on: "This key is already working."
       nobody_to_ask: "Nobody has this key here any more, so there's nobody to ask."
       not_asked: "This key has been replaced, or somebody else has withdrawn the request."
+      usage_out_of_date: "We can't tell which keys are being used at the moment. Either the figures from Azure are out of date, or nobody has made any calls for three days. Please try again later."
+      nobody_to_ask_about_unused: "Somebody has used these keys, or been asked about them, since you opened this page."
+      nothing_to_answer: "Somebody has already answered this, or used the key since we asked."
+      all_answered: "All of these customers have answered since you opened this page."
       plan_deleted: "This plan has been deleted in Azure."
       plan_covers_less: "%{plan} doesn't have every API that this key can use now, so moving it would stop some of their calls from working."
       not_moved: "Azure didn't move the key: %{error}"
@@ -222,6 +261,9 @@ en:
       quiet:
         title: "Check that everything's all right"
         reason: "No calls since %{date}, which is unusual."
+      unanswered:
+        title: "Turn off their key, or ask them again"
+        reason: "Your team asked on %{date} if they still need it, and they hadn't answered by %{due}."
       stopped:
         title: "Ask if they still need it"
         reason: "No calls since %{date}."

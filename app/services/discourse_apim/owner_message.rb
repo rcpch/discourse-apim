@@ -9,20 +9,30 @@ module DiscourseApim
     def self.enqueue(about, key, notice: nil)
       return if !key.owner
 
-      job = Jobs::DiscourseApimMessageOwner
-      args = { about:, key_id: key.id, notice_id: notice&.id }
-      mailboxes = Recipient.for_owner(key.owner).mailboxes
+      enqueue_for(
+        key.owner,
+        Jobs::DiscourseApimMessageOwner,
+        about:,
+        key_id: key.id,
+        notice_id: notice&.id,
+      )
+    end
+
+    # Once for the message, and again for each shared mailbox that wants to know
+    def self.enqueue_for(owner, job, **args)
+      mailboxes = Recipient.for_owner(owner).mailboxes
       mailboxes = mailboxes.select { |mailbox| mailbox.entitled? && mailbox.wants_alerts? }
 
       Jobs.enqueue(job, **args)
       mailboxes.each { |mailbox| Jobs.enqueue(job, **args, mailbox_id: mailbox.id) }
     end
+    private_class_method :enqueue_for
 
-    def initialize(about, key, notice: nil)
+    def initialize(about, key, notice: nil, owner: key.owner)
       @about = about
       @key = key
       @notice = notice
-      @owner = key.owner
+      @owner = owner
       @team = DiscourseApim.team
     end
 
@@ -44,9 +54,14 @@ module DiscourseApim
     end
 
     def email(mailbox)
-      paragraphs = [what_happened, *@notice&.reason&.split(/\n+/), what_to_do]
       message = Mailer.owner_message(mailbox, @key, title:, paragraphs:)
       Email::Sender.new(message, :apim_owner_message).send
+    end
+
+    # For a customer who doesn't have the key here, so has a link to say whether they need it
+    def email_customer(idle_check)
+      message = Mailer.unused_key(idle_check, title:, paragraphs:, button: wording("button"))
+      Email::Sender.new(message, :apim_unused_key).send
     end
 
     private
@@ -61,15 +76,25 @@ module DiscourseApim
     end
 
     def title
-      t("owner_message.#{@about}.title", date:)
+      wording("title")
     end
 
     def what_happened
-      t("owner_message.#{@about}.text", key: @key.name, date:)
+      wording("text")
     end
 
     def what_to_do
-      t("owner_message.#{@about}.action")
+      wording("action")
+    end
+
+    # Opens their API keys page
+    def button
+      t("alert.button")
+    end
+
+    # In your team's own words
+    def reason
+      @notice&.reason
     end
 
     def raw
@@ -78,18 +103,30 @@ module DiscourseApim
         what_happened,
         quoted_reason,
         what_to_do,
-        "[#{t("alert.button")}](#{Discourse.base_url}#{DiscourseApim.owner_path(@owner)})",
+        "[#{button}](#{Discourse.base_url}#{DiscourseApim.owner_path(@owner)})",
         t("questions.#{@team ? "reply" : "contact"}"),
       ].compact.join("\n\n")
     end
 
-    # So that it's clear which words are your team's
-    def quoted_reason
-      @notice&.reason&.lines&.map { |line| "> #{line}".strip }&.join("\n")
+    def paragraphs
+      [*what_happened, *reason&.split(/\n+/), what_to_do]
     end
 
-    def date
-      @notice&.due_on&.then { |due_on| TimeWindows.describe(due_on) }
+    # So that it's clear which words are your team's
+    def quoted_reason
+      reason&.lines&.map { |line| "> #{line}".strip }&.join("\n")
+    end
+
+    # People who've never been here might not know what their plan's called
+    def facts
+      {
+        key: @owner ? @key.name : @key.name_with_apis,
+        date: (TimeWindows.describe(@notice.due_on) if @notice&.due_on),
+      }
+    end
+
+    def wording(part)
+      t("owner_message.#{@about}.#{part}", **facts)
     end
 
     def t(name, **facts)

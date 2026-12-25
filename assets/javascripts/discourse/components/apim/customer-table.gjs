@@ -48,6 +48,8 @@ const SHOW = {
   needs_owner: needsOwner,
   invited: (key) => key.invited,
   asked_to_replace: (key) => key.notice?.kind === "replacement_due",
+  asked_if_needed: (key) => key.idle_check?.state === "waiting",
+  unanswered: (key) => key.idle_check?.state === "overdue",
   no_purpose: (key) => !key.purpose,
   idle: (key) => key.status === "idle",
   never_used: (key) => key.status === "never_used",
@@ -252,6 +254,18 @@ export default class ApimCustomerTable extends Component {
     );
   }
 
+  // Offered beside the ones that nobody's using, and once the date they were given has gone
+  get canAskIfNeeded() {
+    return (
+      ["idle", "never_used"].includes(this.filters.show) &&
+      this.matches.some(({ unused }) => unused?.contact)
+    );
+  }
+
+  get canRetire() {
+    return this.args.onRetire && this.filters.show === "unanswered";
+  }
+
   get canContact() {
     return this.matches.some((key) => agreedWith(key) !== "ours");
   }
@@ -438,6 +452,22 @@ export default class ApimCustomerTable extends Component {
                       @action={{fn @onInvite this.matches}}
                       @icon="envelope"
                       @label="discourse_apim.owner_invite.start"
+                    />
+                  {{/if}}
+                  {{#if this.canAskIfNeeded}}
+                    <DButton
+                      class="btn-default apim-customers__ask"
+                      @action={{fn @onAskIfNeeded this.matches}}
+                      @icon="circle-question"
+                      @label="discourse_apim.idle_check.ask"
+                    />
+                  {{/if}}
+                  {{#if this.canRetire}}
+                    <DButton
+                      class="btn-default apim-customers__retire"
+                      @action={{fn @onRetire this.matches}}
+                      @icon="circle-pause"
+                      @label="discourse_apim.idle_check.retire"
                     />
                   {{/if}}
                   {{#if this.canContact}}

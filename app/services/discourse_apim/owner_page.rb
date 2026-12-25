@@ -92,7 +92,15 @@ module DiscourseApim
       @owned ||=
         Key
           .owned_by(@owner)
-          .includes(:plan, :api, :user, :group, :open_notices, plan_request: :created_by)
+          .includes(
+            :plan,
+            :api,
+            :user,
+            :group,
+            :open_notices,
+            idle_check: :notice,
+            plan_request: :created_by,
+          )
           .to_a
     end
 
@@ -145,6 +153,7 @@ module DiscourseApim
         replacing_since: key.replacing_since,
         leaked: stats.leaked,
         notice: notice(key),
+        idle_check: idle_check(key),
         can_reveal: key.active? && @guardian.can_reveal_apim_key?(key),
         plan_request: plan_request(key),
         plans_to_request: plans_to_request(key),
@@ -161,6 +170,12 @@ module DiscourseApim
     def notice(key)
       return if !key.notice
       OwnerNoticeSerializer.new(key.notice, scope: @guardian, root: false).as_json
+    end
+
+    # nil unless your team has asked whether they still need it
+    def idle_check(key)
+      return if !key.idle_check
+      IdleCheckSerializer.new(key.idle_check, scope: @guardian, root: false).as_json
     end
 
     # nil unless they're waiting for an answer

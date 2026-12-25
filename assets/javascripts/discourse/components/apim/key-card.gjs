@@ -13,6 +13,7 @@ import ApimKeyAbout from "./key-about.gjs";
 import ApimKeyAccess from "./key-access.gjs";
 import ApimPlanRequest from "./plan-request.gjs";
 import ApimStatus from "./status.gjs";
+import ApimStillNeeded from "./still-needed.gjs";
 import ApimUsage from "./usage.gjs";
 
 const WITH_ADVICE = [
@@ -23,6 +24,9 @@ const WITH_ADVICE = [
   "never_used",
   "suspended",
 ];
+
+// They haven't said that they still need it, or have said that they don't
+const ASKED_IF_NEEDED = ["waiting", "overdue", "turned_off"];
 
 export default class ApimKeyCard extends Component {
   // Stays once they've finished, so they can see that it worked
@@ -65,6 +69,10 @@ export default class ApimKeyCard extends Component {
       : null;
   }
 
+  get askedIfNeeded() {
+    return ASKED_IF_NEEDED.includes(this.args.apiKey.idle_check?.state);
+  }
+
   get suspended() {
     const { active, notice } = this.args.apiKey;
     return notice && !active
@@ -96,7 +104,13 @@ export default class ApimKeyCard extends Component {
         >{{explainApiProblem problem}}</p>
       {{/each}}
 
-      {{#if this.suspended}}
+      {{#if this.askedIfNeeded}}
+        <ApimStillNeeded
+          @apiKey={{@apiKey}}
+          @onReload={{@onReload}}
+          @owner={{@owner}}
+        />
+      {{else if this.suspended}}
         <div class="apim-advice apim-key-notice" data-notice="suspended">
           <p>{{this.suspended}}</p>
           <p class="apim-quote">{{@apiKey.notice.reason}}</p>
@@ -116,7 +130,11 @@ export default class ApimKeyCard extends Component {
           <KeyAccess />
         {{/if}}
 
-        <ApimKeyAbout @apiKey={{@apiKey}} @canManage={{@owner.can_manage}} />
+        <ApimKeyAbout
+          @apiKey={{@apiKey}}
+          @canManage={{@owner.can_manage}}
+          @hideQuestion={{this.askedIfNeeded}}
+        />
 
         {{#if @apiKey.allowance}}
           <ApimAllowance

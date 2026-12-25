@@ -18,10 +18,12 @@ import {
   percentOf,
   t,
 } from "../../lib/apim.js";
+import ApimAskIfNeeded from "../modal/apim-ask-if-needed.gjs";
 import ApimBulkInvite from "../modal/apim-bulk-invite.gjs";
 import ApimContactCustomers from "../modal/apim-contact-customers.gjs";
 import ApimCustomer from "../modal/apim-customer.gjs";
 import ApimPlan from "../modal/apim-plan.gjs";
+import ApimRetireKeys from "../modal/apim-retire-keys.gjs";
 import ApimAssistant from "./assistant.gjs";
 import ApimAttentionList from "./attention-list.gjs";
 import ApimCustomerTable from "./customer-table.gjs";
@@ -203,6 +205,18 @@ export default class ApimDashboard extends Component {
   }
 
   @action
+  askIfNeeded(keys) {
+    this.modal.show(ApimAskIfNeeded, {
+      model: { keys, onUpdate: this.updateKeys },
+    });
+  }
+
+  @action
+  retireKeys(keys) {
+    this.modal.show(ApimRetireKeys, { model: { keys } });
+  }
+
+  @action
   openPlan(plan) {
     this.modal.show(ApimPlan, { model: { plan, onUpdate: this.update } });
   }
@@ -323,9 +337,11 @@ export default class ApimDashboard extends Component {
         <ApimCustomerTable
           @apis={{this.data.apis}}
           @keys={{this.data.keys}}
+          @onAskIfNeeded={{this.askIfNeeded}}
           @onContact={{this.contactCustomers}}
           @onInvite={{if this.data.bulk_invitation this.inviteCustomers}}
           @onOpen={{this.openCustomer}}
+          @onRetire={{if this.data.can_manage this.retireKeys}}
           @plans={{this.data.plans}}
           @usageKnown={{this.data.synced_at}}
         />

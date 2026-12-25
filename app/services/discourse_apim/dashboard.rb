@@ -121,7 +121,15 @@ module DiscourseApim
     end
 
     def with_details(keys)
-      keys.includes(:plan, :api, :user, :group, open_notices: :user, plan_request: :created_by).to_a
+      keys.includes(
+        :plan,
+        :api,
+        :user,
+        :group,
+        open_notices: :user,
+        idle_check: %i[user notice],
+        plan_request: :created_by,
+      ).to_a
     end
 
     def domains
@@ -138,10 +146,11 @@ module DiscourseApim
 
     def make_rows(keys, stats)
       invitees = Invitees.new(keys, domains)
-      keys.map { |key| row(key, stats[key.id], invitees) }
+      idle_keys = IdleKeys.new(keys, domains) if @guardian.can_message_apim_customers?
+      keys.map { |key| row(key, stats[key.id], invitees, idle_keys) }
     end
 
-    def row(key, stats, invitees)
+    def row(key, stats, invitees, idle_keys)
       {
         id: key.id,
         name: key.name,
@@ -150,6 +159,8 @@ module DiscourseApim
         owner: owner(key),
         invited: (invited(key) if invitees.waiting?(key)),
         invite_email: invitees.email_for(key),
+        unused: unused(key, idle_keys),
+        idle_check: idle_check(key),
         plan_request: plan_request(key),
         state: key.state,
         notice: notice(key),
@@ -194,6 +205,18 @@ module DiscourseApim
     # Whoever will own it once they've joined
     def invited(key)
       { email: key.invited_email, at: key.invited_at }
+    end
+
+    # nil unless this person could ask whether it's still needed
+    def unused(key, idle_keys)
+      since = idle_keys&.unused_since(key)
+      { since:, contact: idle_keys.contact_for(key) } if since
+    end
+
+    # nil unless they have asked
+    def idle_check(key)
+      return if !key.idle_check
+      IdleCheckSerializer.new(key.idle_check, scope: @guardian, root: false).as_json
     end
 
     # nil unless somebody's said why it's been turned off or needs replacing

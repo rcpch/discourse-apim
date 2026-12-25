@@ -13,6 +13,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Reports](#reports)
 - [Replacing a key](#replacing-a-key)
 - [Suspending or replacing a customer's key](#suspending-or-replacing-a-customers-key)
+- [Keys nobody's using](#keys-nobodys-using)
 - [Asking for a different plan](#asking-for-a-different-plan)
 - [Keys people post](#keys-people-post)
 - [API reference](#api-reference)
@@ -114,12 +115,14 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | See usage and status | Yes | Yes | Yes | Everyone's | Everyone's | Everyone's |
 | See the key itself | Yes | Yes | Yes | No | No | Groups' only |
 | [Replace a key without downtime](#replacing-a-key), or [ask for a different plan](#asking-for-a-different-plan) | Yes | Only if the group has no owners | Yes | No | No | Groups' only |
+| Say if a [key nobody's using](#keys-nobodys-using) is still needed, and turn it back on if it was turned off for that | Yes | Only if the group has no owners | Yes | No | Everyone's | Everyone's |
 | Say what a key is for | Yes | Only if the group has no owners | Yes | No | Yes | Yes |
 | Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - | - |
 | Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | No | Yes |
 | See [who to contact](#who-to-contact), [customer health](#customer-health), [everyone's usage by month and year](#usage-by-month-and-year) and [API health](#api-health), and keep notes | No | No | No | Yes | Yes | Yes |
 | Choose who a key belongs to, say who's paying, set guides, hide plans, choose which ones customers can ask for | No | No | No | No | Yes | Yes |
 | [Suspend a key, replace it straight away, or ask its owner to](#suspending-or-replacing-a-customers-key) | No | No | No | No | Yes | Yes |
+| [Ask customers if they still need a key](#keys-nobodys-using) | No | No | No | No | Only if they're moderators | Yes |
 | Answer customers who've asked for a different plan | No | No | No | No | [Only if they're moderators](#answering-a-request) | Yes |
 | [Contact lots of customers at once](#contacting-lots-of-customers-at-once) | No | No | No | By email | By email, or by message if they're moderators | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
@@ -130,7 +133,7 @@ To [invite someone to have a key](#keys-your-customers-cant-see), managers also 
 
 Anyone asking to see or replace a key on its own page has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing, suspending, moving and reassigning a key are recorded in the staff action log, as are asking for one to be replaced, inviting someone to have one and messaging lots of customers at once. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
+Creating, showing, replacing, suspending, moving and reassigning a key are recorded in the staff action log, as are asking for one to be replaced, asking if one is still needed and hearing that it is, inviting someone to have one and messaging lots of customers at once. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
 
 [API reference](#who-can-see-it) says who can read about each API.
 
@@ -275,6 +278,31 @@ Everyone you've asked is listed on the dashboard under **Asked to replace**, and
 
 You can also turn on a key that was suspended in Azure. One that's been cancelled there, or is waiting for approval, can only be changed in Azure.
 
+## Keys nobody's using
+
+A key that's been forgotten about still works, so if it leaked, nobody would notice someone else using it. You can ask customers if they still need theirs, and turn off the ones they don't:
+
+1. On the dashboard, choose **Not used lately** or **Not used yet**. If you don't want to ask about them all, [narrow down the list](#finding-customers).
+2. Choose **Ask if still needed** above the list. To ask about just one key, open it and choose that there.
+3. Choose when you need to hear by, add a message if you like, and leave out anybody you don't want to ask. Nothing is sent until you choose **Send messages**.
+
+You can ask about a key once there haven't been any calls for 90 days. If it's never been used, that's 90 days from when it was made, or from when your figures start if that's later. Keys marked as your own are left out.
+
+Each person or group gets one message about all of their keys. Customers who [can't see theirs here](#keys-your-customers-cant-see) are emailed a link to answer from instead, and don't need an account. It goes to the address your team has put under **Who to write to**, or else the one in Azure. The link works for anyone who has it, but only for the keys you asked about.
+
+| What happens | What it means for the key |
+| --- | --- |
+| They still need it | It stays on, and you can't ask about it again for a year |
+| They don't need it | It's turned off straight away |
+| Somebody uses it before they answer | It stays on, and you can ask again if it goes unused for another 90 days |
+| They don't answer by the date | It stays on until your team decides. It's listed under **No answer**, where **Turn off these keys** turns off all of them, apart from any you leave out |
+
+If a customer replies to you instead, open the key and answer for them.
+
+Whoever has a key is told when it's turned off, and so is the address you asked if there is one. They can turn it back on themselves, on their API keys page or from the link in the email. It's still the same key, so they don't have to change anything in their systems.
+
+If your usage figures are out of date, or nobody at all has made a call for three days, you can't ask anyone or turn off keys that nobody's answered about. Otherwise it could happen to one that's being used.
+
 ## Asking for a different plan
 
 Customers can ask to move a key to any plan that your team has chosen to offer this way. There are none to start with. Open a plan on the dashboard and tick **Let customers ask to move to this plan**.
@@ -366,7 +394,7 @@ There are two permissions, and you choose which groups have each one:
 
 | Permission | What an assistant can look up |
 | --- | --- |
-| `mcp:apim:read` | The keys that somebody and their groups have: plan, status, limit, calls, why any went wrong, and anything your team has asked them to do. Also the API reference, for the APIs [they can see](#who-can-see-it). If they've also let it read topics here, that includes the ones about each endpoint. |
+| `mcp:apim:read` | The keys that somebody and their groups have: plan, status, limit, calls, why any went wrong, and anything your team has asked them to do or answer. Also the API reference, for the APIs [they can see](#who-can-see-it). If they've also let it read topics here, that includes the ones about each endpoint. |
 | `mcp:apim-customers:read` | What the dashboard says about every customer, including your team's notes, their usage by month and year, and API health. It only works for people who can see the dashboard. |
 
 An assistant never gets a key, even if someone has written one in a note or an example, and neither permission lets it change anything. It isn't told who to write to about a customer, though one with no name in Azure goes by their email address.
@@ -399,8 +427,9 @@ Members of `discourse_apim_team_group` who can see the dashboard get a notificat
 - created, replaced, suspended, turned back on or moved to another plan here, and who by
 - created, suspended, turned back on, moved to another plan or deleted in Azure
 - [posted here](#keys-people-post), and who by
+- turned off because the customer [doesn't need it any more](#keys-nobodys-using), or back on because they do after all
 
-They also get one when someone [asks for a different plan](#asking-for-a-different-plan). Each of these opens that customer on the dashboard, if the key still exists. Nobody is told about what they did themselves.
+They also get one when someone [asks for a different plan](#asking-for-a-different-plan). Each of these opens that customer on the dashboard, if the key still exists. Turning off lots of unused keys together only sends one. Nobody is told about what they did themselves.
 
 When an [API starts failing, or gets much slower than usual](#api-health), they're told once, however long it lasts. If it stops and starts again, they're only told again once it's been all right for a day.
 
@@ -552,7 +581,8 @@ If an organisation has more than one line, open a key from each and type in the 
 | Ask what's changed | They're much busier than usual |
 | Find out what they've agreed to | They've made calls in the last 30 days, and nobody has said whether they pay |
 | Check that everything's all right | A key is [unusually quiet](#alerts) |
-| Ask if they still need it | They've made no calls for 30 days. Not for free customers, who might only have been trying it |
+| Turn off their key, or ask them again | Your team [asked if they still need it](#keys-nobodys-using), and they hadn't answered by the date |
+| Ask if they still need it | They've made no calls for 30 days. Not for free customers, who might only have been trying it, or anyone you've already asked |
 | Offer to help | A fifth or more of their calls in the last 30 days were rejected, and at least 20. Calls blocked at a limit don't count |
 
 The first seven are the reasons for listing someone under [who to contact](#who-to-contact). Nothing is suggested about a key while it's been taken off that list.
@@ -629,6 +659,7 @@ Discourse's database gets:
 - your team's notes about customers, which messages went to lots of them, who to write to, and who's paying
 - requests for a different plan, with why each customer wanted it and your answer
 - why your team suspended a key, replaced it or asked for that, and the date you gave
+- who your team has asked if they still need a key, by when, and what they said
 - people's choices about reports, and your team's about plans, guides and examples
 
 It never holds the keys themselves. They're fetched from Azure when they're needed, and aren't put in emails, notifications or logs. It doesn't read the web addresses or contents of requests in Azure's logs, because they can contain personal data. The IP addresses they came from are [compared in Azure](#comparing-where-calls-come-from), and never copied here.
@@ -638,4 +669,5 @@ The plugin only changes things in Azure when:
 - someone gets a key, which creates a subscription, and a user if they don't have one
 - someone replaces a key, which changes the old one, and the spare too if [your team does it for them](#suspending-or-replacing-a-customers-key)
 - your team suspends a key or turns it back on
+- a customer says they don't need a key, which suspends it, or turns it back on after that
 - your team approves a request for a different plan, which moves the subscription to another product.

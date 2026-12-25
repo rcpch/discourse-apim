@@ -109,6 +109,68 @@ RSpec.describe DiscourseApim::CustomerKeysController do
     end
   end
 
+  describe "#keep" do
+    before { ask_if_needed(clinic_key, by: admin) }
+
+    it "is only for people who can change the dashboard" do
+      expect_only_for_managers { put "#{path}/keep.json" }
+    end
+
+    it "keeps the key, and says how it is now" do
+      sign_in(admin)
+      put "#{path}/keep.json"
+
+      expect(response.parsed_body).to include(
+        "id" => clinic_key.id,
+        "state" => "active",
+        "idle_check" => include("state" => "kept"),
+      )
+    end
+
+    it "says so if they've already answered, or weren't asked" do
+      clinic_key.idle_check.resolve("kept")
+      sign_in(admin)
+      put "#{path}/keep.json"
+      expect_error(422, "Somebody has already answered this, or used the key since we asked.")
+
+      clinic_key.idle_check.destroy!
+      put "#{path}/keep.json"
+      expect_error(404)
+    end
+  end
+
+  describe "#retire" do
+    let(:idle_check) { ask_if_needed(clinic_key, by: admin) }
+
+    before { idle_check }
+
+    it "is only for people who can change the dashboard" do
+      expect_only_for_managers { put "#{path}/retire.json" }
+    end
+
+    it "turns the key off, and says how it is now" do
+      sign_in(admin)
+      put "#{path}/retire.json"
+
+      expect(response.parsed_body).to include(
+        "id" => clinic_key.id,
+        "state" => "suspended",
+        "idle_check" => include("state" => "turned_off"),
+        "notice" => include("reason" => include("we were told that it isn't needed any more")),
+      )
+    end
+
+    it "says why it can't if they haven't answered, but still could" do
+      sign_in(admin)
+      put "#{path}/retire.json", params: { unanswered: true }
+      expect_error(422, "Somebody has already answered this, or used the key since we asked.")
+
+      idle_check.update!(due_on: 1.day.ago)
+      put "#{path}/retire.json", params: { unanswered: true }
+      expect_error(422, "We can't tell which keys are being used at the moment.")
+    end
+  end
+
   describe "#replace" do
     let(:params) { { reason: "It was on a public website." } }
 

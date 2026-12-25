@@ -105,6 +105,26 @@ module DiscourseApim
       end
     end
 
+    # For somebody who doesn't have their key here. The link lets them answer without joining.
+    def unused_key(idle_check, title:, paragraphs:, button:)
+      reply_to = SiteSetting.contact_email.presence
+      locals = {
+        heading: title,
+        paragraphs: [*paragraphs, (t("questions.email") if reply_to)].compact,
+        about: nil,
+        url: "#{Discourse.base_url}/apim/unused-keys/#{idle_check.token}",
+        button:,
+        footer: {
+          text: t("unused.why_you", site: SiteSetting.title),
+          options: [],
+        },
+      }
+
+      write_to(idle_check.email, title, "alert", locals)
+      # Otherwise it's an address that nobody reads
+      headers("Reply-To" => reply_to) if reply_to
+    end
+
     def confirm_mailbox(recipient)
       I18n.with_locale(recipient.locale) do
         facts = {
@@ -144,18 +164,26 @@ module DiscourseApim
       group = group_name(recipient)
       subject = "#{subject} (#{group})" if group
       locals = locals.merge(footer: footer && footer_links(recipient, footer))
-      options = {
-        subject: "[#{SiteSetting.email_prefix.presence || SiteSetting.title}] #{subject}",
-        body: render_part(template, :text, locals),
-        # MessageBuilder fills in %{...} placeholders, so don't let ours look like one
-        html_override: +render_part(template, :html, locals).gsub("%{", "%&#123;"),
-      }
+      options = {}
       if footer
         options[:add_unsubscribe_link] = true
         options[:unsubscribe_url] = preferences_url(recipient)
       end
 
-      build_email(recipient.address, options)
+      write_to(recipient.address, subject, template, locals, **options)
+    end
+
+    def write_to(address, subject, template, locals, **options)
+      build_email(
+        address,
+        {
+          subject: "[#{SiteSetting.email_prefix.presence || SiteSetting.title}] #{subject}",
+          body: render_part(template, :text, locals),
+          # MessageBuilder fills in %{...} placeholders, so don't let ours look like one
+          html_override: +render_part(template, :html, locals).gsub("%{", "%&#123;"),
+          **options,
+        },
+      )
     end
 
     def render_part(template, format, locals)

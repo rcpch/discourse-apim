@@ -9,7 +9,9 @@ module DiscourseApim
         Lists the API keys that belong to the user and their groups. For each, says what it's for,
         its plan and status, its calls in the last 30 days, how much of its limit is left, which
         APIs it can call, any problems those APIs have now, and anything the user needs to do about
-        it. Never returns a key itself: people get, copy and replace those on the page at url.
+        it. If asked_if_still_needed says it's waiting or overdue, they can answer on the page at
+        url. If it says turned_off, they can turn the key back on there. Never returns a key itself:
+        people get, copy and replace those on that page too.
       TEXT
       INPUT_SCHEMA = Schema.object
       OUTPUT_SCHEMA =
@@ -29,7 +31,7 @@ module DiscourseApim
         @keys ||=
           Key
             .held_by(guardian.user)
-            .includes(:plan, :api, :user, :group, :open_notices, :plan_request)
+            .includes(:plan, :api, :user, :group, :open_notices, :plan_request, idle_check: :notice)
             .order(:id)
             .to_a
       end
@@ -52,6 +54,7 @@ module DiscourseApim
             apis.values_at(*key.api_ids).compact.map { |api| { id: api.azure_id, name: api.name } },
           api_problems: api_problems(key),
           notice_from_team: notice(key),
+          asked_if_still_needed: idle_check(key),
           found_in_post: leak(stats.leaked),
           replacing_since: key.replacing_since,
           waiting_to_move_to: key.plan_request&.plan,
@@ -91,6 +94,11 @@ module DiscourseApim
       def notice(key)
         return if !key.notice
         OwnerNoticeSerializer.new(key.notice, scope: guardian, root: false).as_json
+      end
+
+      def idle_check(key)
+        return if !key.idle_check
+        IdleCheckSerializer.new(key.idle_check, scope: guardian, root: false).as_json
       end
 
       def leak(details)

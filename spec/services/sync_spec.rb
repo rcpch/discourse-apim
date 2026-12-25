@@ -551,12 +551,14 @@ RSpec.describe DiscourseApim::Sync do
     azure.record(sid, Time.now, success: 1)
     sync
     key(sid).notices.suspended.create!(reason: "Unpaid", user: Fabricate(:admin))
+    ask_if_needed(key(sid), by: Fabricate(:admin))
     azure.subscriptions.delete(sid)
     sync
 
     expect(DiscourseApim::Key.pluck(:azure_id)).to eq(["free-other"])
     expect(DiscourseApim::Usage.count).to eq(0)
     expect(DiscourseApim::OwnerNotice.count).to eq(0)
+    expect(DiscourseApim::IdleCheck.count).to eq(0)
   end
 
   it "closes requests to move keys that are deleted from Azure" do
@@ -636,6 +638,20 @@ RSpec.describe DiscourseApim::Sync do
     sync
 
     expect(key(sid)).to have_attributes(state: "active", open_notices: [])
+  end
+
+  it "stops waiting to hear if a key's needed once it's used, or turned off in Azure" do
+    azure.add_account("other", email: "other@example.org")
+    sync
+    checks =
+      [sid, "free-other"].map { |azure_id| ask_if_needed(key(azure_id), by: Fabricate(:admin)) }
+    azure.record(sid, 1.minute.from_now, success: 1)
+    azure.change_subscription_state(sid: "free-other", state: "suspended")
+    freeze_time 10.minutes.from_now
+    # Usage is copied after keys, so it takes another update to notice
+    2.times { sync }
+
+    expect(checks.map { |check| check.reload.outcome }).to eq(%w[used closed])
   end
 
   it "keeps a key that someone gets while it's asking Azure for the list" do

@@ -35,6 +35,12 @@ module DiscourseApim
     has_many :open_notices,
              -> { where(resolved_at: nil).order(:id) },
              class_name: "DiscourseApim::OwnerNotice"
+    has_many :idle_checks, class_name: "DiscourseApim::IdleCheck", dependent: :delete_all
+    # The last time its owner was asked whether they still need it
+    has_one :idle_check,
+            -> { order(id: :desc) },
+            class_name: "DiscourseApim::IdleCheck",
+            inverse_of: :key
     # One that's still waiting for an answer
     has_one :plan_request, -> { pending }, class_name: "ReviewableApimPlanRequest", as: :target
 
@@ -158,6 +164,30 @@ module DiscourseApim
 
     def active?
       state == "active"
+    end
+
+    # The last time it was used, or else when it was made. If it's older than Azure's figures, it
+    # could have been used before those start. nil if there aren't any.
+    def unused_since(known_from = Sync.known_from)
+      last_called_at || [azure_created_at, known_from].compact.max if known_from
+    end
+
+    # For its owner. Azure's figures don't go back for ever, so "never" isn't always true.
+    def describe_last_call
+      since = unused_since
+      wording = "never" if since == azure_created_at
+      wording = "last_call" if last_called_at
+      I18n.t(
+        "discourse_apim.unused.#{wording || "no_calls"}",
+        date: TimeWindows.describe(since.to_date),
+      )
+    end
+
+    # For people who might not know what their plan's called
+    def name_with_apis
+      apis = plan&.api_names
+      return name if apis.blank?
+      I18n.t("discourse_apim.unused.name", plan: name, apis: apis.to_sentence)
     end
 
     # What its owner most needs to know. Once it's been turned off, they can't replace it.

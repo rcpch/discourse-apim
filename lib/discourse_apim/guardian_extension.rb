@@ -59,6 +59,12 @@ module DiscourseApim
         owner.group_users.exists?(owner: true, user_id: @user.id)
     end
 
+    # Whether they still need a key that nobody's using. Your team can say so for them, such as
+    # if they've replied by email.
+    def can_answer_for_apim_key?(key)
+      can_manage_apim? || can_manage_apim_owner?(key.owner)
+    end
+
     private
 
     def uses_apim_keys_of?(owner)

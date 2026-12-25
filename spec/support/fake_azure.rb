@@ -396,6 +396,11 @@ module ApimHelpers
     key.reload.plan_request
   end
 
+  # Your team asking whether a key's still needed, which waits for an answer
+  def ask_if_needed(key, by:, email: nil, due_on: 4.weeks.from_now, token: SecureRandom.hex)
+    key.idle_checks.create!(user: by, email:, due_on:, token:)
+  end
+
   # In a browser, on someone's own page
   def get_free_key
     find(".apim-plan[data-plan='free'] .btn").click

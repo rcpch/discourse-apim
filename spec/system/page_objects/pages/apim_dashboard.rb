@@ -6,6 +6,7 @@ module PageObjects
       CUSTOMER = ".apim-customers tr[data-key-id]"
       DOWNLOAD = "/apim/dashboard/customers.csv"
       INVITE_ALL = ".apim-customers__invite"
+      ASK_IF_NEEDED = ".apim-customers__ask"
 
       def open
         visit("/apim")
@@ -67,6 +68,18 @@ module PageObjects
         self
       end
 
+      # Everyone who's listed
+      def ask_if_needed
+        find(ASK_IF_NEEDED).click
+        self
+      end
+
+      # Every key that's listed
+      def turn_off_keys
+        find(".apim-customers__retire").click
+        self
+      end
+
       def edit_plan(name)
         find(".apim-plan-table").click_button("Edit #{name}")
         self
@@ -112,6 +125,14 @@ module PageObjects
 
       def has_no_way_to_invite_customers?
         has_css?(CUSTOMER) && has_no_css?(INVITE_ALL)
+      end
+
+      def has_way_to_ask_if_needed?
+        has_css?(CUSTOMER) && has_css?(ASK_IF_NEEDED)
+      end
+
+      def has_no_way_to_ask_if_needed?
+        has_css?(CUSTOMER) && has_no_css?(ASK_IF_NEEDED)
       end
 
       def has_no_choice_of_api?

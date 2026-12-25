@@ -24,6 +24,7 @@ import {
 import ApimAgreedSelect from "../apim/agreed-select.gjs";
 import ApimAllowance from "../apim/allowance.gjs";
 import ApimAskedForPlan from "../apim/asked-for-plan.gjs";
+import ApimIdleControl from "../apim/idle-control.gjs";
 import ApimKeyControl from "../apim/key-control.gjs";
 import ApimNotes from "../apim/notes.gjs";
 import ApimOwnerInvite from "../apim/owner-invite.gjs";
@@ -268,12 +269,19 @@ export default class ApimCustomer extends Component {
             </dd>
           </dl>
 
-          <ApimKeyControl
-            @apiKey={{this.apiKey}}
-            @canManage={{@model.canManage}}
-            @onChange={{this.updateKey}}
-            @writeTo={{this.details.write_to}}
-          />
+          <div class="apim-customer-modal__key">
+            <ApimIdleControl
+              @apiKey={{this.apiKey}}
+              @canManage={{@model.canManage}}
+              @onChange={{this.updateKey}}
+            />
+            <ApimKeyControl
+              @apiKey={{this.apiKey}}
+              @canManage={{@model.canManage}}
+              @onChange={{this.updateKey}}
+              @writeTo={{this.details.write_to}}
+            />
+          </div>
 
           {{#if @model.canManage}}
             {{#if (or this.apiKey.invited (needsOwner this.apiKey))}}

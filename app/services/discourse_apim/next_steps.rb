@@ -5,8 +5,8 @@ module DiscourseApim
   class NextSteps
     include ActiveSupport::NumberHelper
 
-    # Most useful first. All but the last three come from the list of who to contact.
-    KINDS = [*FollowUps::REASONS, "quiet", "stopped", "rejected"]
+    # Most useful first. All but the last four come from the list of who to contact.
+    KINDS = [*FollowUps::REASONS, "quiet", "unanswered", "stopped", "rejected"]
 
     # rows are what the dashboard says about each key, by ID
     def initialize(follow_ups, rows, now: Time.now.utc)
@@ -30,6 +30,7 @@ module DiscourseApim
         # People often try something for free and find they don't need it
         found << stopped(keys)
       end
+      found.concat(about_each(current, titles) { |key| unanswered(key) })
       found << rejected(current)
 
       found
@@ -73,13 +74,24 @@ module DiscourseApim
       row = @rows[key.id]
       return if row[:status] != "gone_quiet"
 
-      since = Time.zone.parse(row[:problem]["since"]).in_time_zone(TimeWindows.zone)
-      ["quiet", t("quiet.reason", date: TimeWindows.describe(since.to_date))]
+      ["quiet", t("quiet.reason", date: date_of(Time.zone.parse(row[:problem]["since"])))]
     end
 
+    # Your team's asked whether they still need it, and it's for your team to decide now
+    def unanswered(key)
+      check = key.idle_check
+      return if !check&.overdue?
+
+      due = TimeWindows.describe(check.due_on)
+      ["unanswered", t("unanswered.reason", date: date_of(check.created_at), due:)]
+    end
+
+    # Unless they've been asked, whether or not they've answered
     def stopped(keys)
       last = keys.filter_map(&:last_called_at).max
-      ["stopped", t("stopped.reason", date: TimeWindows.describe(last.to_date))] if last
+      return if !last || keys.any? { |key| key.idle_check&.recent? }
+
+      ["stopped", t("stopped.reason", date: TimeWindows.describe(last.to_date))]
     end
 
     def rejected(keys)
@@ -132,6 +144,10 @@ module DiscourseApim
             next if %w[hung_up limit].include?(cause)
             (found[id] ||= Hash.new(0))[cause] += calls
           end
+    end
+
+    def date_of(time)
+      TimeWindows.describe(time.in_time_zone(TimeWindows.zone).to_date)
     end
 
     def t(name, facts = {})

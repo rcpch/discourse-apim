@@ -146,11 +146,12 @@ module DiscourseApim
       rows = current.map { |subscription| key_attributes(subscription, users) }
       before = keys_by_azure_id
       replace(Key, rows, known: Key.where(id: known).where.not(azure_id: changed))
-      [Usage, CallError, EndpointUsage, Alert, Note, OwnerNotice].each do |model|
+      [Usage, CallError, EndpointUsage, Alert, Note, OwnerNotice, IdleCheck].each do |model|
         model.where.not(key_id: Key.select(:id)).delete_all
       end
       ReviewableApimPlanRequest.close_for_deleted_keys
       OwnerNotice.resolve_finished
+      IdleCheck.resolve_finished
       Owners.new(users.values).update
       after = keys_by_azure_id
       note_moves(before, after)

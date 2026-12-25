@@ -23,12 +23,12 @@
 You don't need Azure to run the tests.
 
 > [!WARNING]
-> Getting, giving, replacing or moving a key changes the real service your settings point at. Looking around is safe, but for anything that writes, use [a test service](test-apim-runbook.md).
+> Getting, giving, replacing, suspending or moving a key changes the real service your settings point at. Inviting, messaging or asking customers emails real people. Looking around is safe, but for anything that writes, use [a test service](test-apim-runbook.md).
 
 ## Checking your changes
 
 ```bash
-s/test       # Ruby and browser tests, about two minutes
+s/test       # Ruby and browser tests, about four minutes
 s/test-js    # JavaScript unit tests
 s/lint       # Discourse's own linters, or s/lint --fix
 ```
@@ -51,9 +51,11 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
-| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, moves it to another plan if they ask, suspends or replaces it, messages lots of customers at once, and works out whose key one is |
+| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, moves it to another plan if they ask, suspends or replaces it, asks if it's still needed, messages lots of customers at once, and works out whose key one is |
 | `app/models/discourse_apim/owner_notice.rb` | Why your team suspended a key, replaced it or asked for that, for as long as its owner needs to know |
 | `app/services/discourse_apim/owner_message.rb` | What the owner is told about it |
+| `app/models/discourse_apim/idle_check.rb` | Whether your team has asked if a key's still needed, and what they heard |
+| `app/services/discourse_apim/idle_keys.rb`, `idle_message.rb` | Which keys nobody's using, who to ask about each, and what they're asked |
 | `app/models/reviewable_apim_plan_request.rb` | A request for a different plan in Discourse's review queue, and the answer that's sent |
 | `app/services/discourse_apim/audit_log.rb` | What's put in the staff action log |
 | `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |

@@ -29,6 +29,7 @@ export default class ApimKeyAbout extends Component {
   get ask() {
     return (
       this.canEdit &&
+      !this.args.hideQuestion &&
       !this.about.purpose &&
       this.siteSettings.discourse_apim_ask_purpose
     );

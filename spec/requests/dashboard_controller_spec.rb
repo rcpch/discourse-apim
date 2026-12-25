@@ -106,6 +106,39 @@ RSpec.describe DiscourseApim::DashboardController do
       expect(response.parsed_body["bulk_invitation"]).to be_nil
     end
 
+    it "says who could be asked if they still need a key, to people who can ask" do
+      unused = -> do
+        get "/apim/dashboard.json"
+        response.parsed_body["keys"].find { |row| row["id"] == key("free-ward").id }["unused"]
+      end
+      azure.add_account("ward", email: "it@ward.example", created: 100.days.ago.iso8601)
+      sync
+      expect(unused.call).to be_nil
+
+      sign_in(admin)
+      expect(unused.call).to include("contact" => "it@ward.example")
+
+      key("free-ward").update!(azure_user_email: nil)
+      expect(unused.call).to include("contact" => nil)
+      ask_if_needed(key("free-ward"), by: admin)
+      expect(unused.call).to be_nil
+    end
+
+    it "says what came of the last time they were asked" do
+      last_asked = -> do
+        get "/apim/dashboard.json"
+        response.parsed_body["keys"].sole["idle_check"]
+      end
+      key("free-customer").update!(last_called_at: 100.days.ago)
+      expect(last_asked.call).to be_nil
+
+      ask_if_needed(key("free-customer"), by: admin).resolve("kept")
+      expect(last_asked.call).to include("state" => "kept", "username" => admin.username)
+
+      ask_if_needed(key("free-customer"), by: admin)
+      expect(last_asked.call).to include("state" => "waiting")
+    end
+
     it "counts keys for every API" do
       azure.add_account("council", email: "it@council.example", scope: "/apis")
       sync

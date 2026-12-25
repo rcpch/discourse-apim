@@ -135,5 +135,22 @@ RSpec.describe DiscourseApim::Key::Reactivate do
         expect(clinic_key.reload.notice).to eq(request)
       end
     end
+
+    context "when it was turned off because nobody was using it" do
+      let(:idle_check) { ask_if_needed(clinic_key, by: acting_user) }
+      let(:notice) { clinic_key.notices.suspended.create!(reason: "Unused", user: acting_user) }
+
+      before { idle_check.resolve("unanswered", notice:) }
+
+      it "counts as still needing it, so nobody asks again too soon" do
+        expect { result }.to change { idle_check.reload.outcome }.to("kept")
+      end
+
+      it "doesn't if it's been turned on, and off for another reason, since" do
+        notice.update!(resolved_at: Time.now)
+
+        expect { result }.not_to change { idle_check.reload.outcome }
+      end
+    end
   end
 end

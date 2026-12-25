@@ -281,6 +281,34 @@ RSpec.describe DiscourseApim::CustomerHealth do
       expect(steps(council)).to eq("Ask if they still need it" => ["No calls since 22 November."])
     end
 
+    it "is to decide what to do, if they've been asked and the date they were given has gone" do
+      add_calls("free-clinic", 100, 10)
+      key("free-clinic").update!(last_called_at: 100.days.ago)
+      idle_check = ask_if_needed(key("free-clinic"), by: admin, due_on: Date.new(2026, 12, 21))
+
+      expect(steps(clinic)).to eq(
+        "Turn off their key, or ask them again" => [
+          "Your team asked on 22 December if they still need it, and they hadn't answered by 21 December.",
+        ],
+      )
+
+      idle_check.resolve("kept")
+      expect(steps(clinic)).to be_empty
+    end
+
+    it "isn't to ask if they still need it if they've been asked, unless it's been a year" do
+      add_calls("paid-council", 100, 10)
+      key("paid-council").update!(last_called_at: 100.days.ago)
+      idle_check = ask_if_needed(key("paid-council"), by: admin)
+      expect(steps(council)).to be_empty
+
+      idle_check.resolve("kept")
+      expect(steps(council)).to be_empty
+
+      idle_check.update!(resolved_at: 366.days.ago)
+      expect(steps(council).keys).to eq(["Ask if they still need it"])
+    end
+
     it "leaves out anyone your team has taken off the list of who to contact" do
       add_calls("paid-council", 1, 3000)
       key("paid-council").update!(follow_up_after: Date.new(2027, 1, 10))

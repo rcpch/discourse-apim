@@ -5,6 +5,7 @@ module PageObjects
     class ApimCustomer < PageObjects::Modals::Base
       MODAL_SELECTOR = ".apim-customer-modal"
       KEY_NOTICE = "#{MODAL_SELECTOR} .apim-key-control.apim-advice"
+      IDLE_KEY = "#{MODAL_SELECTOR} .apim-idle-control"
       NOTE = "#{MODAL_SELECTOR} .apim-staff-note"
 
       def start_invitation
@@ -72,6 +73,22 @@ module PageObjects
         self
       end
 
+      def ask_if_needed(message)
+        body.click_button("Ask if still needed")
+        question_form.field("message").fill_in(message)
+        question_form.submit
+        self
+      end
+
+      def say_still_needed
+        body.click_button("They still need it")
+        self
+      end
+
+      def question_form
+        PageObjects::Components::FormKit.new("#{IDLE_KEY} .form-kit")
+      end
+
       def key_form
         PageObjects::Components::FormKit.new(".apim-key-control .form-kit")
       end
@@ -87,6 +104,11 @@ module PageObjects
 
       def has_no_key_notice?
         has_button?("Suspend key") && has_no_css?(KEY_NOTICE)
+      end
+
+      # Whether they've been asked if they still need it, and what they said
+      def has_idle_key?(text)
+        has_css?(IDLE_KEY, text:)
       end
 
       def has_flash?(text)

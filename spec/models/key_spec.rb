@@ -72,6 +72,33 @@ RSpec.describe DiscourseApim::Key do
     end
   end
 
+  describe "#describe_last_call" do
+    before do
+      freeze_time Time.utc(2026, 12, 25)
+      PluginStore.set("discourse-apim", "known_from", Time.utc(2026, 3, 1).iso8601)
+    end
+
+    it "says when it was last used" do
+      clinic_key.last_called_at = Time.utc(2026, 5, 4)
+
+      expect(clinic_key.describe_last_call).to eq("The last call was on 4 May.")
+    end
+
+    it "says when it was made if it's never been used" do
+      clinic_key.azure_created_at = Time.utc(2026, 4, 2)
+
+      expect(clinic_key.describe_last_call).to eq(
+        "There haven't been any calls since it was made, on 2 April.",
+      )
+    end
+
+    it "doesn't say never if it's older than Azure's figures" do
+      clinic_key.azure_created_at = Time.utc(2025, 4, 2)
+
+      expect(clinic_key.describe_last_call).to eq("There haven't been any calls since 1 March.")
+    end
+  end
+
   describe "#resolve_leaks" do
     before do
       details = { fingerprint: "posted", seen: true, at: Time.now.iso8601 }
