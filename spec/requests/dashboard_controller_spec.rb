@@ -122,9 +122,9 @@ RSpec.describe DiscourseApim::DashboardController do
       sign_in(staff)
     end
 
-    def exported
+    def exported(column = "Calls, last 30 days")
       rows = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
-      rows.map { |row| row["Calls, last 30 days"] }
+      rows.map { |row| row[column] }
     end
 
     it "has every customer, with the most calls first" do
@@ -132,6 +132,17 @@ RSpec.describe DiscourseApim::DashboardController do
 
       expect(response.status).to eq(200)
       expect(exported).to eq(%w[200 100])
+    end
+
+    it "goes by name for customers with the same number of calls" do
+      %w[Ward Annexe].each do |name|
+        azure.add_account(name, email: "it@#{name}.example")
+        azure.subscriptions["free-#{name}"]["properties"]["displayName"] = name
+      end
+      sync
+      get "/apim/dashboard/customers.csv"
+
+      expect(exported("Customer").last(2)).to eq(%w[Annexe Ward])
     end
 
     it "has what your team called a key in Azure, once somebody else has it" do

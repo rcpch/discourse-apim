@@ -85,7 +85,7 @@ module DiscourseApim
         reference
       ]
       (ids ? rows_for(ids) : rows)
-        .sort_by { |row| -row[:calls] }
+        .sort_by { |row| [-row[:calls], row[:customer].downcase] }
         .map do |row|
           [
             row[:customer],

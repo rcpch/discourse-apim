@@ -220,7 +220,11 @@ export default class ApimCustomerTable extends Component {
       .filter(SHOW[this.filters.show] ?? SHOW.all)
       .sort((a, b) => {
         const [x, y] = [value(a), value(b)];
-        return (x > y ? 1 : x < y ? -1 : 0) * direction || b.calls - a.calls;
+        return (
+          (x > y ? 1 : x < y ? -1 : 0) * direction ||
+          b.calls - a.calls ||
+          a.customer.localeCompare(b.customer)
+        );
       });
   }
 
