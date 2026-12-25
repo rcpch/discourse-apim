@@ -35,6 +35,12 @@ s/lint       # Discourse's own linters, or s/lint --fix
 
 They run in Discourse's container, so it needs to be up. None of them contact Azure: `spec/support/fake_azure.rb` stands in for it. If you add a call to Azure, add it there too.
 
+GitHub runs these too, on every pull request, on every push to `live` and once a week, using [Discourse's own checks for plugins](https://github.com/discourse/.github). They also check the notes of each model's columns, which this updates after a migration:
+
+```bash
+d/exec bash -c 'LOAD_PLUGINS=1 bin/annotaterb models --model-dir plugins/discourse-apim/app/models'
+```
+
 Rebuilding a forum upgrades Discourse as well, and its changes can break a plugin without warning. Before you deploy, run the tests on the newest version. To run them in a different container, put its name in `DISCOURSE_DEV_CONTAINER`.
 
 To check that what you're signed in as can read everything the plugin needs from a real service, run this from your copy of Discourse. It changes nothing:
@@ -42,6 +48,10 @@ To check that what you're signed in as can read everything the plugin needs from
 ```bash
 d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 ```
+
+## Older versions of Discourse
+
+Sites on the newest Discourse get whatever's on `live`. When a version such as 2027.1 comes out, a workflow makes a branch called `d-compat/2027.1` from what `live` had just before, and sites that stay on that version get that branch instead. If you fix something they need too, such as a security problem, [add it to those branches](https://github.com/discourse/discourse/blob/main/docs/developer-guides/docs/03-code-internals/06-version-compatibility.md) as well.
 
 ## Where things are
 

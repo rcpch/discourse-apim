@@ -12,11 +12,15 @@
 LONG_WORD = "[[:alnum:]_+/-]{16}"
 
 def report(text, url, note = nil)
-  DiscourseApim::KeyGuard.find(text).values.uniq.each do |key|
-    @found = true
-    owner = DiscourseApim.owner_name(key.owner) if key.owner
-    puts [url, key.azure_id, owner, note].compact.join("  ")
-  end
+  DiscourseApim::KeyGuard
+    .find(text)
+    .values
+    .uniq
+    .each do |key|
+      @found = true
+      owner = DiscourseApim.owner_name(key.owner) if key.owner
+      puts [url, key.azure_id, owner, note].compact.join("  ")
+    end
 end
 
 abort "Fill in the plugin's Azure settings first." if !DiscourseApim.configured?

@@ -36,6 +36,7 @@ Then read what's particular to this plugin:
 
 - It's a plugin, not a theme component, because it keeps Azure credentials on the server, stores usage, runs jobs and checks who can see each key.
 - The dashboard is at `/apim`, not under `/admin/plugins`, because sites can open it to groups who aren't admins.
+- The GitHub workflows are the ones in Discourse's plugin skeleton, which call its shared ones by version tag, not by commit SHA as house-style asks. They follow changes to Discourse that way. They run on `live` instead of `main`.
 
 ## Before every commit
 

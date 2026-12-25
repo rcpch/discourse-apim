@@ -28,7 +28,9 @@ rescue AzureAPIMError => e
 end
 
 def signed_in_with(apim)
-  return "app registration (client secret)" if SiteSetting.discourse_apim_azure_client_secret.present?
+  if SiteSetting.discourse_apim_azure_client_secret.present?
+    return "app registration (client secret)"
+  end
 
   apim.access_token_from_managed_identity ? "managed identity" : "Azure CLI (az login)"
 rescue *DiscourseApim::OutsideRequest::ERRORS

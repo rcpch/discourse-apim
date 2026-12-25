@@ -1,0 +1,14 @@
+name: Discourse Plugin
+
+on:
+  push:
+    branches:
+      - live
+  pull_request:
+  # Discourse's changes can break a plugin that hasn't changed
+  schedule:
+    - cron: "0 6 * * 1"
+
+jobs:
+  ci:
+    uses: discourse/.github/.github/workflows/discourse-plugin.yml@v1

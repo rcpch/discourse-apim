@@ -94,7 +94,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 ## Housekeeping
 
 - [x] **R14 - Add agent instructions and validation commands** - what to read first, what must stay true and what to run before a commit, in [agent-instructions.md](agent-instructions.md).
-- [ ] **R15 - Add CI** - run specs and Discourse lint against the newest Discourse, on every change and once a week, with actions pinned to commit SHAs. Rebuilding a forum installs the newest version, and in late 2026 two of its changes broke this plugin within weeks: one left the API keys pages blank, and the other meant people never saw their key after confirming their password.
+- [x] **R15 - Add CI** - Discourse's own checks for plugins run the specs and lint against the newest Discourse on every change and once a week. Another workflow keeps a branch for sites on older versions.
 - [x] **R6 - Isolate plugin routes as a Rails engine**
 - [~] **R42 - Notification settings** - reports and alerts can each be turned on or off, people choose how often they hear from us, and all wording is in locale files. Still to do: settings for the thresholds, and for the wording of each email.
 - [x] **R16 - De-duplicate the README roadmap** - the README links to this file.
