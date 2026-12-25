@@ -26,6 +26,11 @@ module PageObjects
         self
       end
 
+      def answer_plan_request
+        body.click_link("Answer request")
+        self
+      end
+
       def invitation
         PageObjects::Components::FormKit.new(".apim-owner-invite .form-kit")
       end

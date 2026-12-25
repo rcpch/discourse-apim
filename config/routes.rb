@@ -44,6 +44,8 @@ DiscourseApim::Engine.routes.draw do
     post "/keys/:id/replacement" => "keys#start_replacement"
     put "/keys/:id/replacement" => "keys#finish_replacement"
     delete "/keys/:id/replacement" => "keys#cancel_replacement"
+    post "/keys/:key_id/plan-request" => "plan_requests#create"
+    delete "/keys/:key_id/plan-request" => "plan_requests#destroy"
 
     put "/reports" => "reports#update"
     post "/reports/example" => "reports#example"

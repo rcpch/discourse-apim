@@ -29,6 +29,7 @@ function signUp(plan) {
   );
 }
 
+const canMoveTo = (plan) => plan.published && !plan.hidden && plan.requestable;
 const agreed = (plan) => t(`agreed.${plan.agreed ?? "unknown"}`);
 const editLabel = (plan) => t("dashboard.plans.set", { name: plan.name });
 
@@ -95,7 +96,14 @@ export default <template>
                 <span class="apim-table__label">
                   {{t "dashboard.plans.sign_up"}}
                 </span>
-                {{signUp plan}}
+                <span>
+                  {{signUp plan}}
+                  {{#if (canMoveTo plan)}}
+                    <span class="apim-table__about">
+                      {{t "dashboard.plans.can_move_to"}}
+                    </span>
+                  {{/if}}
+                </span>
               </td>
               {{#if @canManage}}
                 <td class="--edit">

@@ -18,8 +18,37 @@ module PageObjects
         self
       end
 
+      def ask_for_plan(plan_id, reason:)
+        click_button("Ask for a different plan")
+        plan_form.field("plan_id").select(plan_id)
+        plan_form.field("reason").fill_in(reason)
+        plan_form.submit
+        self
+      end
+
+      def withdraw_plan_request
+        click_button("Withdraw request")
+        self
+      end
+
+      def plan_form
+        PageObjects::Components::FormKit.new(".apim-plan-request .form-kit")
+      end
+
       def has_key_for?(plan)
         has_css?(".apim-key", text: plan)
+      end
+
+      def has_other_plans?
+        has_button?("Ask for a different plan")
+      end
+
+      def has_no_other_plans?
+        has_no_button?("Ask for a different plan")
+      end
+
+      def has_plan_request?(text)
+        has_css?(".apim-plan-request p", text: text)
       end
 
       # Latest year first

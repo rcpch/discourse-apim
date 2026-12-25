@@ -12,6 +12,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Alerts](#alerts)
 - [Reports](#reports)
 - [Replacing a key](#replacing-a-key)
+- [Asking for a different plan](#asking-for-a-different-plan)
 - [Keys people post](#keys-people-post)
 - [API reference](#api-reference)
 - [Asking your team for help](#asking-your-team-for-help)
@@ -86,12 +87,13 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | --- | --- | --- | --- | --- | --- | --- |
 | See usage and status | Yes | Yes | Yes | Everyone's | Everyone's | Everyone's |
 | See the key itself | Yes | Yes | Yes | No | No | Groups' only |
-| Replace a key | Yes | Only if the group has no owners | Yes | No | No | Groups' only |
+| Replace a key, or [ask for a different plan](#asking-for-a-different-plan) | Yes | Only if the group has no owners | Yes | No | No | Groups' only |
 | Say what a key is for | Yes | Only if the group has no owners | Yes | No | Yes | Yes |
 | Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - | - |
 | Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | No | Yes |
 | See [who to contact](#who-to-contact), [customer health](#customer-health) and [everyone's usage by month and year](#usage-by-month-and-year), and keep notes | No | No | No | Yes | Yes | Yes |
-| Choose who a key belongs to, say who's paying, set guides, hide plans | No | No | No | No | Yes | Yes |
+| Choose who a key belongs to, say who's paying, set guides, hide plans, choose which ones customers can ask for | No | No | No | No | Yes | Yes |
+| Answer customers who've asked for a different plan | No | No | No | No | [Only if they're moderators](#answering-a-request) | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
 
 Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager groups are in `discourse_apim_manager_groups`, and need to be in the other setting too. Managers can make themselves the owner of any key and then see it, so choose people you'd trust with your customers' keys. Anyone who can see the dashboard also sees customers' details [beside their topics](#beside-topics-and-on-user-cards).
@@ -100,7 +102,7 @@ To [invite someone to have a key](#keys-your-customers-cant-see), managers also 
 
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing and reassigning a key are recorded in the staff action log, as is inviting someone to have one. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
+Creating, showing, replacing, moving and reassigning a key are recorded in the staff action log, as is inviting someone to have one. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
 
 [API reference](#who-can-see-it) says who can read about each API.
 
@@ -224,6 +226,25 @@ Azure gives every subscription two keys that both work. The plugin shows one, an
 
 Azure doesn't record which of the two a call used, so the plugin can't tell whether anything is still using the old one. It asks people to check first.
 
+## Asking for a different plan
+
+Customers can ask to move a key to any plan that your team has chosen to offer this way. There are none to start with. Open a plan on the dashboard and tick **Let customers ask to move to this plan**.
+
+They're only shown plans that are published in Azure, aren't hidden, and have every API that their key can use now. Each has its limits, and its description from Azure. They choose one, say why they need it, and can withdraw the request until somebody answers. Each key can only have one request waiting.
+
+### Answering a request
+
+Requests wait in Discourse's review queue, which is for admins and moderators. Moderators can only see them if the `moderators` group is in both `discourse_apim_dashboard_groups` and `discourse_apim_manager_groups`. If it is, Discourse also reminds them about any that have been left for a while, as it does with flagged posts. Managers who aren't moderators can see on the dashboard that someone's waiting, but can't answer.
+
+- **Approve and move the key** moves it to the new plan in Azure straight away. The key itself stays the same, so nothing that uses it has to change.
+- **Turn down** asks you why. That's kept with the request, so it's there if they ask again.
+
+Either way, whoever asked gets a private message, with the reason if you turned them down. The group in `discourse_apim_team_group` is in it too, so that they can reply.
+
+Moving a key forgets the guide limit set for that key alone, as it was about the old plan. If you've said [who pays](#whos-paying) for the new plan, that replaces what was agreed for the key, unless it's one of your own.
+
+A request can't be approved if the key has been turned off, or the plan no longer has every API that it can use. If the key is deleted in Azure, its request is closed.
+
 ## Keys people post
 
 If someone pastes a working key into a post, title, private message, chat or invitation, it's replaced with `[API key removed]` before it's saved. That includes edits, posts waiting for approval, and anything sent by email or through Discourse's API. You can turn this off with `discourse_apim_remove_posted_keys`.
@@ -300,11 +321,11 @@ If someone has no keys, they might have one that hasn't been given an owner here
 
 Members of `discourse_apim_team_group` who can see the dashboard get a notification when a key is:
 
-- created or replaced here, and who by
+- created, replaced or moved to another plan here, and who by
 - created, suspended, turned back on, moved to another plan or deleted in Azure
 - [posted here](#keys-people-post), and who by
 
-Each notification opens that customer on the dashboard, if the key still exists. Nobody is told about what they did themselves, and more than five changes in Azure at once are sent as one. You can turn these off with `discourse_apim_team_notices`.
+They also get one when someone [asks for a different plan](#asking-for-a-different-plan). Each notification opens that customer on the dashboard, if the key still exists. Nobody is told about what they did themselves, and more than five changes in Azure at once are sent as one. You can turn these off with `discourse_apim_team_notices`.
 
 The plugin can't tell who made a change in Azure. That's in your service's **Activity log** in the Azure portal.
 
@@ -323,10 +344,11 @@ Plans that anyone can join count as free unless you say otherwise.
 
 ## Who to contact
 
-The dashboard's second tab lists customers your team might want to talk to, each with the reason, a plan that would suit them, and an email or message to start from. Nothing is sent until one of you sends it. It's worked out from usage, so check before you get in touch.
+The dashboard's second tab lists customers your team might want to talk to, each with the reason, a plan that would suit them, and an email or message to start from. Nothing is sent until one of you sends it. Apart from people who've asked for something, it's worked out from usage, so check before you get in touch.
 
 | Listed under | When |
 | --- | --- |
+| Asked for a different plan | They're waiting for [an answer](#answering-a-request) |
 | Reached their limit | Azure blocked any of their calls in the last 90 days because they'd used up their limit. They're left out if they also use another key that allows enough, as they might only be testing with this one |
 | Over their guide | They went over a guide limit this month, or in any of the three before |
 | Taken off their plan | Their key was made here for a plan but isn't on one now, has no limit, and made more calls in the last 30 days than that plan allows |
@@ -361,7 +383,7 @@ Azure sends back which keys match, and what share of their calls did. The addres
 
 ### Keeping track
 
-Anyone who can see the dashboard can add notes about a customer, which the customer never sees. A note can also take them off the list for a month, three months or a year. After that they're listed again if there's still a reason.
+Anyone who can see the dashboard can add notes about a customer, which the customer never sees. A note can also take them off the list for a month, three months or a year. After that they're listed again if there's still a reason, or sooner if they ask for a different plan.
 
 In many countries people can ask for a copy of what you hold about them, so only write what you'd be happy for them to read.
 
@@ -395,6 +417,7 @@ If an organisation has more than one line, open a key from each and type in the 
 
 | Suggestion | When |
 | --- | --- |
+| Answer their request | They've [asked for a different plan](#asking-for-a-different-plan) |
 | Offer a bigger plan | They reached their limit |
 | Talk about a bigger plan | They're over their guide |
 | Check what was agreed | They were taken off their plan |
@@ -405,7 +428,7 @@ If an organisation has more than one line, open a key from each and type in the 
 | Ask if they still need it | They've made no calls for 30 days. Not for free customers, who might only have been trying it |
 | Offer to help | A fifth or more of their calls in the last 30 days were rejected, and at least 20. Calls blocked at a limit don't count |
 
-The first five are the reasons for listing someone under [who to contact](#who-to-contact). Nothing is suggested about a key while it's been taken off that list.
+The first six are the reasons for listing someone under [who to contact](#who-to-contact). Nothing is suggested about a key while it's been taken off that list.
 
 ## Usage by month and year
 
@@ -446,8 +469,13 @@ Discourse's database gets:
 - which keys' calls come from the same places, but not where those are
 - what each key is for and which organisation it's for
 - your team's notes about customers, who to write to, and who's paying
+- requests for a different plan, with why each customer wanted it and your answer
 - people's choices about reports, and your team's about plans, guides and examples
 
 It never holds the keys themselves. They're fetched from Azure when they're needed, and aren't put in emails, notifications or logs. It doesn't read the web addresses or contents of requests in Azure's logs, because they can contain personal data. The IP addresses they came from are [compared in Azure](#comparing-where-calls-come-from), and never copied here.
 
-The only things the plugin changes in Azure are creating a user or a subscription when someone gets a key, and changing the old key when someone replaces it.
+The plugin only changes things in Azure when:
+
+- someone gets a key, which creates a subscription, and a user if they don't have one
+- someone replaces a key, which changes the old one
+- your team approves a request for a different plan, which moves the subscription to another product.

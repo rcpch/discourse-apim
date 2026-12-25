@@ -184,6 +184,17 @@ RSpec.describe DiscourseApim::CustomerHealth do
       )
     end
 
+    it "is to answer them, if they've asked for a different plan" do
+      ann = Fabricate(:user, username: "ann", email: "ann@clinic.example")
+      add_calls("free-clinic", 1, 10)
+      key("free-clinic").update!(user: ann)
+      ask_for_plan(key("free-clinic"), by: ann)
+
+      expect(steps(clinic)).to eq(
+        "Answer their request" => ["ann asked to move to Paid on 22 December."],
+      )
+    end
+
     it "says which key it's about if they have several" do
       add_key("ward", "ward@council.example", product: "paid")
       add_calls("paid-council", 1, 3000)

@@ -18,6 +18,15 @@ module PageObjects
         self
       end
 
+      def edit_plan(name)
+        find(".apim-plan-table").click_button("Edit #{name}")
+        self
+      end
+
+      def has_plan?(name, text)
+        has_css?(".apim-plan-table tr", text: /#{Regexp.escape(name)}.*#{Regexp.escape(text)}/m)
+      end
+
       def has_customer?(name, text = nil)
         has_css?(".apim-customers tr[data-key-id]", text: /#{Regexp.escape(name)}.*#{text}/m)
       end

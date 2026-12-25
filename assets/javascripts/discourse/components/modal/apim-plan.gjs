@@ -13,6 +13,7 @@ export default class ApimPlan extends Component {
   @tracked guide = this.args.model.plan.guide_calls_per_month ?? "";
   @tracked arrangement = this.args.model.plan.arrangement ?? "";
   @tracked hidden = Boolean(this.args.model.plan.hidden);
+  @tracked requestable = Boolean(this.args.model.plan.requestable);
   @tracked saving = false;
   @tracked flash = null;
 
@@ -38,6 +39,11 @@ export default class ApimPlan extends Component {
     );
   }
 
+  // Nobody can move to a plan that isn't on offer
+  get canBeRequestable() {
+    return this.args.model.plan.published && !this.hidden;
+  }
+
   @action
   chooseArrangement(arrangement) {
     this.arrangement = arrangement ?? "";
@@ -54,6 +60,11 @@ export default class ApimPlan extends Component {
   }
 
   @action
+  toggleRequestable(event) {
+    this.requestable = event.target.checked;
+  }
+
+  @action
   async save(event) {
     event?.preventDefault();
     this.saving = true;
@@ -66,6 +77,7 @@ export default class ApimPlan extends Component {
           data: {
             arrangement: this.arrangement,
             hidden: this.hidden,
+            requestable: this.requestable,
             ...(!this.enforcedNote && { guide_calls_per_month: this.guide }),
           },
         }
@@ -130,6 +142,22 @@ export default class ApimPlan extends Component {
             />
             {{t "dashboard.plans.hide"}}
           </label>
+          {{#if this.canBeRequestable}}
+            <div>
+              <label class="checkbox-label">
+                <input
+                  aria-describedby="apim-plan-requestable-about"
+                  checked={{this.requestable}}
+                  type="checkbox"
+                  {{on "change" this.toggleRequestable}}
+                />
+                {{t "dashboard.plans.requestable"}}
+              </label>
+              <p class="apim-note" id="apim-plan-requestable-about">
+                {{t "dashboard.plans.requestable_about"}}
+              </p>
+            </div>
+          {{/if}}
         </form>
       </:body>
       <:footer>

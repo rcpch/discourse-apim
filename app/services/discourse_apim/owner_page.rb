@@ -17,7 +17,7 @@ module DiscourseApim
           title: DiscourseApim.owner_name(@owner),
           is_group: group?,
           is_self: own?,
-          can_manage: @guardian.can_manage_apim_owner?(@owner),
+          can_manage: can_manage?,
         },
         ready: Sync.keys_synced_at.present?,
         synced_at: Sync.last_synced_at,
@@ -55,6 +55,11 @@ module DiscourseApim
       @owner == @guardian.user
     end
 
+    def can_manage?
+      return @can_manage if defined?(@can_manage)
+      @can_manage = @guardian.can_manage_apim_owner?(@owner)
+    end
+
     # Rather than an admin looking at somebody else's
     def member?
       return own? if !group?
@@ -78,7 +83,8 @@ module DiscourseApim
     end
 
     def owned
-      @owned ||= Key.owned_by(@owner).includes(:plan, :api, :user, :group).to_a
+      @owned ||=
+        Key.owned_by(@owner).includes(:plan, :api, :user, :group, plan_request: :created_by).to_a
     end
 
     def keys
@@ -129,7 +135,23 @@ module DiscourseApim
         replacing_since: key.replacing_since,
         leaked: stats.leaked,
         can_reveal: key.active? && @guardian.can_reveal_apim_key?(key),
+        plan_request: plan_request(key),
+        plans_to_request: plans_to_request(key),
       }
+    end
+
+    # nil unless they're waiting for an answer
+    def plan_request(key)
+      return if !key.plan_request
+      PlanRequestSerializer.new(key.plan_request, scope: @guardian, root: false).as_json
+    end
+
+    # Which plans they can ask your team to move it to
+    def plans_to_request(key)
+      return [] if !key.active? || !can_manage?
+
+      @requestable ||= Plan.requestable
+      serialize(key.could_move_to(@requestable), PlanSerializer)
     end
 
     # The ones that aren't in the allowance

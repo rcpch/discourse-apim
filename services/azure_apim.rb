@@ -225,6 +225,7 @@ class AzureAPIM
     endpoint,
     params: {},
     body: nil,
+    headers: {},
     follow_pages: false,
     read_timeout: DEFAULT_READ_TIMEOUT
   )
@@ -236,7 +237,7 @@ class AzureAPIM
     results = []
 
     loop do
-      json = perform(method, url, endpoint, body, read_timeout)
+      json = perform(method, url, endpoint, body, read_timeout, headers: headers)
 
       # Azure sends an empty nextLink, rather than none, on the last page of some endpoints
       next_link = json["nextLink"].presence
@@ -265,8 +266,8 @@ class AzureAPIM
     end
   end
 
-  def perform(method, url, endpoint, body, read_timeout, audience: MANAGEMENT_AUDIENCE)
-    request = method.new(url)
+  def perform(method, url, endpoint, body, read_timeout, audience: MANAGEMENT_AUDIENCE, headers: {})
+    request = method.new(url, headers)
     request["Authorization"] = "Bearer #{cached_access_token(audience)}"
     # Without this, policies come back as bare XML
     request["Accept"] = "application/json"
@@ -416,6 +417,15 @@ class AzureAPIM
     }
 
     request(Net::HTTP::Put, "subscriptions/#{sid}", body: JSON.generate(body))
+  end
+
+  # Its keys stay the same, so nothing that uses them has to change
+  def move_subscription(sid:, product:)
+    body = { properties: { scope: "/products/#{product}" } }
+    # Azure won't change one without this, which means whatever state it's in
+    headers = { "If-Match" => "*" }
+
+    request(Net::HTTP::Patch, "subscriptions/#{sid}", body: JSON.generate(body), headers: headers)
   end
 
   def show_api_keys(sid:)

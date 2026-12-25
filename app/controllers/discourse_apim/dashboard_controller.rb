@@ -66,7 +66,7 @@ module DiscourseApim
         :guide_calls_per_month,
       )
       plan.arrangement = params[:arrangement].presence if params.key?(:arrangement)
-      plan.hidden = params[:hidden] if params.key?(:hidden)
+      %i[hidden requestable].each { |name| plan[name] = params[name] if params.key?(name) }
       return render_json_error(plan) if !plan.save
 
       StaffActionLogger.new(current_user).log_custom(
@@ -75,6 +75,7 @@ module DiscourseApim
         guide_calls_per_month: plan.guide_calls_per_month,
         arrangement: plan.arrangement,
         hidden: plan.hidden,
+        requestable: plan.requestable,
       )
       render json: Dashboard.new(guardian)
     end

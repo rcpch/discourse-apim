@@ -135,13 +135,19 @@ module DiscourseApim
         raise AzureAPIMError.new("Azure says there are no subscriptions")
       end
 
-      customers = subscriptions.reject { |subscription| subscription["name"] == BUILT_IN_KEY }
-      rows = customers.map { |subscription| key_attributes(subscription, users) }
+      # Or move one to another plan, and the answer would still have the old one
+      moved = Key.where(plan_changed_at: @now..).pluck(:azure_id)
+      current =
+        subscriptions.reject do |subscription|
+          [BUILT_IN_KEY, *moved].include?(subscription["name"])
+        end
+      rows = current.map { |subscription| key_attributes(subscription, users) }
       before = keys_by_azure_id
-      replace(Key, rows, known: Key.where(id: known))
+      replace(Key, rows, known: Key.where(id: known).where.not(azure_id: moved))
       [Usage, CallError, EndpointUsage, Alert, Note].each do |model|
         model.where.not(key_id: Key.select(:id)).delete_all
       end
+      ReviewableApimPlanRequest.close_for_deleted_keys
       Owners.new(users.values).update
       after = keys_by_azure_id
       note_moves(before, after)

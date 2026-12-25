@@ -24,9 +24,45 @@ en:
     discourse_apim_default_report_frequency: "How often people get usage reports until they choose for themselves. Anyone who has turned off all email from this site gets none."
     discourse_apim_timezone: "Timezone for report dates and times, such as Europe/London. Reports are sent from 8am."
     discourse_apim_year_start_month: "Month your year starts in, such as April if your financial year runs from April to March. Usage is added up by year on the dashboard, and on people's own pages."
+  system_messages:
+    apim_plan_approved:
+      title: "API plan request approved"
+      subject_template: "Your API key has moved to %{plan}"
+      text_body_template: |
+        Hello %{username},
+
+        We've moved your API key from %{current_plan} to %{plan}, as you asked. It's the same key, so you don't need to change anything in your systems.
+
+        [See its new limits and usage](%{url})
+
+        %{questions}
+    apim_plan_declined:
+      title: "API plan request turned down"
+      subject_template: "Your request to move your API key to %{plan}"
+      text_body_template: |
+        Hello %{username},
+
+        You asked us to move your API key from %{current_plan} to %{plan}. We can't do that at the moment. This is why:
+
+        %{reason}
+
+        Your key hasn't changed, and still works as it did.
+
+        %{questions}
   discourse_apim:
     all_apis: "All APIs"
     so_far: "%{period} so far"
+    plan_request:
+      title: "%{customer} asked for a different API plan"
+      reply: "If you have any questions, reply to this message."
+      contact: "If you have any questions, contact us."
+      withdrawn: "They've withdrawn this request."
+      approve_apim_plan:
+        title: "Approve and move the key"
+        completed: "The key has been moved, and we've told them."
+      decline_apim_plan:
+        title: "Turn down"
+        completed: "Turned down, and we've told them why."
     invitation: "This is so that you can look after your API key (%{name}). You'll see how much it's used and any problems with it, and you can replace it if you need to."
     errors:
       azure: "Azure didn't respond as expected. Please try again in a few minutes."
@@ -37,6 +73,15 @@ en:
       has_joined: "There's already an account here with that email address, so choose them as the owner instead."
       has_joined_as: "They already have an account here, as %{username}, so choose them as the owner instead."
       purpose_missing: "Say which organisation you're from, and what you'll use the key for."
+      already_asked: "Someone has already asked for a different plan for this key."
+      already_answered: "This request has just been answered."
+      plan_not_offered: "That plan isn't on offer for this key any more."
+      reason_missing: "Say why, so that we can tell them."
+      key_deleted: "This key has been deleted in Azure."
+      key_not_working: "This key has been turned off in Azure, so it can't be moved."
+      plan_deleted: "This plan has been deleted in Azure."
+      plan_covers_less: "%{plan} doesn't have every API that this key can use now, so moving it would stop some of their calls from working."
+      not_moved: "Azure didn't move the key: %{error}"
       logs_forbidden: "This site isn't allowed to read your service's logs. In Azure, give the identity it signs in with the Monitoring Reader role on your API Management service."
       logs_missing: "There are no calls in your service's logs. If it's being used, check in Azure that it has a diagnostic setting sending gateway logs to a Log Analytics workspace as resource-specific tables, and that the identity this site signs in with has the Monitoring Reader role on the service. New logs can take two hours to appear."
     status:
@@ -59,6 +104,7 @@ en:
       days:
         one: "%{count} day"
         other: "%{count} days"
+      asked: "%{username} asked to move to %{plan} on %{date}."
       blocked:
         one: "%{calls} call was blocked on %{date}, because their limit had been reached. They need about %{needs} calls a month."
         other: "%{calls} calls were blocked on %{days} of the last 90, because their limit had been reached. The latest was on %{date}. They need about %{needs} calls a month."
@@ -84,6 +130,9 @@ en:
         offer: "You seem to need about %{needs} calls a month. Can we talk about a plan that would suit you?"
         offer_plan: "You seem to need about %{needs} calls a month. Our %{plan} plan allows %{limit}. Would you like to move to it?"
         offer_any: "If you need more than one key allows, can we talk about a plan that would suit you?"
+        asked:
+          title: "Moving your API key to %{plan}"
+          body: "Hello,\n\nThank you for asking to move your API key to our %{plan} plan.\n\nBefore we do that, can we talk about what you need?\n"
         blocked:
           title: "Your API key reached its limit"
           body:
@@ -102,6 +151,8 @@ en:
           title: "Your API usage has gone up"
           body: "Hello,\n\nYou made %{calls} calls to our API in the last 7 days, which is a lot more than usual.\n\nHave you gone live with something new, or is this unexpected?\n"
     next_steps:
+      asked:
+        title: "Answer their request"
       blocked:
         title: "Offer a bigger plan"
       over_guide:
@@ -277,18 +328,18 @@ en:
         subject: "%{percent}% of your API limit used"
         heading: "You've used %{percent}% of your limit"
         text: "That's %{used} of %{limit} successful calls. The limit resets on %{resets_at}."
-        action: "If you reach it, further calls will be blocked until then. If you're likely to need more, contact us about another plan."
+        action: "If you reach it, further calls will be blocked until then. If you're likely to need more, ask us about another plan."
       limit_90: *limit
       limit_100:
         subject: "API limit reached, calls are being blocked"
         heading: "You've reached your limit"
         text: "You've used all %{limit} calls. Further calls are being blocked until %{resets_at}."
-        action: "If you can't wait until then, contact us about another plan."
+        action: "If you can't wait until then, ask us about another plan."
       limit_100_guide:
         subject: "You've passed your plan's guide of %{limit} API calls"
         heading: "You've passed your plan's guide of %{limit} calls a month"
         text: "Nothing will be blocked, and your systems will keep working. You've made %{used} successful calls so far this month."
-        action: "If you expect to need this many regularly, contact us about a bigger plan."
+        action: "If you expect to need this many regularly, ask us about a bigger plan."
       errors:
         subject: "%{percent}% of your API calls are being rejected"
         heading: "Most of your calls are being rejected"

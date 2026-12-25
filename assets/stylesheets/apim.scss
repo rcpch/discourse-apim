@@ -177,6 +177,7 @@
 
 // What people have written, so keep their line breaks
 .apim-about__purpose,
+.apim-quote,
 .apim-staff-note__text {
   max-width: 46em;
   white-space: pre-line;
@@ -956,6 +957,7 @@
   }
 }
 
+.apim-quote,
 .apim-staff-note {
   padding-left: var(--space-3);
   border-left: 3px solid var(--primary-low);
@@ -1616,7 +1618,12 @@
   }
 }
 
-.apim-owner-invite {
+.apim-plan-review p {
+  margin: 0;
+}
+
+.apim-owner-invite,
+.apim-plan-request {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

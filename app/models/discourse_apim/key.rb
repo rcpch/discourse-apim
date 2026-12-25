@@ -31,6 +31,8 @@ module DiscourseApim
     has_many :call_errors, class_name: "DiscourseApim::CallError", dependent: :delete_all
     has_many :endpoint_usages, class_name: "DiscourseApim::EndpointUsage", dependent: :delete_all
     has_many :notes, class_name: "DiscourseApim::Note", dependent: :delete_all
+    # One that's still waiting for an answer
+    has_one :plan_request, -> { pending }, class_name: "ReviewableApimPlanRequest", as: :target
 
     validates :guide_calls_per_month,
               numericality: {
@@ -61,6 +63,11 @@ module DiscourseApim
           end
     # Your team hasn't said who has these, so it goes by whose name they're in
     scope :owner_not_chosen, -> { where(assigned: false).where.not(id: Key.waiting_for_owner) }
+
+    # Discourse's review queue can't show anything with colons in this
+    def self.polymorphic_name
+      "DiscourseApimKey"
+    end
 
     # Working keys that someone can use, whether they're their own or a group's
     def self.usable_by(user)

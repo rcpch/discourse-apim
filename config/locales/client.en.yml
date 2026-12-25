@@ -5,6 +5,12 @@ en:
         categories:
           discourse_apim: "Azure API Management"
   js:
+    review:
+      types:
+        reviewable_apim_plan_request:
+          title: "API plan request"
+          noun: "request"
+          approval_heading: "Move their API key?"
     discourse_apim:
       title: "API keys"
       admin_title: "Azure API Management"
@@ -23,8 +29,8 @@ en:
         suspended: "Suspended"
         unknown: "No usage figures yet"
       advice:
-        limit_reached: "Calls are being blocked until your limit resets on %{date}. If you can't wait until then, contact us about another plan."
-        near_limit: "If you reach your limit, calls will be blocked until it resets on %{date}. If you're likely to need more, contact us about another plan."
+        limit_reached: "Calls are being blocked until your limit resets on %{date}. If you can't wait until then, ask us about another plan."
+        near_limit: "If you reach your limit, calls will be blocked until it resets on %{date}. If you're likely to need more, ask us about another plan."
         failing: "%{percent}% of your calls in the last 24 hours weren't successful. Check whether anything changed in your system, and what the API's responses say."
         failing_before: "%{percent}% of your calls weren't successful in the 6 hours before %{time}. Check whether anything changed in your system, and what the API's responses say."
         gone_quiet: "There have been no calls since %{time}, which is unusual for this key. If you haven't stopped using it on purpose, check that your system can still reach the API."
@@ -40,7 +46,7 @@ en:
         note: "Only successful calls count. Any over the limit are blocked until it resets."
         runs_out: "At this week's rate, the limit will be reached on %{date}."
         guide_note: "This is only a guide. Calls are never blocked for going over it."
-        over_guide_note: "Nothing will be blocked, but contact us if you expect to need this many regularly."
+        over_guide_note: "Nothing will be blocked, but ask us about a bigger plan if you expect to need this many regularly."
         known_from: "Calls before %{date} aren't included."
         label: "Share of limit used"
       key:
@@ -254,6 +260,33 @@ en:
           seconds:
             one: "a second"
             other: "every %{count} seconds"
+      plan_request:
+        start: "Ask for a different plan"
+        about: "Our team will look at this and send you a message. Your key stays the same, so you won't need to change anything in your systems."
+        plan: "Which plan would you like instead?"
+        extra_apis: "Also includes %{names}"
+        about_plan: "About %{name}"
+        reason: "Why do you need it?"
+        reason_about: "Such as what's changing, and how many calls you expect to make."
+        send: "Send request"
+        yours: "You asked to move this key to %{plan} on %{date}. We'll send you a message when there's an answer."
+        theirs: "%{username} asked to move this key to %{plan} on %{date}. We'll send them a message when there's an answer."
+        withdraw: "Withdraw request"
+        withdrawn: "Request withdrawn"
+        asked: "%{username} asked to move to %{plan} on %{date}."
+        answer: "Answer request"
+        review:
+          asked_by: "Asked by"
+          from: "From"
+          to: "To"
+          paying: "People on this plan pay for it, so check what's been agreed."
+          free: "This plan is free."
+          reason: "Why"
+        decline:
+          title: "Turn down this request"
+          reason: "Why can't their key be moved?"
+          reason_about: "We'll put this in a message to %{username}."
+          submit: "Turn down"
       reports:
         title: "Usage emails"
         about: "Sent to %{email}. Everyone in a group chooses for themselves."
@@ -298,6 +331,8 @@ en:
           created: "%{key_name} key created in Azure"
           replaced_by: "%{key_name} key replaced by %{username}"
           moved: "Moved from %{from} to %{key_name} in Azure"
+          moved_by: "Moved from %{from} to %{key_name} by %{username}"
+          plan_requested: "%{username} asked to move from %{key_name} to %{plan}"
           active: "%{key_name} key turned back on in Azure"
           suspended: "%{key_name} key suspended in Azure"
           cancelled: "%{key_name} key cancelled in Azure"
@@ -354,12 +389,15 @@ en:
         cancelled: "Invitation cancelled"
       follow_up:
         title: "Who to contact"
-        about: "Worked out from each customer's usage, so check before you send anything. Once you've been in touch, add a note and take them off the list for a while."
-        none: "Nobody at the moment. Customers appear here if they reach their limit, go over their guide, seem to have more than one free key, or are suddenly much busier."
+        about: "Mostly worked out from each customer's usage, so check before you send anything. Once you've been in touch, add a note and take them off the list for a while."
+        none: "Nobody at the moment. Customers appear here if they ask for a different plan, reach their limit, go over their guide, seem to have more than one free key, or are suddenly much busier."
         not_ready: "This needs usage figures from Azure, and there aren't any yet."
         plans_without_limits:
           one: "%{count} of your plans doesn't say how many calls it allows, so it's never suggested. You can set a guide for it on the overview."
           other: "%{count} of your plans don't say how many calls they allow, so they're never suggested. You can set a guide for each on the overview."
+        asked:
+          title: "Asked for a different plan"
+          about: "They're waiting for someone to answer, in Discourse's review queue."
         blocked:
           title: "Reached their limit"
           about: "Azure has been blocking their calls, so they might be glad of a bigger plan."
@@ -379,6 +417,7 @@ en:
         message: "Message here"
         message_customer: "Message here to %{customer}"
         note_customer: "Add a note about %{customer}"
+        answer_customer: "Answer request from %{customer}"
         no_contact: "We don't know who to write to, as your team made this key."
         add_contact: "Say who to write to"
         paying: "Who's paying?"
@@ -592,5 +631,8 @@ en:
           guide_label: "Guide, calls a month"
           guide_about: "Shows customers how much they're expected to use, and shows you who's using more. It never blocks calls. Leave it blank for none."
           guide_enforced: "Azure already blocks calls over %{limit} on this plan. To stop that, remove the quota from the product's policy in Azure, then set a guide here."
+          can_move_to: "Customers can ask to move to it"
           hide: "Don't offer this plan to anyone new"
+          requestable: "Let customers ask to move to this plan"
+          requestable_about: "Requests wait in Discourse's review queue. Approving one moves the customer's key to this plan in Azure."
           save: "Save"

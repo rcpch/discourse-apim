@@ -22,7 +22,14 @@ import ApimShowMore from "./show-more.gjs";
 import ApimStaffHeader from "./staff-header.gjs";
 
 // Each customer is listed under the first of their reasons. The server has the same order.
-const KINDS = ["blocked", "over_guide", "off_plan", "repeat", "busier"];
+const KINDS = [
+  "asked",
+  "blocked",
+  "over_guide",
+  "off_plan",
+  "repeat",
+  "busier",
+];
 
 const until = ({ hidden_until }) =>
   t("follow_up.hidden_until", {

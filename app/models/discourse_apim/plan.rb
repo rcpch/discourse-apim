@@ -20,6 +20,13 @@ module DiscourseApim
       offered.reject { |plan| plan.agreed == "ours" }
     end
 
+    # Ones that customers can ask to be moved to, smallest first
+    def self.requestable
+      offered
+        .where(requestable: true)
+        .sort_by { |plan| [plan.monthly_calls || Float::INFINITY, plan.name] }
+    end
+
     # Quotas can also reset every few minutes, or never. We only know how many calls were
     # made each hour, and only for as far back as Azure does, so we don't keep track of
     # those.

@@ -282,6 +282,47 @@ RSpec.describe DiscourseApim::FollowUps do
     expect(details.call["paid-other"]).to eq(["ops@other.example", true])
   end
 
+  describe "customers who've asked for a different plan" do
+    let(:clinic_key) { key("free-clinic") }
+
+    before do
+      ann = Fabricate(:user, username: "ann")
+      clinic_key.update!(user: ann)
+      ask_for_plan(clinic_key, by: ann)
+    end
+
+    it "come first, whatever else there is to say about them" do
+      add_calls("free-clinic", 0..29, 8)
+      add_blocked("free-clinic", 3, 41)
+
+      customer = list[:customers].sole
+      expect(customer).to include(
+        kind: "asked",
+        reasons: [
+          "ann asked to move to Paid on 22 December.",
+          start_with("41 calls were blocked on 1 day of the last 90"),
+        ],
+      )
+      expect(customer[:draft]).to include(
+        title: "Moving your API key to Paid",
+        body: include("Thank you for asking to move your API key to our Paid plan."),
+      )
+    end
+
+    it "are listed even if your team had taken them off for a while" do
+      clinic_key.update!(follow_up_after: 1.month.from_now)
+
+      expect(found).to eq([%w[free-clinic asked]])
+      expect(list[:hidden]).to be_empty
+    end
+
+    it "aren't listed once they've had an answer" do
+      clinic_key.reload.plan_request.perform(admin, :decline_apim_plan, { reason: "Not yet" })
+
+      expect(found).to be_empty
+    end
+  end
+
   it "adds up calls by what's been agreed" do
     add_calls("free-clinic", 1, 10)
     add_calls("paid-council", 1, 20)

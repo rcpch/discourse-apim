@@ -23,6 +23,7 @@ import {
 } from "../../lib/apim.js";
 import ApimAgreedSelect from "../apim/agreed-select.gjs";
 import ApimAllowance from "../apim/allowance.gjs";
+import ApimAskedForPlan from "../apim/asked-for-plan.gjs";
 import ApimNotes from "../apim/notes.gjs";
 import ApimOwnerInvite from "../apim/owner-invite.gjs";
 import ApimStatus from "../apim/status.gjs";
@@ -207,6 +208,10 @@ export default class ApimCustomer extends Component {
               <p>{{this.leaked}}</p>
             {{/if}}
           </div>
+
+          {{#if this.apiKey.plan_request}}
+            <ApimAskedForPlan @request={{this.apiKey.plan_request}} />
+          {{/if}}
 
           <dl class="apim-details">
             <dt>{{t "dashboard.details.plan"}}</dt>

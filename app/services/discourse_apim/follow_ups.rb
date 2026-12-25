@@ -8,7 +8,7 @@ module DiscourseApim
 
     # The surest first. The last isn't a reason to contact them, but to find out what they've
     # agreed to.
-    REASONS = %w[blocked over_guide off_plan repeat busier unrecorded]
+    REASONS = %w[asked blocked over_guide off_plan repeat busier unrecorded]
 
     # Compared with each of the 8 weeks up to 4 weeks ago. Leaving out the ones since then
     # keeps someone who's just gone live on the list for about a month, for your team to notice.
@@ -75,8 +75,9 @@ module DiscourseApim
       t("suggest", plan: plan.name, limit: number(plan.monthly_calls)) if plan
     end
 
+    # Unless they've asked for something since
     def hidden?(key)
-      key.follow_up_after.present? && key.follow_up_after > TimeWindows.today
+      key.follow_up_after.present? && key.follow_up_after > TimeWindows.today && !key.plan_request
     end
 
     private
@@ -144,7 +145,7 @@ module DiscourseApim
     end
 
     def keys
-      @keys ||= Key.includes(:plan, :api, :user, :group).to_a
+      @keys ||= Key.includes(:plan, :api, :user, :group, plan_request: :created_by).to_a
     end
 
     # The ones that customers are using
@@ -165,9 +166,30 @@ module DiscourseApim
 
       @reasons_by_key ||=
         begin
-          found = (blocked + over_guide + off_plan + repeat + busier).group_by(&:key)
+          found = (asked + blocked + over_guide + off_plan + repeat + busier).group_by(&:key)
           unrecorded_limits.each { |reason| found[reason.key] ||= [reason] }
           found.sort_by { |_, (reason)| [REASONS.index(reason.kind), -reason.size] }
+        end
+    end
+
+    # Whoever's been waiting longest first
+    def asked
+      theirs
+        .select(&:plan_request)
+        .map do |key|
+          request = key.plan_request
+
+          Reason.new(
+            kind: "asked",
+            key: key,
+            size: @now - request.created_at,
+            sentences: ["asked"],
+            facts: {
+              username: request.created_by.username,
+              plan: request.plan,
+              date: date(request.created_at.in_time_zone(TimeWindows.zone).to_date),
+            },
+          )
         end
     end
 

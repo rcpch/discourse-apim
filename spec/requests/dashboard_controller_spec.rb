@@ -227,6 +227,20 @@ RSpec.describe DiscourseApim::DashboardController do
     expect(plan.reload.guide_calls_per_month).to eq(2000)
   end
 
+  it "lets admins choose which plans customers can ask for" do
+    plan = DiscourseApim::Plan.find_by!(azure_id: "paid")
+    expect(plan.requestable).to eq(false)
+
+    sign_in(admin)
+    put "/apim/dashboard/plans/#{plan.id}.json", params: { requestable: true }
+    expect(response.parsed_body["plans"]).to include(
+      include("id" => plan.id, "requestable" => true),
+    )
+
+    DiscourseApim::Sync.new.catalogue
+    expect(plan.reload.requestable).to eq(true)
+  end
+
   describe "people who manage it without being admins" do
     fab!(:manager, :user)
     fab!(:managers) { Fabricate(:group, users: [manager]) }

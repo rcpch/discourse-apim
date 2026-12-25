@@ -1,5 +1,8 @@
+import { registerReviewableTypeLabel } from "discourse/components/reviewable/item";
 import getURL from "discourse/lib/get-url";
 import { withPluginApi } from "discourse/lib/plugin-api";
+import ApimDeclinePlan from "../components/modal/apim-decline-plan.gjs";
+import ReviewableApimPlanRequest from "../components/reviewable/apim-plan-request.gjs";
 import { t } from "../lib/apim.js";
 
 // Unlike the simpler way to add one, this highlights it on all of the pages it's for
@@ -48,6 +51,22 @@ export default {
           })
         );
       }
+
+      api.registerReviewableComponent(
+        "ReviewableApimPlanRequest",
+        () => ReviewableApimPlanRequest
+      );
+      api.registerReviewableActionModal("decline_apim_plan", ApimDeclinePlan);
+      // Otherwise it would say that it had been flagged, and answers would be about a post
+      registerReviewableTypeLabel(
+        "ReviewableApimPlanRequest",
+        "review.types.reviewable_apim_plan_request.title"
+      );
+      api.registerReviewableStatusName(
+        "ReviewableApimPlanRequest",
+        "approved",
+        "rejected"
+      );
 
       api.registerNotificationTypeRenderer(
         "discourse_apim_alert",

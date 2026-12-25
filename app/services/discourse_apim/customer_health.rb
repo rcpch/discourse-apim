@@ -131,7 +131,10 @@ module DiscourseApim
     def by_organisation
       @by_organisation ||=
         begin
-          keys = Key.includes(:plan, :api, :user, :group).reject { |key| key.agreed == "ours" }
+          keys =
+            Key
+              .includes(:plan, :api, :user, :group, :plan_request)
+              .reject { |key| key.agreed == "ours" }
           Organisations.new(domains).group(keys.sort_by { |key| -year[key.id].to_i })
         end
     end

@@ -50,7 +50,7 @@ module DiscourseApim
     end
 
     def rows_for(keys)
-      keys = Key.where(id: keys).includes(:plan, :api, :user, :group).to_a
+      keys = with_details(Key.where(id: keys))
       stats = Health.for(keys)
       keys.map { |key| row(key, stats[key.id]) }
     end
@@ -107,7 +107,11 @@ module DiscourseApim
     end
 
     def keys
-      @keys ||= Key.includes(:plan, :api, :user, :group).to_a
+      @keys ||= with_details(Key.all)
+    end
+
+    def with_details(keys)
+      keys.includes(:plan, :api, :user, :group, plan_request: :created_by).to_a
     end
 
     def domains
@@ -130,6 +134,7 @@ module DiscourseApim
         customer: key.customer,
         owner: owner(key),
         invited: invited(key),
+        plan_request: plan_request(key),
         azure_name: key.azure_user_name,
         azure_email: key.azure_contact,
         contact: key.contact,
@@ -172,6 +177,12 @@ module DiscourseApim
       { email: key.invited_email, at: key.invited_at }
     end
 
+    # nil unless they're waiting for an answer
+    def plan_request(key)
+      return if !key.plan_request
+      PlanRequestSerializer.new(key.plan_request, scope: @guardian, root: false).as_json
+    end
+
     def waiting_for_owner
       @waiting_for_owner ||= Key.waiting_for_owner.pluck(:id).to_set
     end
@@ -206,6 +217,7 @@ module DiscourseApim
             self_service: plan.self_service,
             published: plan.published,
             hidden: plan.hidden,
+            requestable: plan.requestable,
             quota_calls: plan.quota_calls,
             quota_seconds: plan.quota_seconds,
             quota_tracked: plan.quota_tracked?,

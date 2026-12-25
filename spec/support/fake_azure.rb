@@ -308,6 +308,20 @@ module ApimHelpers
     end
   end
 
+  # Somebody asking for their key to be moved, which waits for an answer
+  def ask_for_plan(key, by:, plan: "paid", reason: "We're opening two more clinics")
+    DiscourseApim::Plan.where(azure_id: plan).update_all(requestable: true)
+    DiscourseApim::Key::RequestPlan.call(
+      guardian: by.guardian,
+      params: {
+        key_id: key.id,
+        plan_id: plan,
+        reason: reason,
+      },
+    )
+    key.reload.plan_request
+  end
+
   # In a browser, on someone's own page
   def get_free_key
     find(".apim-plan[data-plan='free'] .btn").click

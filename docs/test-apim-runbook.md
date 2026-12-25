@@ -1,6 +1,6 @@
 # A test service in Azure
 
-Getting, giving and replacing keys changes whichever service the plugin's settings point at. This sets up a separate one, with a pretend API, so you can try those without touching your customers. It all goes in one resource group, so you can delete it with one command.
+Getting, giving, replacing and moving keys changes whichever service the plugin's settings point at. This sets up a separate one, with a pretend API, so you can try those without touching your customers. It all goes in one resource group, so you can delete it with one command.
 
 ## What it costs
 
@@ -169,7 +169,8 @@ In the plugin's settings, fill in the service name, subscription ID and resource
    ```
 
 4. A few minutes later, press **Refresh** on the dashboard. The first logs can take up to two hours to arrive in a new workspace.
-5. In the API reference, open **Say hello** and send a request from the page. As an admin you can always do that. To let other people, turn it on there.
+5. On the dashboard, open the Standard plan and let customers ask to move to it. Ask for it on your own page, then approve that in Discourse's review queue. Your key should start working again straight away, as Standard has no limit.
+6. In the API reference, open **Say hello** and send a request from the page. As an admin you can always do that. To let other people, turn it on there.
 
 ## 7. Delete it
 

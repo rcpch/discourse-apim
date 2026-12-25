@@ -461,6 +461,45 @@ RSpec.describe DiscourseApim::Sync do
     expect(DiscourseApim::Usage.count).to eq(0)
   end
 
+  it "closes requests to move keys that are deleted from Azure" do
+    azure.add_account("other", email: "other@example.org")
+    sync
+    ann = Fabricate(:user)
+    key(sid).update!(user: ann)
+    plan_request = ask_for_plan(key(sid), by: ann)
+    azure.subscriptions.delete(sid)
+    sync
+
+    expect(plan_request.reload).to be_ignored
+  end
+
+  it "keeps a key on the plan your team moves it to while it's asking Azure for the list" do
+    sync
+    before = azure.list_subscriptions.deep_dup
+    azure
+      .stubs(:list_subscriptions)
+      .with do
+        DiscourseApim::Key::MoveToPlan.call(
+          guardian: Fabricate(:admin).guardian,
+          params: {
+            key_id: key(sid).id,
+            plan_id: "paid",
+          },
+        )
+      end
+      .returns(before)
+    sync
+    expect(key(sid).name).to eq("Paid")
+
+    azure.unstub(:list_subscriptions)
+    freeze_time 10.minutes.from_now
+    sync
+    expect(key(sid)).to have_attributes(
+      name: "Paid",
+      plan_changed_at: eq_time(Time.utc(2026, 12, 22, 14, 30)),
+    )
+  end
+
   it "keeps a key that someone gets while it's asking Azure for the list" do
     sync
     newcomer = Fabricate(:user)

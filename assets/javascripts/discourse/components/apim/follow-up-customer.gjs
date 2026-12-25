@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
@@ -110,8 +111,11 @@ export default class ApimFollowUpCustomer extends Component {
       </div>
 
       <div class="apim-follow-up__why">
-        {{#each @customer.reasons as |reason|}}
+        {{#each @customer.reasons as |reason index|}}
           <p>{{reason}}</p>
+          {{#if (and @apiKey.plan_request (eq index 0))}}
+            <p class="apim-quote">{{@apiKey.plan_request.reason}}</p>
+          {{/if}}
         {{/each}}
         {{#if @customer.suggestion}}
           <p>{{@customer.suggestion}}</p>
@@ -128,6 +132,14 @@ export default class ApimFollowUpCustomer extends Component {
           />
         {{else}}
           <div class="apim-actions">
+            {{#if @apiKey.plan_request.path}}
+              <DButton
+                class="btn-primary btn-small"
+                @href={{getURL @apiKey.plan_request.path}}
+                @label="discourse_apim.plan_request.answer"
+                @translatedAriaLabel={{this.label "answer"}}
+              />
+            {{/if}}
             {{#if @customer.email}}
               <a
                 class="btn btn-default btn-small btn-icon-text apim-email"

@@ -91,6 +91,8 @@ after_initialize do
 
   Notification.types[:discourse_apim_alert] = DiscourseApim::NOTIFICATION_TYPE
 
+  register_reviewable_type ReviewableApimPlanRequest
+
   reloadable_patch { ::Guardian.prepend(DiscourseApim::GuardianExtension) }
 
   on(:site_setting_changed) do |name|

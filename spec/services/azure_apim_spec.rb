@@ -226,6 +226,19 @@ RSpec.describe AzureAPIM do
       expect(apim.find_subscription(sid: "free-jane")).to include("name" => "free-jane")
     end
 
+    it "moves a key to another product, whatever state it's in" do
+      move =
+        stub_request(:patch, "#{arm_base_url}/subscriptions/free-jane?api-version=2022-08-01").with(
+          headers: {
+            "If-Match" => "*",
+          },
+          body: { properties: { scope: "/products/paid" } }.to_json,
+        ).to_return(status: 200, body: { name: "free-jane" }.to_json)
+      apim.move_subscription(sid: "free-jane", product: "paid")
+
+      expect(move).to have_been_requested
+    end
+
     it "gets an API's OpenAPI document" do
       stub_request(
         :get,

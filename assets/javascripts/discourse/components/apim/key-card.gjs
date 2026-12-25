@@ -13,6 +13,7 @@ import ApimConnection from "./connection.gjs";
 import ApimFirstCall from "./first-call.gjs";
 import ApimKeyAbout from "./key-about.gjs";
 import ApimKeySecret from "./key-secret.gjs";
+import ApimPlanRequest from "./plan-request.gjs";
 import { describeLimits } from "./plans.gjs";
 import ApimStatus from "./status.gjs";
 import ApimUsage from "./usage.gjs";
@@ -98,6 +99,12 @@ export default class ApimKeyCard extends Component {
           @knownFrom={{@apiKey.known_from}}
         />
       {{/if}}
+
+      <ApimPlanRequest
+        @apiKey={{@apiKey}}
+        @canManage={{@owner.can_manage}}
+        @onChange={{@onReload}}
+      />
 
       {{#if @apiKey.active}}
         <div class="apim-key__secret">

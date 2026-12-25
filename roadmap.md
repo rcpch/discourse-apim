@@ -70,13 +70,13 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [ ] **R83 - Spot keys used in web pages** - anyone who opens a page can copy the key in it. Browsers check with an API just before they call it, and Azure logs those checks, so we can tell which keys are used that way. Ask the owner to call from their own server instead, and show the team. Azure can do the comparing, as it does for R79.
 - [ ] **R69 - Tell the people a change affects** - pick an endpoint and message only the teams that have used it recently, which R82 now records. For changes with clinical safety implications, ask for confirmation, chase those who haven't replied, and keep the record.
 - [ ] **R70 - Status and incidents** - a public page with availability and response times, and a banner on key pages during an incident or planned maintenance.
-- [ ] **R51 - Request a different plan** - ask from the key page. Staff approve from Discourse's review queue, and the change is made in Azure.
+- [x] **R51 - Request a different plan** - customers ask from the key page, for the plans the team has chosen to offer that way. The team answers from Discourse's review queue. Approving a request moves the key in Azure, and the key itself stays the same.
 - [ ] **R47 - Find a key's owner** - paste a key or Azure subscription ID to get its owner, plan and usage. For support and incident response.
 - [ ] **R44 - Suspend or replace any key** - for staff, with a reason that is sent to the owner.
 - [x] **R72 - Customer details beside support topics** - the team sees the plan, usage and any problems of whoever started a topic, above the posts and on user cards. If someone has no keys, it suggests ones with no owner from the same email domain.
 - [~] **R49 - List consumers by tier and usage band** - the dashboard filters by plan, by who's paying and by status, such as near a limit or not used lately. Still to do: choose your own usage range, and an API.
 - [ ] **R50 - Bulk contact** - from any R49 filter, message all matching users via Discourse group PM or email. Where possible, use the tier groups directly; for ad hoc filters, populate a temporary or automatic group and message that.
-- [x] **R52 - Audit log** - every action that affects access (creating, showing, replacing and reassigning keys, and changing plans) is in Discourse's staff action log. New actions need to do the same.
+- [x] **R52 - Audit log** - every action that affects access (creating, showing, replacing, moving and reassigning keys, and changing plans) is in Discourse's staff action log. New actions need to do the same.
 
 ## Release 5 - Go further
 

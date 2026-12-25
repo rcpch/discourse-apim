@@ -23,7 +23,7 @@
 You don't need Azure to run the tests.
 
 > [!WARNING]
-> Getting, giving or replacing a key changes the real service your settings point at. Looking around is safe, but for anything that writes, use [a test service](test-apim-runbook.md).
+> Getting, giving, replacing or moving a key changes the real service your settings point at. Looking around is safe, but for anything that writes, use [a test service](test-apim-runbook.md).
 
 ## Checking your changes
 
@@ -51,7 +51,8 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
-| `app/services/discourse_apim/key/` | Invites people to have a key, and gives it to them once they've joined |
+| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, and moves it to another plan if they ask |
+| `app/models/reviewable_apim_plan_request.rb` | A request for a different plan in Discourse's review queue, and the answer that's sent |
 | `app/services/discourse_apim/audit_log.rb` | What's put in the staff action log |
 | `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |
 | `app/services/discourse_apim/alert_check.rb`, `quiet_spell.rb` | When to send an alert |
