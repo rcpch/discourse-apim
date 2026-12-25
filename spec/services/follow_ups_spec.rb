@@ -259,11 +259,30 @@ RSpec.describe DiscourseApim::FollowUps do
     key("paid-council").notes.create!(user: admin, text: "Rang them")
     expect(found).to be_empty
     expect(list[:hidden].sole).to include(hidden_until: Date.new(2027, 1, 10))
-    expect(list[:hidden].sole[:note].as_json).to include(text: "Rang them")
+    expect(list[:hidden].sole[:note]).to include(text: "Rang them")
 
     freeze_time Time.utc(2027, 1, 10, 9)
     expect(found).to eq([%w[paid-council over_guide]])
     expect(list[:hidden]).to be_empty
+  end
+
+  it "has the latest message a customer's had, as well as your team's latest note" do
+    add_calls("paid-council", 1, 9000)
+    notes = key("paid-council").notes
+    notes.create!(user: admin, text: "Rang them")
+    ["Moving to a new address", "Planned maintenance"].each do |text|
+      notes.create!(user: admin, text:, topic: Fabricate(:private_message_topic, user: admin))
+    end
+    expect(list[:customers].sole).to include(
+      note: include(text: "Rang them"),
+      message: include(text: "Planned maintenance"),
+    )
+
+    notes.create!(user: admin, text: "They rang back")
+    expect(list[:customers].sole).to include(
+      note: include(text: "They rang back"),
+      message: include(text: "Planned maintenance"),
+    )
   end
 
   it "knows who to write to, which isn't whoever on your team made the key" do

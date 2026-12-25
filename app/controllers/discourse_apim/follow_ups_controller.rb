@@ -31,7 +31,7 @@ module DiscourseApim
       return render_json_error(note) if !note.save
 
       @key.update!(follow_up_after: hide_until) if hide_until
-      render json: { notes: Note.for_staff(@key, guardian) }
+      render_notes
     end
 
     def remove_note
@@ -39,10 +39,14 @@ module DiscourseApim
       raise Discourse::InvalidAccess if !note.removable_by?(guardian)
 
       note.destroy!
-      render json: { notes: Note.for_staff(@key, guardian) }
+      render_notes
     end
 
     private
+
+    def render_notes
+      render json: { notes: serialize_data(@key.notes.latest_first, NoteSerializer) }
+    end
 
     def find_key
       @key = Key.find(params[:id])

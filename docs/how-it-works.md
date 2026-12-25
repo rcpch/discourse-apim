@@ -118,6 +118,7 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | See [who to contact](#who-to-contact), [customer health](#customer-health), [everyone's usage by month and year](#usage-by-month-and-year) and [API health](#api-health), and keep notes | No | No | No | Yes | Yes | Yes |
 | Choose who a key belongs to, say who's paying, set guides, hide plans, choose which ones customers can ask for | No | No | No | No | Yes | Yes |
 | Answer customers who've asked for a different plan | No | No | No | No | [Only if they're moderators](#answering-a-request) | Yes |
+| [Contact lots of customers at once](#contacting-lots-of-customers-at-once) | No | No | No | By email | By email, or by message if they're moderators | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
 
 Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager groups are in `discourse_apim_manager_groups`, and need to be in the other setting too. Managers can make themselves the owner of any key and then see it, so choose people you'd trust with your customers' keys. Anyone who can see the dashboard also sees customers' details [beside their topics](#beside-topics-and-on-user-cards).
@@ -126,7 +127,7 @@ To [invite someone to have a key](#keys-your-customers-cant-see), managers also 
 
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing, moving and reassigning a key are recorded in the staff action log, as is inviting someone to have one. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
+Creating, showing, replacing, moving and reassigning a key are recorded in the staff action log, as are inviting someone to have one and messaging lots of customers at once. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
 
 [API reference](#who-can-see-it) says who can read about each API.
 
@@ -279,7 +280,7 @@ If someone pastes a working key into a post, title, private message, chat or inv
 - [Your team](#what-your-team-is-told) is told, which matters most for keys that nobody here owns.
 - The key's page says so until the key is replaced.
 
-Your team can't send people their keys this way either. Give the key an owner on the dashboard, and they can see it on their own page.
+Your team can't send people their keys this way either, and a message to [lots of customers](#contacting-lots-of-customers-at-once) isn't sent at all if there's a key in it. Give the key an owner on the dashboard, and they can see it on their own page.
 
 If the key was already in a post that someone then edits, other people may have copied it, so its owner is asked to replace it. [`s/find-posted-keys.rb`](../s/README.md) lists any others from before you installed the plugin.
 
@@ -385,6 +386,26 @@ The dashboard's first tab lists every key, including suspended ones. You can sea
 
 The filters are kept in the page's address, unless you've pasted in something that looks like a key. So you can bookmark a list you use often, or send the link to anyone else who can see the dashboard. **Download CSV** only has the keys that are listed, so clear the filters first if you want them all.
 
+### Contacting lots of customers at once
+
+To tell customers about something like planned maintenance, narrow the list down to the ones it matters to, then choose **Contact customers** above it.
+
+Admins, and managers who are moderators, can message everyone who has an account here:
+
+- Each person or group gets one message, however many of the keys are theirs. People in one of those groups don't get another for their own key.
+- Customers can't see who else you've written to. Replies only go to whoever sent the message.
+- You can leave people out before you send it.
+- The title is added to your team's [notes](#keeping-track) about each customer. For admins and whoever sent it, that's a link to the message.
+
+You'll have to email the rest, so you can copy their addresses. Put them in Bcc, or they'll all see each other's. They're customers who:
+
+- haven't joined, or can't see their key here yet
+- have a group that nobody can message. To change that, open the group's page and look under **Manage > Interaction**.
+
+Some customers can't be reached. Either the only address we know is one of your team's, or nobody can message the group that made the key. To fix that, open their key and fill in **Who to write to**. Keys marked as your own are left out.
+
+Discourse limits how many messages other people can send in a day. So if you can see the dashboard but aren't staff, you get addresses for everyone.
+
 ### Whose key it is
 
 Paste a key into the search box to see whose it is, and whether it works, has been turned off or has been replaced. That's useful when a customer sends you a call that isn't working, or a key turns up somewhere it shouldn't be. You can paste in the whole message, as long as it's no more than 1,000 characters.
@@ -436,7 +457,7 @@ Azure sends back which keys match, and what share of their calls did. The addres
 
 ### Keeping track
 
-Anyone who can see the dashboard can add notes about a customer, which the customer never sees. A note can also take them off the list for a month, three months or a year. After that they're listed again if there's still a reason, or sooner if they ask for a different plan.
+Anyone who can see the dashboard can add notes about a customer, which the customer never sees. A note can also take them off the list for a month, three months or a year. After that they're listed again if there's still a reason, or sooner if they ask for a different plan. Messages you've sent to [lots of customers at once](#contacting-lots-of-customers-at-once) are listed with the notes, and can't be deleted from there.
 
 In many countries people can ask for a copy of what you hold about them, so only write what you'd be happy for them to read.
 
@@ -552,7 +573,7 @@ Discourse's database gets:
 - how many calls each API had by day, how long they took, how many failed, and how many keys that was for
 - which keys' calls come from the same places, but not where those are
 - what each key is for and which organisation it's for
-- your team's notes about customers, who to write to, and who's paying
+- your team's notes about customers, which messages went to lots of them, who to write to, and who's paying
 - requests for a different plan, with why each customer wanted it and your answer
 - people's choices about reports, and your team's about plans, guides and examples
 

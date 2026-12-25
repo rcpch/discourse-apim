@@ -9,6 +9,7 @@ import DButton from "discourse/ui-kit/d-button";
 import DModal from "discourse/ui-kit/d-modal";
 import DModalCancel from "discourse/ui-kit/d-modal-cancel";
 import { focusAfterRender, formatNumber, t } from "../../lib/apim.js";
+import ApimPeopleFieldset, { chosenPeople } from "../apim/people-fieldset.gjs";
 
 // Asks lots of customers to join at once, so that they can see their keys
 export default class ApimBulkInvite extends Component {
@@ -27,12 +28,7 @@ export default class ApimBulkInvite extends Component {
   }
 
   get chosen() {
-    const people = this.form?.get("people") ?? [];
-    return people.filter(({ chosen }) => chosen);
-  }
-
-  get allChosen() {
-    return this.chosen.length === this.draft.people.length;
+    return chosenPeople(this.form);
   }
 
   get sendLabel() {
@@ -48,23 +44,6 @@ export default class ApimBulkInvite extends Component {
   @action
   registerForm(form) {
     this.form = form;
-  }
-
-  @action
-  toggleAll() {
-    const chosen = !this.allChosen;
-    this.form.set(
-      "people",
-      this.form.get("people").map((person) => ({ ...person, chosen }))
-    );
-  }
-
-  // It would send them all, as the browser takes it to mean that the form's finished
-  @action
-  ignoreEnter(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-    }
   }
 
   @action
@@ -109,7 +88,7 @@ export default class ApimBulkInvite extends Component {
     }
 
     return [...people].map(([email, keys]) => ({
-      email,
+      name: email,
       about: this.#describe(email, keys),
       key_ids: keys.map(({ id }) => id),
       chosen: true,
@@ -171,35 +150,15 @@ export default class ApimBulkInvite extends Component {
             <field.Control @height={{90}} />
           </form.Field>
 
-          <form.Fieldset
-            class="apim-bulk-invite-modal__people"
+          <ApimPeopleFieldset
+            @form={{form}}
+            @formApi={{this.form}}
             @title={{t "bulk_invite.who"}}
           >
             {{#if this.leftOut}}
               <p class="apim-note">{{this.leftOut}}</p>
             {{/if}}
-            <DButton
-              class="btn-default btn-small"
-              @action={{this.toggleAll}}
-              @label={{if
-                this.allChosen
-                "discourse_apim.bulk_invite.choose_none"
-                "discourse_apim.bulk_invite.choose_all"
-              }}
-            />
-            <form.Collection @name="people" as |collection index person|>
-              <collection.Field
-                @name="chosen"
-                @title={{person.email}}
-                @type="checkbox"
-                as |field|
-              >
-                <field.Control {{on "keydown" this.ignoreEnter}}>
-                  {{person.about}}
-                </field.Control>
-              </collection.Field>
-            </form.Collection>
-          </form.Fieldset>
+          </ApimPeopleFieldset>
         </Form>
       </:body>
       <:footer>

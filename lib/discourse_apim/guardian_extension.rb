@@ -25,6 +25,12 @@ module DiscourseApim
       can_invite_apim_owner? && can_bulk_invite_to_forum? && SiteSetting.allow_bulk_invite
     end
 
+    # Lots of customers at once. Discourse limits how many messages everyone else can send in a
+    # day, and most would be over that.
+    def can_message_apim_customers?
+      can_manage_apim? && is_staff?
+    end
+
     # The APIs on offer. People can always read about the ones they have a key for.
     def can_see_apim_reference?
       return false if !DiscourseApim.configured?

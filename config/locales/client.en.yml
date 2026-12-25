@@ -382,6 +382,7 @@ en:
         hidden: "Off the contact list until %{date}."
         save: "Save note"
         by: "%{username}, %{ago}."
+        message_by: "Message from %{username}, %{ago}."
         remove: "Delete note"
         remove_confirm: "Delete this note?"
       owner_invite:
@@ -409,8 +410,6 @@ en:
         left_out:
           one: "There's nobody we can invite for %{number} more key on this list. Open it to choose somebody."
           other: "There's nobody we can invite for %{number} more keys on this list. Open each one to choose somebody."
-        choose_all: "Choose all"
-        choose_none: "Choose none"
         keys: "%{number} keys"
         calls:
           one: "%{number} call in 30 days"
@@ -421,6 +420,36 @@ en:
         sent:
           one: "Invitation sent"
           other: "%{number} invitations sent"
+      contact_customers:
+        title: "Contact customers"
+        about: "Each customer gets their own message from you, so they can't see who else you've written to. Replies come to you."
+        some_by_email: "You'll have to email some of them, so their addresses are further down."
+        message_title: "Title"
+        message: "Message"
+        who: "Who to message"
+        send:
+          one: "Send %{number} message"
+          other: "Send %{number} messages"
+        sent:
+          one: "Your message is on its way"
+          other: "%{number} messages are on their way"
+        sent_some:
+          one: "Your message is on its way. To tell the customers below too, copy it into an email."
+          other: "%{number} messages are on their way. To tell the customers below too, copy what you wrote into an email."
+        discard: "Do you want to discard your message?"
+        email: "Who to email"
+        email_about: "You can't message these customers here, so email them instead. Put their addresses in Bcc, so that they can't see each other's."
+        copy:
+          one: "Copy %{number} address"
+          other: "Copy %{number} addresses"
+        show_addresses: "Show addresses"
+        unreachable:
+          one: "%{number} customer can't be reached"
+          other: "%{number} customers can't be reached"
+        unreachable_about: "We don't know who to write to about these, so somebody needs to open each one and add an address. For a group, you could change its settings so that people can message it instead."
+      people:
+        choose_all: "Choose all"
+        choose_none: "Choose none"
       follow_up:
         title: "Who to contact"
         about: "Mostly worked out from each customer's usage, so check before you send anything. Once you've been in touch, add a note and take them off the list for a while."
@@ -452,7 +481,7 @@ en:
         message_customer: "Message here to %{customer}"
         note_customer: "Add a note about %{customer}"
         answer_customer: "Answer request from %{customer}"
-        no_contact: "We don't know who to write to, as your team made this key."
+        no_contact: "We don't know who to write to about this key."
         add_contact: "Say who to write to"
         paying: "Who's paying?"
         paying_about: "Successful calls in the last 30 days, by what's been agreed. Azure doesn't record that, so it comes from what your team chooses here."

@@ -51,7 +51,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
-| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, moves it to another plan if they ask, and works out whose one is |
+| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, moves it to another plan if they ask, messages lots of customers at once, and works out whose key one is |
 | `app/models/reviewable_apim_plan_request.rb` | A request for a different plan in Discourse's review queue, and the answer that's sent |
 | `app/services/discourse_apim/audit_log.rb` | What's put in the staff action log |
 | `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |
@@ -67,6 +67,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/follow_ups.rb` | Who to contact, and why |
 | `app/services/discourse_apim/demand.rb`, `turned_away.rb` | Who needs more calls than they're allowed, and which plan would suit them |
 | `app/services/discourse_apim/lookalikes.rb` | Keys that might be the same customer's |
+| `app/services/discourse_apim/contact_list.rb`, `addressee.rb` | Which customers your team can message here, and email addresses for the rest |
 | `app/services/discourse_apim/invitees.rb` | Who's been invited to have each key, and who else could be |
 | `app/services/discourse_apim/email_domains.rb` | Who's on your own team, and which email domains belong to one organisation |
 | `app/services/discourse_apim/customer_health.rb`, `next_steps.rb` | How every organisation is doing, and what to do next about each |

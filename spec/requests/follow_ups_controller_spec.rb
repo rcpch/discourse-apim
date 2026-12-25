@@ -85,6 +85,21 @@ RSpec.describe DiscourseApim::FollowUpsController do
     expect(response.parsed_body["notes"]).to be_empty
   end
 
+  it "keeps a record of messages, even if whoever sent one tries to delete it" do
+    message =
+      key("free-customer").notes.create!(
+        user: admin,
+        text: "Planned maintenance",
+        topic: Fabricate(:private_message_topic, user: admin),
+      )
+
+    sign_in(admin)
+    delete "#{path}/notes/#{message.id}.json"
+
+    expect(response.status).to eq(403)
+    expect(DiscourseApim::Note.exists?(message.id)).to eq(true)
+  end
+
   it "takes someone off the list for a while, with or without saying why" do
     sign_in(analyst)
     add_note(text: "", hide_for: "month")

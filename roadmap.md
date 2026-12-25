@@ -75,7 +75,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [ ] **R44 - Suspend or replace any key** - for staff, with a reason that is sent to the owner.
 - [x] **R72 - Customer details beside support topics** - the team sees the plan, usage and any problems of whoever started a topic, above the posts and on user cards. If someone has no keys, it suggests ones with no owner from the same email domain.
 - [x] **R49 - List consumers by tier and usage band** - the dashboard filters by plan, API, number of calls, who's paying and status, such as near a limit or not used lately. A filtered list can be downloaded, bookmarked or shared.
-- [ ] **R50 - Bulk contact** - from any R49 filter, message all matching users via Discourse group PM or email. Where possible, use the tier groups directly; for ad hoc filters, populate a temporary or automatic group and message that.
+- [x] **R50 - Bulk contact** - the team can write to everyone on a filtered list from the dashboard, such as everyone who can use one API. People and groups with an account get a message each, so they can't see who else had one, and the team gets email addresses for the rest. Each message is listed with the notes about that customer.
 - [x] **R52 - Audit log** - every action that affects access (creating, showing, replacing, moving and reassigning keys, and changing plans) is in Discourse's staff action log. New actions need to do the same.
 
 ## Release 5 - Go further

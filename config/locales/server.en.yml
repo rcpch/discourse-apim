@@ -77,6 +77,8 @@ en:
       has_joined_as: "They already have an account here, as %{username}, so choose them as the owner instead."
       nobody_to_invite: "These customers have all joined or been invited since you opened this page."
       cannot_invite: "We can't invite %{email}, so nothing has been sent. Leave them out and try again. Discourse says: %{reason}"
+      nobody_to_message: "None of these customers can be messaged here any more."
+      key_in_message: "There's an API key in your message, so it hasn't been sent. Take the key out and try again."
       purpose_missing: "Say which organisation you're from, and what you'll use the key for."
       already_asked: "Someone has already asked for a different plan for this key."
       already_answered: "This request has just been answered."

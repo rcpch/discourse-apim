@@ -247,6 +247,10 @@ export default class ApimCustomerTable extends Component {
     );
   }
 
+  get canContact() {
+    return this.matches.some((key) => agreedWith(key) !== "ours");
+  }
+
   get moreLabel() {
     const more = Math.min(this.matches.length - this.shown, PAGE_SIZE);
     return more > 0 ? t("dashboard.show_more", { count: more }) : null;
@@ -425,10 +429,18 @@ export default class ApimCustomerTable extends Component {
                 <div class="apim-actions">
                   {{#if this.canInvite}}
                     <DButton
-                      class="btn-default"
+                      class="btn-default apim-customers__invite"
                       @action={{fn @onInvite this.matches}}
                       @icon="envelope"
                       @label="discourse_apim.owner_invite.start"
+                    />
+                  {{/if}}
+                  {{#if this.canContact}}
+                    <DButton
+                      class="btn-default apim-customers__contact"
+                      @action={{fn @onContact this.matches}}
+                      @icon="comment"
+                      @label="discourse_apim.contact_customers.title"
                     />
                   {{/if}}
                   <a

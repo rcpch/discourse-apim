@@ -19,6 +19,7 @@ import {
   t,
 } from "../../lib/apim.js";
 import ApimBulkInvite from "../modal/apim-bulk-invite.gjs";
+import ApimContactCustomers from "../modal/apim-contact-customers.gjs";
 import ApimCustomer from "../modal/apim-customer.gjs";
 import ApimPlan from "../modal/apim-plan.gjs";
 import ApimAttentionList from "./attention-list.gjs";
@@ -196,6 +197,11 @@ export default class ApimDashboard extends Component {
   }
 
   @action
+  contactCustomers(keys) {
+    this.modal.show(ApimContactCustomers, { model: { keys } });
+  }
+
+  @action
   openPlan(plan) {
     this.modal.show(ApimPlan, { model: { plan, onUpdate: this.update } });
   }
@@ -316,6 +322,7 @@ export default class ApimDashboard extends Component {
         <ApimCustomerTable
           @apis={{this.data.apis}}
           @keys={{this.data.keys}}
+          @onContact={{this.contactCustomers}}
           @onInvite={{if this.data.bulk_invitation this.inviteCustomers}}
           @onOpen={{this.openCustomer}}
           @plans={{this.data.plans}}

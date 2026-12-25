@@ -123,6 +123,9 @@ export default class ApimFollowUpCustomer extends Component {
         {{#if @customer.note}}
           <ApimNote @note={{@customer.note}} />
         {{/if}}
+        {{#if @customer.message}}
+          <ApimNote @note={{@customer.message}} />
+        {{/if}}
 
         {{#if this.writingNote}}
           <ApimNoteForm

@@ -96,7 +96,8 @@ module DiscourseApim
       others = entries.to_h { |key, reasons| [key, reasons.flat_map { |r| r.others || [] }] }
       rows =
         Dashboard.new(@guardian).rows_for(found + others.values.flatten).index_by { |r| r[:id] }
-      notes = Note.where(key_id: found).includes(:user).order(:id).index_by(&:key_id)
+      notes = Note.written.latest_for(found)
+      messages = Note.of_messages.latest_for(found)
 
       entries.map do |key, reasons|
         {
@@ -109,9 +110,14 @@ module DiscourseApim
           can_message: key.owner.present? && @guardian.can_send_private_message?(key.owner),
           email: domains.contact_for(key),
           hidden_until: (key.follow_up_after if hidden?(key)),
-          note: notes[key.id],
+          note: present_note(notes[key.id]),
+          message: present_note(messages[key.id]),
         }
       end
+    end
+
+    def present_note(note)
+      NoteSerializer.new(note, scope: @guardian, root: false).as_json if note
     end
 
     def most_needed(reasons)

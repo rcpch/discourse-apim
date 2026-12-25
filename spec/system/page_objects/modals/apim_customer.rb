@@ -4,6 +4,7 @@ module PageObjects
   module Modals
     class ApimCustomer < PageObjects::Modals::Base
       MODAL_SELECTOR = ".apim-customer-modal"
+      NOTE = "#{MODAL_SELECTOR} .apim-staff-note"
 
       def start_invitation
         body.click_button("Invite by email")
@@ -26,6 +27,11 @@ module PageObjects
         self
       end
 
+      def open_message(title)
+        find(NOTE, text: title).click_link(title)
+        self
+      end
+
       def answer_plan_request
         body.click_link("Answer request")
         self
@@ -37,6 +43,14 @@ module PageObjects
 
       def has_flash?(text)
         has_css?("#{MODAL_SELECTOR} #modal-alert", text: text)
+      end
+
+      def has_note?(text, about)
+        has_css?(NOTE, text: /#{Regexp.escape(text)}.*#{Regexp.escape(about)}/m)
+      end
+
+      def has_no_notes?
+        has_css?("#{MODAL_SELECTOR} .apim-notes") && has_no_css?(NOTE)
       end
 
       def has_owner_note?(text)

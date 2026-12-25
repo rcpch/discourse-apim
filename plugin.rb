@@ -84,6 +84,7 @@ after_initialize do
   require_relative "jobs/scheduled/discourse_apim_sync"
   require_relative "jobs/scheduled/discourse_apim_schedule_reports"
   require_relative "jobs/regular/discourse_apim_check_keys"
+  require_relative "jobs/regular/discourse_apim_message_customer"
   require_relative "jobs/regular/discourse_apim_send_report"
   require_relative "jobs/regular/discourse_apim_send_alert"
   require_relative "jobs/regular/discourse_apim_send_mailbox_confirmation"

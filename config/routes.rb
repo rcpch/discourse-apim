@@ -7,6 +7,8 @@ DiscourseApim::Engine.routes.draw do
   post "/dashboard/refresh" => "dashboard#refresh"
   post "/dashboard/key-searches" => "key_searches#create"
   put "/dashboard/keys/:id" => "dashboard#update_key"
+  get "/dashboard/messages/new" => "messages#new", :defaults => { format: :json }
+  post "/dashboard/messages" => "messages#create"
   post "/dashboard/invites" => "owner_invites#bulk_create"
   post "/dashboard/keys/:key_id/invite" => "owner_invites#create"
   delete "/dashboard/keys/:key_id/invite" => "owner_invites#destroy"

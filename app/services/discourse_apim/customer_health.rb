@@ -76,7 +76,7 @@ module DiscourseApim
         limit&.used,
         steps.pluck(:title).join("\n"),
         steps.pluck(:reasons).flatten.join("\n"),
-        organisation[:note]&.text,
+        organisation.dig(:note, :text),
       ]
     end
 
@@ -101,8 +101,13 @@ module DiscourseApim
         steps: next_steps.for(working, agreed: agreed.agreed, titles: titles),
         hidden_until:
           working.filter_map { |key| key.follow_up_after if follow_ups.hidden?(key) }.max,
-        note: working.filter_map { |key| notes[key.id] }.max_by(&:id),
+        note: latest_note(working),
       }
+    end
+
+    def latest_note(keys)
+      note = notes.values_at(*keys.map(&:id)).compact.max_by(&:id)
+      NoteSerializer.new(note, scope: @guardian, root: false).as_json if note
     end
 
     # Leaves out any they haven't used, unless they've only used ones that no longer work
@@ -195,9 +200,8 @@ module DiscourseApim
       @known_months ||= months.select { |month| Sync.known?(month.end_of_month.end_of_day) }
     end
 
-    # The latest about each key
     def notes
-      @notes ||= Note.where(key_id: rows.keys).includes(:user).order(:id).index_by(&:key_id)
+      @notes ||= Note.written.latest_for(rows.keys)
     end
 
     def domains

@@ -201,6 +201,13 @@ export function focusAfterRender(target, { onlyIfLost = false } = {}) {
   });
 }
 
+// For forms that write to lots of people. Browsers take it to mean that the form's finished.
+export function ignoreEnter(event) {
+  if (event.key === "Enter") {
+    event.preventDefault();
+  }
+}
+
 // What a customer has agreed to, which is the same as everyone else on their plan unless
 // your team has said otherwise
 export function agreedWith({ arrangement, plan_agreed }) {

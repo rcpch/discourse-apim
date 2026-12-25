@@ -52,7 +52,7 @@ module DiscourseApim
       }
 
       if guardian.can_see_apim_dashboard?
-        details[:notes] = Note.for_staff(@key, guardian)
+        details[:notes] = serialize_data(@key.notes.latest_first, NoteSerializer)
         details[:can_message] = @key.owner.present? &&
           guardian.can_send_private_message?(@key.owner)
         details[:invitation] = invitation if guardian.can_invite_apim_owner?

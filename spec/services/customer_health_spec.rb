@@ -284,10 +284,13 @@ RSpec.describe DiscourseApim::CustomerHealth do
     it "leaves out anyone your team has taken off the list of who to contact" do
       add_calls("paid-council", 1, 3000)
       key("paid-council").update!(follow_up_after: Date.new(2027, 1, 10))
-      key("paid-council").notes.create!(user: admin, text: "Rang them")
+      notes = key("paid-council").notes
+      notes.create!(user: admin, text: "Rang them")
+      # Lots of customers get the same one, so it says nothing about how this one's doing
+      notes.create!(user: admin, text: "Maintenance", topic: Fabricate(:private_message_topic))
 
       expect(council).to include(steps: [], hidden_until: Date.new(2027, 1, 10))
-      expect(council[:note].as_json).to include(text: "Rang them")
+      expect(council[:note]).to include(text: "Rang them")
     end
   end
 

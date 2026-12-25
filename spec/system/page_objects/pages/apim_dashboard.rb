@@ -5,7 +5,7 @@ module PageObjects
     class ApimDashboard < PageObjects::Pages::Base
       CUSTOMER = ".apim-customers tr[data-key-id]"
       DOWNLOAD = "/apim/dashboard/customers.csv"
-      INVITE_ALL = ".apim-customers__found .btn[type='button']"
+      INVITE_ALL = ".apim-customers__invite"
 
       def open
         visit("/apim")
@@ -58,6 +58,12 @@ module PageObjects
       # Everyone who's listed
       def invite_customers
         find(INVITE_ALL).click
+        self
+      end
+
+      # Everyone who's listed
+      def contact_customers
+        find(".apim-customers__contact").click
         self
       end
 

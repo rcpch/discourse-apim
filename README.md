@@ -44,7 +44,8 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Approve or turn down requests for a different plan in Discourse's review queue. Approving one moves the key in Azure.
 - See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
-- Find customers by plan, API, how many calls they make or whether they pay. Then download the ones you've found, or share a link to them.
+- Find customers by plan, API, how many calls they make or whether they pay. Then download the list, or share a link to it.
+- Write to everyone on that list at once, such as about planned maintenance. Customers get a message each, so they can't see who else you've told. You get email addresses for any who haven't joined yet.
 - Paste in a key to see whose it is, and whether it still works.
 - Give each key to the person or group it's for, including keys made in Azure before you installed this. If they haven't joined your forum yet, invite them by email, one at a time or all together, and it's theirs when they do.
 - Set guide limits, for plans where you want people to know what's expected but never want to cut them off.
@@ -93,7 +94,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 5. Under **Customer can't see it**, give each key to the person or group it's for, or invite people by email to have theirs. Admins can invite everyone on the list at once. Set any guide limits, and choose which plans customers can ask to move to. Under **Who to contact**, say who's paying and which keys are your own.
 6. Open **API reference** in the sidebar. Save an example for any endpoint that needs a better one, and choose which endpoints people can send requests to from there.
 7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys and problems with APIs. If other people should see the dashboard or make changes on it, choose their groups too.
-8. When you're happy with what you see, turn on reports and alerts. Until you do, the only emails are invitations that you send yourself, and answers to people who've asked for a different plan.
+8. When you're happy with what you see, turn on reports and alerts. Until you do, the only emails are invitations and messages that you send yourself, and answers to people who've asked for a different plan.
 
 ## Settings
 

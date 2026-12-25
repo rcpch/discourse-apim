@@ -1687,20 +1687,35 @@
   gap: var(--space-3);
 }
 
-.apim-bulk-invite-modal {
-  &__people {
-    .apim-note {
-      margin: 0;
-    }
+.apim-people {
+  .apim-note {
+    margin: 0;
+  }
 
-    > .btn {
-      align-self: flex-start;
-    }
+  > .btn {
+    align-self: flex-start;
   }
 
   // Addresses can be long
   .form-kit__control-checkbox-content {
     min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.apim-contact-customers-modal {
+  * + section {
+    margin-top: var(--space-6);
+  }
+
+  h2 {
+    font-size: var(--font-up-1);
+  }
+
+  ul {
+    columns: 16em;
+    margin: var(--space-2) 0 0;
+    list-style: none;
     overflow-wrap: anywhere;
   }
 }

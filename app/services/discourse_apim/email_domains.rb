@@ -35,9 +35,10 @@ module DiscourseApim
       !key.owner || (!key.group && team_member?(key.user))
     end
 
-    # Who to write to about a key. nil if that would only reach a colleague.
+    # Who to write to about a key. Unless your team has chosen someone, it's nil if that would
+    # only reach a colleague.
     def contact_for(key)
-      key.contact || (key.azure_contact if !team?(key.azure_contact))
+      key.contact || [key.azure_contact, key.invited_email].compact.find { |email| !team?(email) }
     end
 
     private
