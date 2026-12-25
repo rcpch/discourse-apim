@@ -24,6 +24,22 @@ RSpec.describe AzureAPIM do
       "/providers/Microsoft.ApiManagement/service/#{service_name}"
   end
 
+  describe ".instance" do
+    before do
+      SiteSetting.discourse_apim_azure_service_name = service_name
+      SiteSetting.discourse_apim_azure_subscription_id = subscription_id
+      SiteSetting.discourse_apim_azure_resource_group_name = resource_group_name
+    end
+
+    it "is only replaced when the settings change" do
+      first = AzureAPIM.instance
+      expect(AzureAPIM.instance).to equal(first)
+
+      SiteSetting.discourse_apim_azure_service_name = "another"
+      expect(AzureAPIM.instance).not_to equal(first)
+    end
+  end
+
   describe "#get_access_token" do
     it "uses the token from the VM's managed identity when there is one" do
       stub_request(:get, metadata_url).with(headers: { "Metadata" => "true" }).to_return(

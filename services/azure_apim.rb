@@ -57,9 +57,6 @@ class AzureAPIM
     Net::HTTPBadResponse,
   ]
 
-  @@config = nil
-  @@instance = nil
-
   def initialize(
     service_name:,
     subscription_id:,
@@ -87,13 +84,12 @@ class AzureAPIM
       client_secret: SiteSetting.get("discourse_apim_azure_client_secret"),
     }
 
-    # Pick up changes to the settings without a restart
-    if @@config != config
-      @@config = config
-      @@instance = AzureAPIM.new(**config)
-    end
+    # Picks up changes to the settings without a restart. These two are kept together, as other
+    # threads use them too.
+    last_config, last_instance = @latest
+    return last_instance if last_config == config
 
-    @@instance
+    new(**config).tap { |instance| @latest = [config, instance] }
   end
 
   # The direct APIM management API (and its shared access signature keys) was retired in
