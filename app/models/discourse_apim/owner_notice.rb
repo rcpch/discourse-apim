@@ -41,3 +41,22 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_owner_notices
+#
+#  id          :bigint           not null, primary key
+#  due_on      :date
+#  kind        :string           not null
+#  reason      :text             not null
+#  resolved_at :datetime
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  key_id      :bigint           not null
+#  user_id     :integer          not null
+#
+# Indexes
+#
+#  index_discourse_apim_owner_notices_on_key_id  (key_id)
+#

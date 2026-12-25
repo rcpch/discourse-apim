@@ -45,3 +45,23 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_usages
+#
+#  id         :bigint           not null, primary key
+#  average_ms :float
+#  blocked    :integer          default(0), not null
+#  failed     :integer          default(0), not null
+#  hourly     :boolean          not null
+#  other      :integer          default(0), not null
+#  starts_at  :datetime         not null
+#  success    :integer          default(0), not null
+#  key_id     :bigint           not null
+#
+# Indexes
+#
+#  idx_discourse_apim_usages_unique                     (key_id,hourly,starts_at) UNIQUE
+#  index_discourse_apim_usages_on_hourly_and_starts_at  (hourly,starts_at)
+#

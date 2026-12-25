@@ -74,3 +74,26 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_idle_checks
+#
+#  id          :bigint           not null, primary key
+#  due_on      :date             not null
+#  email       :string
+#  outcome     :string
+#  resolved_at :datetime
+#  token       :string           not null
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  key_id      :bigint           not null
+#  notice_id   :bigint
+#  user_id     :integer          not null
+#
+# Indexes
+#
+#  idx_discourse_apim_idle_checks_open         (key_id) UNIQUE WHERE (outcome IS NULL)
+#  index_discourse_apim_idle_checks_on_key_id  (key_id)
+#  index_discourse_apim_idle_checks_on_token   (token)
+#

@@ -44,3 +44,19 @@ module DiscourseApim
     private_class_method :store
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_matches
+#
+#  id           :bigint           not null, primary key
+#  share        :float            not null
+#  created_at   :datetime         not null
+#  updated_at   :datetime         not null
+#  key_id       :bigint           not null
+#  other_key_id :bigint           not null
+#
+# Indexes
+#
+#  index_discourse_apim_matches_on_key_id_and_other_key_id  (key_id,other_key_id) UNIQUE
+#

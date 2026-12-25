@@ -57,3 +57,30 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_operations
+#
+#  id             :bigint           not null, primary key
+#  custom_example :jsonb
+#  deprecated     :boolean          default(FALSE), not null
+#  description    :text
+#  http_method    :string           not null
+#  name           :string           not null
+#  parameters     :jsonb            not null
+#  path           :string           not null
+#  position       :integer          not null
+#  request_body   :jsonb
+#  responses      :jsonb            not null
+#  tag            :string
+#  try_it         :boolean          default(FALSE), not null
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  api_azure_id   :string           not null
+#  azure_id       :string           not null
+#
+# Indexes
+#
+#  index_discourse_apim_operations_on_api_azure_id_and_azure_id  (api_azure_id,azure_id) UNIQUE
+#

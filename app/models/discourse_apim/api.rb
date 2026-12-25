@@ -41,3 +41,25 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_apis
+#
+#  id                       :bigint           not null, primary key
+#  base_url                 :string
+#  description              :text
+#  key_header               :string
+#  listed                   :boolean
+#  name                     :string           not null
+#  version_header           :string
+#  version_query            :string
+#  created_at               :datetime         not null
+#  updated_at               :datetime         not null
+#  azure_id                 :string           not null
+#  first_operation_azure_id :string
+#
+# Indexes
+#
+#  index_discourse_apim_apis_on_azure_id  (azure_id) UNIQUE
+#

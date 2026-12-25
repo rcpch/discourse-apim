@@ -39,3 +39,22 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_api_usages
+#
+#  id           :bigint           not null, primary key
+#  average_ms   :float
+#  calls        :integer          not null
+#  date         :date             not null
+#  failed       :integer
+#  keys_failed  :integer
+#  keys_used    :integer
+#  slow         :integer
+#  api_azure_id :string           not null
+#
+# Indexes
+#
+#  index_discourse_apim_api_usages_on_api_azure_id_and_date  (api_azure_id,date) UNIQUE
+#

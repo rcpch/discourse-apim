@@ -46,3 +46,23 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_call_errors
+#
+#  id                 :bigint           not null, primary key
+#  calls              :integer          not null
+#  code               :integer          not null
+#  last_at            :datetime         not null
+#  reason             :string           default(""), not null
+#  starts_at          :datetime         not null
+#  api_azure_id       :string           default(""), not null
+#  key_id             :bigint           not null
+#  operation_azure_id :string           default(""), not null
+#
+# Indexes
+#
+#  idx_discourse_apim_call_errors_unique          (key_id,starts_at,api_azure_id,operation_azure_id,code,reason) UNIQUE
+#  index_discourse_apim_call_errors_on_starts_at  (starts_at)
+#

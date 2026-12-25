@@ -167,3 +167,32 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_recipients
+#
+#  id             :bigint           not null, primary key
+#  confirmed_at   :datetime
+#  email          :string
+#  frequency      :string           not null
+#  go_live_until  :date
+#  idle_notice_at :datetime
+#  last_period    :string
+#  team           :boolean          default(FALSE), not null
+#  token          :string           not null
+#  created_at     :datetime         not null
+#  updated_at     :datetime         not null
+#  invited_by_id  :integer
+#  owner_group_id :integer
+#  owner_user_id  :integer
+#  user_id        :integer
+#
+# Indexes
+#
+#  idx_discourse_apim_recipients_mailbox     (owner_group_id,email) UNIQUE WHERE ((owner_group_id IS NOT NULL) AND (email IS NOT NULL))
+#  idx_discourse_apim_recipients_member      (owner_group_id,user_id) UNIQUE WHERE ((owner_group_id IS NOT NULL) AND (user_id IS NOT NULL))
+#  idx_discourse_apim_recipients_personal    (owner_user_id,user_id) UNIQUE WHERE (owner_user_id IS NOT NULL)
+#  idx_discourse_apim_recipients_team        (user_id) UNIQUE WHERE team
+#  index_discourse_apim_recipients_on_token  (token) UNIQUE
+#

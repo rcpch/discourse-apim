@@ -38,3 +38,21 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_notes
+#
+#  id         :bigint           not null, primary key
+#  hide_until :date
+#  text       :text             default(""), not null
+#  created_at :datetime         not null
+#  updated_at :datetime         not null
+#  key_id     :bigint           not null
+#  topic_id   :bigint
+#  user_id    :integer
+#
+# Indexes
+#
+#  index_discourse_apim_notes_on_key_id  (key_id)
+#

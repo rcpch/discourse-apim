@@ -50,3 +50,30 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_plans
+#
+#  id                    :bigint           not null, primary key
+#  api_ids               :string           default([]), not null, is an Array
+#  arrangement           :string
+#  description           :text
+#  guide_calls_per_month :integer
+#  hidden                :boolean          default(FALSE), not null
+#  name                  :string           not null
+#  published             :boolean          default(FALSE), not null
+#  quota_calls           :bigint
+#  quota_seconds         :bigint
+#  rate_calls            :bigint
+#  rate_seconds          :bigint
+#  requestable           :boolean          default(FALSE), not null
+#  self_service          :boolean          default(FALSE), not null
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
+#  azure_id              :string           not null
+#
+# Indexes
+#
+#  index_discourse_apim_plans_on_azure_id  (azure_id) UNIQUE
+#

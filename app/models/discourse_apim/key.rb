@@ -266,3 +266,49 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_keys
+#
+#  id                    :bigint           not null, primary key
+#  active_slot           :string           default("primary"), not null
+#  arrangement           :string
+#  assigned              :boolean          default(FALSE), not null
+#  azure_created_at      :datetime
+#  azure_user_email      :string
+#  azure_user_name       :string
+#  contact               :string
+#  display_name          :string
+#  fingerprinted_at      :datetime
+#  fingerprints          :string           default([]), not null, is an Array
+#  follow_up_after       :date
+#  guide_calls_per_month :integer
+#  invited_at            :datetime
+#  invited_email         :string
+#  last_called_at        :datetime
+#  organisation          :string
+#  plan_changed_at       :datetime
+#  purpose               :text
+#  replacing_since       :datetime
+#  state                 :string           not null
+#  state_changed_at      :datetime
+#  created_at            :datetime         not null
+#  updated_at            :datetime         not null
+#  api_azure_id          :string
+#  azure_id              :string           not null
+#  azure_user_id         :string
+#  group_id              :integer
+#  invited_by_id         :integer
+#  plan_azure_id         :string
+#  user_id               :integer
+#
+# Indexes
+#
+#  index_discourse_apim_keys_on_azure_id       (azure_id) UNIQUE
+#  index_discourse_apim_keys_on_azure_user_id  (azure_user_id)
+#  index_discourse_apim_keys_on_fingerprints   (fingerprints) USING gin
+#  index_discourse_apim_keys_on_group_id       (group_id)
+#  index_discourse_apim_keys_on_plan_azure_id  (plan_azure_id)
+#  index_discourse_apim_keys_on_user_id        (user_id)
+#

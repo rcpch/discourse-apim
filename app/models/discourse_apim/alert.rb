@@ -41,3 +41,21 @@ module DiscourseApim
     end
   end
 end
+
+# == Schema Information
+#
+# Table name: discourse_apim_alerts
+#
+#  id          :bigint           not null, primary key
+#  details     :jsonb            not null
+#  kind        :string           not null
+#  period      :string           not null
+#  resolved_at :datetime
+#  created_at  :datetime         not null
+#  updated_at  :datetime         not null
+#  key_id      :bigint           not null
+#
+# Indexes
+#
+#  index_discourse_apim_alerts_on_key_id_and_kind_and_period  (key_id,kind,period) UNIQUE
+#
