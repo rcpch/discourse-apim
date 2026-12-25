@@ -5,6 +5,7 @@
 # version: 0.1.0
 # authors: Michael Barton, Marcus Baw, RCPCH
 # url: https://github.com/rcpch/discourse-apim
+# required_version: 2026.11.0
 
 enabled_site_setting :discourse_apim_enabled
 
@@ -99,7 +100,9 @@ after_initialize do
 
   add_admin_route "discourse_apim.admin_title", "discourse-apim", { use_new_show_route: true }
 
-  Notification.types[:discourse_apim_alert] = DiscourseApim::NOTIFICATION_TYPE
+  reloadable_patch do
+    ::Notification.types[:discourse_apim_alert] = DiscourseApim::NOTIFICATION_TYPE
+  end
 
   register_reviewable_type ReviewableApimPlanRequest
 
