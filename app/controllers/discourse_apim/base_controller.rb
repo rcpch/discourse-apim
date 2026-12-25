@@ -7,10 +7,7 @@ module DiscourseApim
     before_action :ensure_logged_in
     before_action :ensure_configured
 
-    rescue_from AzureApim::Error do |error|
-      Rails.logger.error("discourse-apim: #{error.message}")
-      render_json_error(I18n.t("discourse_apim.errors.azure"), status: 502)
-    end
+    rescue_from(AzureApim::Error) { |error| render_azure_error(error) }
 
     private
 
@@ -36,13 +33,14 @@ module DiscourseApim
 
     # Takes the name of one of our own errors, some text or whatever has the errors. These appear
     # beside what somebody's typed, so they don't need "An error occurred" as well.
-    def render_problem(problem)
+    def render_problem(problem, status: :unprocessable_entity)
       problem = I18n.t("discourse_apim.errors.#{problem}") if problem.is_a?(Symbol)
-      render_json_error(problem, skip_error_prefix: true)
+      render_json_error(problem, skip_error_prefix: true, status:)
     end
 
-    def audit(action, key, details = {})
-      AuditLog.record(action, key, by: current_user, **details)
+    def render_azure_error(error)
+      Rails.logger.error("discourse-apim: #{error.message}")
+      render_json_error(I18n.t("discourse_apim.errors.azure"), status: :bad_gateway)
     end
 
     def limit(name, most, period, user: current_user)

@@ -4,11 +4,9 @@ module DiscourseApim
   # Who to contact, for anyone who can see the dashboard. Nothing here changes what customers
   # can do or see, so all of them can keep notes.
   class FollowUpsController < BaseController
-    HIDE_FOR = { "month" => 1.month, "quarter" => 3.months, "year" => 1.year }
-
     skip_before_action :check_xhr, only: :page
     before_action :ensure_can_see_dashboard
-    before_action :find_key, except: %i[page index]
+    before_action :find_key, only: %i[restore remove_note]
 
     def page
       render "default/empty"
@@ -25,13 +23,14 @@ module DiscourseApim
     end
 
     def add_note
-      wait = HIDE_FOR[params[:hide_for]]
-      hide_until = TimeWindows.today + wait if wait
-      note = @key.notes.new(user: current_user, text: params[:text].to_s.strip, hide_until:)
-      return render_json_error(note) if !note.save
-
-      @key.update!(follow_up_after: hide_until) if hide_until
-      render_notes(status: :created)
+      Key::AddNote.call(service_params) do
+        on_success { |key:| render_notes(key, status: :created) }
+        on_failed_contract { |contract| render_problem(contract) }
+        on_failed_policy(:can_see_dashboard) { raise Discourse::NotFound }
+        on_model_not_found(:key) { raise Discourse::NotFound }
+        on_model_errors(:note) { |note| render_problem(note) }
+        on_failure { render json: failed_json, status: :unprocessable_entity }
+      end
     end
 
     def remove_note
@@ -39,13 +38,13 @@ module DiscourseApim
       raise Discourse::InvalidAccess if !note.removable_by?(guardian)
 
       note.destroy!
-      render_notes
+      render_notes(@key)
     end
 
     private
 
-    def render_notes(status: :ok)
-      render json: { notes: serialize_data(@key.notes.latest_first, NoteSerializer) }, status:
+    def render_notes(key, status: :ok)
+      render json: { notes: serialize_data(key.notes.latest_first, NoteSerializer) }, status:
     end
 
     def find_key

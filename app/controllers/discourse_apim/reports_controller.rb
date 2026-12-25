@@ -29,38 +29,17 @@ module DiscourseApim
     end
 
     def add_mailbox
-      if !@owner.is_a?(Group) || !guardian.can_manage_apim_owner?(@owner)
-        raise Discourse::InvalidAccess
-      end
-
-      mailboxes = Recipient.for_owner(@owner).mailboxes
-      email = params.require(:email).to_s.strip.downcase
-      recipient = mailboxes.find_by(email: email)
-
-      if !recipient
-        if mailboxes.count >= Recipient::MAX_MAILBOXES
-          return(
-            render_json_error(
-              I18n.t("discourse_apim.errors.too_many_mailboxes", count: Recipient::MAX_MAILBOXES),
-            )
-          )
+      Recipient::AddMailbox.call(service_params.deep_merge(owner: @owner)) do
+        on_success do |mailbox:|
+          status = mailbox.previously_new_record? ? :created : :ok
+          render json: OwnerPage.new(@owner, guardian).reports, status:
         end
-
-        recipient =
-          mailboxes.new(
-            email: email,
-            owner_group_id: @owner.id,
-            frequency: SiteSetting.discourse_apim_default_report_frequency,
-            invited_by_id: current_user.id,
-          )
-        return render_json_error(recipient) if !recipient.save
+        on_failed_contract { |contract| render_problem(contract) }
+        on_failed_policy(:can_manage_group) { raise Discourse::InvalidAccess }
+        on_failed_policy(:has_room) { render_problem(too_many_mailboxes) }
+        on_model_errors(:mailbox) { |mailbox| render_problem(mailbox) }
+        on_failure { render json: failed_json, status: :unprocessable_entity }
       end
-
-      if !recipient.confirmed_at
-        ::Jobs.enqueue(::Jobs::DiscourseApim::SendMailboxConfirmation, recipient_id: recipient.id)
-      end
-      status = recipient.previously_new_record? ? :created : :ok
-      render json: OwnerPage.new(@owner, guardian).reports, status:
     end
 
     def remove_mailbox
@@ -70,6 +49,10 @@ module DiscourseApim
     end
 
     private
+
+    def too_many_mailboxes
+      I18n.t("discourse_apim.errors.too_many_mailboxes", count: Recipient::MAX_MAILBOXES)
+    end
 
     # Admins can look at anyone's page, but not choose which emails they get
     def find_own_owner

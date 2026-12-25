@@ -121,13 +121,12 @@ RSpec.describe DiscourseApim::Sync do
     end
 
     it "are only read again if they've changed, or we have" do
-      DiscourseApim::DefinitionParser.any_instance.expects(:operations).never
+      calculate.update!(name: "As it was")
       described_class.new.catalogue
+      expect(calculate.reload.name).to eq("As it was")
 
-      stub_const(DiscourseApim::DefinitionParser, "VERSION", 1000) do
-        DiscourseApim::DefinitionParser.any_instance.expects(:operations).once.returns([])
-        described_class.new.catalogue
-      end
+      stub_const(DiscourseApim::DefinitionParser, "VERSION", 1000) { described_class.new.catalogue }
+      expect(calculate.reload.name).not_to eq("As it was")
     end
 
     it "are kept if Azure can't give us them, and forgotten with their API" do
@@ -661,7 +660,10 @@ RSpec.describe DiscourseApim::Sync do
     azure
       .stubs(:list_subscriptions)
       .with do
-        DiscourseApim::SignUp.new(newcomer, DiscourseApim::Plan.find_by(azure_id: "free")).run
+        DiscourseApim::Key::Action::FindOrCreate.call(
+          owner: newcomer,
+          plan: DiscourseApim::Plan.find_by(azure_id: "free"),
+        )
       end
       .returns(before)
     sync

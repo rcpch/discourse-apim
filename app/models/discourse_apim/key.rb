@@ -10,6 +10,12 @@ module DiscourseApim
     # What's been agreed about paying. Azure doesn't record it, so somebody here has to.
     ARRANGEMENTS = %w[paying free ours]
 
+    MAX_ORGANISATION_LENGTH = 200
+    MAX_PURPOSE_LENGTH = 2000
+
+    # Azure needs an email address for groups too, so we make one up
+    GROUP_EMAIL_HOST = "discourse-group-placeholders"
+
     NOT_INVITED = { invited_email: nil, invited_by_id: nil, invited_at: nil }
 
     belongs_to :user, optional: true
@@ -51,9 +57,9 @@ module DiscourseApim
               },
               allow_nil: true
     validates :arrangement, inclusion: { in: ARRANGEMENTS }, allow_nil: true
-    validates :organisation, length: { maximum: 200 }
+    validates :organisation, length: { maximum: MAX_ORGANISATION_LENGTH }
     validates :contact, format: { with: EmailAddressValidator.email_regex }, allow_nil: true
-    validates :purpose, length: { maximum: 2000 }
+    validates :purpose, length: { maximum: MAX_PURPOSE_LENGTH }
 
     before_save :keep_keys_out_of_details
     before_save :forget_invitation, if: :owner_changing?
@@ -95,6 +101,12 @@ module DiscourseApim
       group || user
     end
 
+    # nil is for nobody, which leaves it to be matched by email address again
+    def give_to(owner)
+      group = owner if owner.is_a?(Group)
+      assign_attributes(group:, user: (owner if !group), assigned: owner.present?)
+    end
+
     def owner_changing?
       will_save_change_to_user_id? || will_save_change_to_group_id?
     end
@@ -124,7 +136,7 @@ module DiscourseApim
     # nil if it's one we made up, as Azure needs an address for a group too
     def azure_contact
       email = azure_user_email.presence
-      email if email && email.exclude?("@#{SignUp::GROUP_EMAIL_HOST}.")
+      email if email && email.exclude?("@#{GROUP_EMAIL_HOST}.")
     end
 
     # What's been agreed for this key, or else for everyone on its plan. nil if nobody's said.
