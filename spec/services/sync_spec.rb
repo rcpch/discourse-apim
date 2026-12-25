@@ -550,11 +550,13 @@ RSpec.describe DiscourseApim::Sync do
     azure.add_account("other", email: "other@example.org")
     azure.record(sid, Time.now, success: 1)
     sync
+    key(sid).notices.suspended.create!(reason: "Unpaid", user: Fabricate(:admin))
     azure.subscriptions.delete(sid)
     sync
 
     expect(DiscourseApim::Key.pluck(:azure_id)).to eq(["free-other"])
     expect(DiscourseApim::Usage.count).to eq(0)
+    expect(DiscourseApim::OwnerNotice.count).to eq(0)
   end
 
   it "closes requests to move keys that are deleted from Azure" do
@@ -594,6 +596,46 @@ RSpec.describe DiscourseApim::Sync do
       name: "Paid",
       plan_changed_at: eq_time(Time.utc(2026, 12, 22, 14, 30)),
     )
+  end
+
+  it "leaves a key off if your team suspends it while it's asking Azure for the list" do
+    sync
+    before = azure.list_subscriptions.deep_dup
+    azure
+      .stubs(:list_subscriptions)
+      .with do
+        DiscourseApim::Key::Suspend.call(
+          guardian: Fabricate(:admin).guardian,
+          params: {
+            key_id: key(sid).id,
+            reason: "Your contract has ended.",
+          },
+        )
+      end
+      .returns(before)
+    sync
+    expect(key(sid)).to have_attributes(state: "suspended", notice: be_suspended)
+
+    azure.unstub(:list_subscriptions)
+    freeze_time 10.minutes.from_now
+    sync
+    expect(key(sid)).to have_attributes(state: "suspended", notice: be_suspended)
+  end
+
+  it "forgets why your team suspended a key once it's been turned back on in Azure" do
+    sync
+    DiscourseApim::Key::Suspend.call(
+      guardian: Fabricate(:admin).guardian,
+      params: {
+        key_id: key(sid).id,
+        reason: "Your contract has ended.",
+      },
+    )
+    azure.change_subscription_state(sid:, state: "active")
+    freeze_time 10.minutes.from_now
+    sync
+
+    expect(key(sid)).to have_attributes(state: "active", open_notices: [])
   end
 
   it "keeps a key that someone gets while it's asking Azure for the list" do

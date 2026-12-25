@@ -2,6 +2,7 @@ import {
   agreedWith,
   describeChange,
   describeLastCall,
+  formatDate,
   formatNumber,
   needsOwner,
   percentOf,
@@ -17,6 +18,12 @@ const HIGH_REJECTED_SHARE = 0.2;
 const agreedTag = (key) =>
   ["paying", "ours"].includes(agreedWith(key))
     ? t(`agreed.${agreedWith(key)}`)
+    : null;
+const replaceTag = ({ notice }) =>
+  notice?.kind === "replacement_due"
+    ? t(`dashboard.${notice.overdue ? "not_replaced" : "replace_by"}`, {
+        date: formatDate(notice.due_on),
+      })
     : null;
 const calls = (key) => t("dashboard.calls", { calls: formatNumber(key.calls) });
 const change = (key) =>
@@ -44,11 +51,11 @@ export default <template>
       </button>
       <span class="apim-table__about">
         {{whoAndWhat @apiKey}}
-        {{#let (agreedTag @apiKey) as |tag|}}
+        {{#each (array (agreedTag @apiKey) (replaceTag @apiKey)) as |tag|}}
           {{#if tag}}
             <span class="apim-table__tag">{{tag}}</span>
           {{/if}}
-        {{/let}}
+        {{/each}}
         {{#if (needsOwner @apiKey)}}
           <span class="apim-table__tag">
             {{t "dashboard.filters.needs_owner"}}

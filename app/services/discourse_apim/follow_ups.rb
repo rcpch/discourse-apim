@@ -8,7 +8,7 @@ module DiscourseApim
 
     # The surest first. The last isn't a reason to contact them, but to find out what they've
     # agreed to.
-    REASONS = %w[asked blocked over_guide off_plan repeat busier unrecorded]
+    REASONS = %w[asked not_replaced blocked over_guide off_plan repeat busier unrecorded]
 
     # Compared with each of the 8 weeks up to 4 weeks ago. Leaving out the ones since then
     # keeps someone who's just gone live on the list for about a month, for your team to notice.
@@ -152,7 +152,8 @@ module DiscourseApim
     end
 
     def keys
-      @keys ||= Key.includes(:plan, :api, :user, :group, plan_request: :created_by).to_a
+      @keys ||=
+        Key.includes(:plan, :api, :user, :group, :open_notices, plan_request: :created_by).to_a
     end
 
     # The ones that customers are using
@@ -173,7 +174,8 @@ module DiscourseApim
 
       @reasons_by_key ||=
         begin
-          found = (asked + blocked + over_guide + off_plan + repeat + busier).group_by(&:key)
+          found = [asked, not_replaced, blocked, over_guide, off_plan, repeat, busier]
+          found = found.flatten.group_by(&:key)
           unrecorded_limits.each { |reason| found[reason.key] ||= [reason] }
           found.sort_by { |_, (reason)| [REASONS.index(reason.kind), -reason.size] }
         end
@@ -195,6 +197,26 @@ module DiscourseApim
               username: request.created_by.username,
               plan: request.plan,
               date: date(request.created_at.in_time_zone(TimeWindows.zone).to_date),
+            },
+          )
+        end
+    end
+
+    # Your team asked them to by a date, which has gone. Whoever's had longest comes first.
+    def not_replaced
+      theirs
+        .select { |key| key.notice&.overdue? }
+        .map do |key|
+          due_on = key.notice.due_on
+
+          Reason.new(
+            kind: "not_replaced",
+            key: key,
+            size: (TimeWindows.today - due_on).to_i,
+            sentences: ["not_replaced", ("not_replaced_yet" if key.replacing_since)],
+            facts: {
+              date: date(key.notice.created_at.in_time_zone(TimeWindows.zone).to_date),
+              due: date(due_on),
             },
           )
         end

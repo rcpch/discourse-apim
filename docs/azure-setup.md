@@ -52,7 +52,7 @@ Our own site is on an Azure machine, so this way has had less testing. Step 3 ch
 
 | Role | Lets the plugin |
 | --- | --- |
-| API Management Service Contributor | Read plans, APIs, customers and keys, create customers and keys, show and replace keys, and move keys to another plan |
+| API Management Service Contributor | Read plans, APIs, customers and keys, create customers and keys, show, replace and suspend keys, and move keys to another plan |
 | Monitoring Reader | Read the service's logs, for usage figures |
 
 New roles usually start working within 10 minutes, but for a virtual machine's identity [it can take several hours](https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identities-faq).

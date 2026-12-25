@@ -12,6 +12,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Alerts](#alerts)
 - [Reports](#reports)
 - [Replacing a key](#replacing-a-key)
+- [Suspending or replacing a customer's key](#suspending-or-replacing-a-customers-key)
 - [Asking for a different plan](#asking-for-a-different-plan)
 - [Keys people post](#keys-people-post)
 - [API reference](#api-reference)
@@ -97,7 +98,7 @@ People can get one key on each plan that's published in Azure and doesn't need a
 
 Each plan is shown with its limits, its APIs, and its description from Azure, which can be in Markdown or HTML. Check that they read well before you open the page to customers.
 
-If someone's key has been suspended in Azure, they can't get round it by asking for another on the same plan. If your team has moved it off that plan in Azure, or given it to somebody else, they can get another. The first carries on as it is.
+If someone's key has been suspended, they can't get round it by asking for another on the same plan. If your team has moved it off that plan in Azure, or given it to somebody else, they can get another. The first carries on as it is.
 
 ### What it's for
 
@@ -111,12 +112,13 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | --- | --- | --- | --- | --- | --- | --- |
 | See usage and status | Yes | Yes | Yes | Everyone's | Everyone's | Everyone's |
 | See the key itself | Yes | Yes | Yes | No | No | Groups' only |
-| Replace a key, or [ask for a different plan](#asking-for-a-different-plan) | Yes | Only if the group has no owners | Yes | No | No | Groups' only |
+| [Replace a key without downtime](#replacing-a-key), or [ask for a different plan](#asking-for-a-different-plan) | Yes | Only if the group has no owners | Yes | No | No | Groups' only |
 | Say what a key is for | Yes | Only if the group has no owners | Yes | No | Yes | Yes |
 | Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - | - |
 | Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | No | Yes |
 | See [who to contact](#who-to-contact), [customer health](#customer-health), [everyone's usage by month and year](#usage-by-month-and-year) and [API health](#api-health), and keep notes | No | No | No | Yes | Yes | Yes |
 | Choose who a key belongs to, say who's paying, set guides, hide plans, choose which ones customers can ask for | No | No | No | No | Yes | Yes |
+| [Suspend a key, replace it straight away, or ask its owner to](#suspending-or-replacing-a-customers-key) | No | No | No | No | Yes | Yes |
 | Answer customers who've asked for a different plan | No | No | No | No | [Only if they're moderators](#answering-a-request) | Yes |
 | [Contact lots of customers at once](#contacting-lots-of-customers-at-once) | No | No | No | By email | By email, or by message if they're moderators | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
@@ -125,9 +127,9 @@ Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager grou
 
 To [invite someone to have a key](#keys-your-customers-cant-see), managers also need to be in one of the groups that Discourse lets invite people, in `invite_allowed_groups`. Only admins can [invite lots of customers at once](#inviting-lots-of-customers-at-once).
 
-Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
+Anyone asking to see or replace a key on its own page has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 
-Creating, showing, replacing, moving and reassigning a key are recorded in the staff action log, as are inviting someone to have one and messaging lots of customers at once. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
+Creating, showing, replacing, suspending, moving and reassigning a key are recorded in the staff action log, as are asking for one to be replaced, inviting someone to have one and messaging lots of customers at once. So are changes to plans, guides, who's paying and the API reference, and downloads of the customer list, the customer health report and usage by month and year.
 
 [API reference](#who-can-see-it) says who can read about each API.
 
@@ -195,7 +197,7 @@ Limits that reset more than once a day, or never, are described on the page but 
 | Above its guide | It's passed a guide limit |
 | Not used lately | No calls for 90 days |
 | Not used yet | No calls since it was created |
-| Suspended | It's been turned off in Azure |
+| Suspended | It's been turned off, here or in Azure |
 | No usage figures yet | None have been copied from Azure |
 | Working normally | None of the above |
 
@@ -251,6 +253,26 @@ Azure gives every subscription two keys that both work. The plugin shows one, an
 2. **Turn off old key** asks Azure to change the old one, which stops working straight away. The new value becomes the next spare.
 
 Azure doesn't record which of the two a call used, so the plugin can't tell whether anything is still using the old one. It asks people to check first.
+
+## Suspending or replacing a customer's key
+
+Admins and managers can do this to any key. Open the customer from the dashboard, then choose one of these:
+
+| Choice | What happens |
+| --- | --- |
+| **Suspend key** | Azure rejects any calls made with it until you choose **Turn back on**. It's still the same key then, so they don't have to change anything in their systems |
+| **Replace key**, then **Ask them to replace it** | They're asked to [replace it themselves](#replacing-a-key) by a date you choose, so nothing has to stop working |
+| **Replace key**, then **Replace it now** | The old key stops working straight away, and so do their systems until they've put the new one in. It's for when the old key isn't safe |
+
+You have to say why. Whoever has the key here gets that in a message from your site, with the group in `discourse_apim_team_group` in it too, so that they can reply. Shared mailboxes get an email instead, unless they've chosen never to hear from you. The reason is on their API keys page as well, until there's nothing left for them to do.
+
+If nobody has the key here, or only your team does, you'll have to tell the customer yourself. You can't ask anyone to replace a key that has no owner.
+
+Everyone you've asked is listed on the dashboard under **Asked to replace**, and each one's details say whether they've started. If the date passes and they haven't finished, they're also listed under [who to contact](#who-to-contact). Nothing happens to the key by itself, so you can give them longer, replace it or suspend it. If it turns out that it doesn't need replacing, **Withdraw request** lets them know.
+
+**Replace it now** changes the spare too, as someone could have seen that in Azure. If the customer had already started replacing the key, it only turns off the old one, as they have the new one.
+
+You can also turn on a key that was suspended in Azure. One that's been cancelled there, or is waiting for approval, can only be changed in Azure.
 
 ## Asking for a different plan
 
@@ -347,7 +369,7 @@ If someone has no keys, they might have one that hasn't been given an owner here
 
 Members of `discourse_apim_team_group` who can see the dashboard get a notification when a key is:
 
-- created, replaced or moved to another plan here, and who by
+- created, replaced, suspended, turned back on or moved to another plan here, and who by
 - created, suspended, turned back on, moved to another plan or deleted in Azure
 - [posted here](#keys-people-post), and who by
 
@@ -418,11 +440,12 @@ A key you've pasted in isn't stored or logged, and it's left out of the page's a
 
 ## Who to contact
 
-The dashboard's second tab lists customers your team might want to talk to, each with the reason, a plan that would suit them, and an email or message to start from. Nothing is sent until one of you sends it. Apart from people who've asked for something, it's worked out from usage, so check before you get in touch.
+The dashboard's second tab lists customers your team might want to talk to, each with the reason, a plan that would suit them, and an email or message to start from. Nothing is sent until one of you sends it. Apart from the first two reasons, it's worked out from usage, so check before you get in touch.
 
 | Listed under | When |
 | --- | --- |
 | Asked for a different plan | They're waiting for [an answer](#answering-a-request) |
+| Haven't replaced their key | [Your team asked them to](#suspending-or-replacing-a-customers-key), by a date that's gone |
 | Reached their limit | Azure blocked any of their calls in the last 90 days because they'd used up their limit. They're left out if they also use another key that allows enough, as they might only be testing with this one |
 | Over their guide | They went over a guide limit this month, or in any of the three before |
 | Taken off their plan | Their key was made here for a plan but isn't on one now, has no limit, and made more calls in the last 30 days than that plan allows |
@@ -494,6 +517,7 @@ If an organisation has more than one line, open a key from each and type in the 
 | Suggestion | When |
 | --- | --- |
 | Answer their request | They've [asked for a different plan](#asking-for-a-different-plan) |
+| Ask them again to replace their key | They haven't, by the date [your team gave them](#suspending-or-replacing-a-customers-key) |
 | Offer a bigger plan | They reached their limit |
 | Talk about a bigger plan | They're over their guide |
 | Check what was agreed | They were taken off their plan |
@@ -504,7 +528,7 @@ If an organisation has more than one line, open a key from each and type in the 
 | Ask if they still need it | They've made no calls for 30 days. Not for free customers, who might only have been trying it |
 | Offer to help | A fifth or more of their calls in the last 30 days were rejected, and at least 20. Calls blocked at a limit don't count |
 
-The first six are the reasons for listing someone under [who to contact](#who-to-contact). Nothing is suggested about a key while it's been taken off that list.
+The first seven are the reasons for listing someone under [who to contact](#who-to-contact). Nothing is suggested about a key while it's been taken off that list.
 
 ## Usage by month and year
 
@@ -577,6 +601,7 @@ Discourse's database gets:
 - what each key is for and which organisation it's for
 - your team's notes about customers, which messages went to lots of them, who to write to, and who's paying
 - requests for a different plan, with why each customer wanted it and your answer
+- why your team suspended a key, replaced it or asked for that, and the date you gave
 - people's choices about reports, and your team's about plans, guides and examples
 
 It never holds the keys themselves. They're fetched from Azure when they're needed, and aren't put in emails, notifications or logs. It doesn't read the web addresses or contents of requests in Azure's logs, because they can contain personal data. The IP addresses they came from are [compared in Azure](#comparing-where-calls-come-from), and never copied here.
@@ -584,5 +609,6 @@ It never holds the keys themselves. They're fetched from Azure when they're need
 The plugin only changes things in Azure when:
 
 - someone gets a key, which creates a subscription, and a user if they don't have one
-- someone replaces a key, which changes the old one
+- someone replaces a key, which changes the old one, and the spare too if [your team does it for them](#suspending-or-replacing-a-customers-key)
+- your team suspends a key or turns it back on
 - your team approves a request for a different plan, which moves the subscription to another product.

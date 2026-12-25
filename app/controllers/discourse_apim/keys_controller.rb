@@ -55,6 +55,7 @@ module DiscourseApim
         details[:notes] = serialize_data(@key.notes.latest_first, NoteSerializer)
         details[:can_message] = @key.owner.present? &&
           guardian.can_send_private_message?(@key.owner)
+        details[:write_to] = EmailDomains.new.contact_for(@key)
         details[:invitation] = invitation if guardian.can_invite_apim_owner?
       end
       render json: details

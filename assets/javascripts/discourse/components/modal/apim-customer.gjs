@@ -24,6 +24,7 @@ import {
 import ApimAgreedSelect from "../apim/agreed-select.gjs";
 import ApimAllowance from "../apim/allowance.gjs";
 import ApimAskedForPlan from "../apim/asked-for-plan.gjs";
+import ApimKeyControl from "../apim/key-control.gjs";
 import ApimNotes from "../apim/notes.gjs";
 import ApimOwnerInvite from "../apim/owner-invite.gjs";
 import ApimStatus from "../apim/status.gjs";
@@ -151,8 +152,9 @@ export default class ApimCustomer extends Component {
     this.load();
   }
 
+  // For what isn't in the form, so keeps anything they've typed there
   @action
-  changeInvitation(apiKey, message) {
+  updateKey(apiKey, message) {
     return this.update(apiKey, message, Object.fromEntries(this.changes));
   }
 
@@ -266,12 +268,19 @@ export default class ApimCustomer extends Component {
             </dd>
           </dl>
 
+          <ApimKeyControl
+            @apiKey={{this.apiKey}}
+            @canManage={{@model.canManage}}
+            @onChange={{this.updateKey}}
+            @writeTo={{this.details.write_to}}
+          />
+
           {{#if @model.canManage}}
             {{#if (or this.apiKey.invited (needsOwner this.apiKey))}}
               <ApimOwnerInvite
                 @apiKey={{this.apiKey}}
                 @invitation={{this.details.invitation}}
-                @onChange={{this.changeInvitation}}
+                @onChange={{this.updateKey}}
               />
             {{/if}}
 

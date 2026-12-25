@@ -24,6 +24,7 @@ import ApimStaffHeader from "./staff-header.gjs";
 // Each customer is listed under the first of their reasons. The server has the same order.
 const KINDS = [
   "asked",
+  "not_replaced",
   "blocked",
   "over_guide",
   "off_plan",

@@ -47,6 +47,7 @@ const SHOW = {
   over_guide: (key) => key.status === "over_guide",
   needs_owner: needsOwner,
   invited: (key) => key.invited,
+  asked_to_replace: (key) => key.notice?.kind === "replacement_due",
   no_purpose: (key) => !key.purpose,
   idle: (key) => key.status === "idle",
   never_used: (key) => key.status === "never_used",

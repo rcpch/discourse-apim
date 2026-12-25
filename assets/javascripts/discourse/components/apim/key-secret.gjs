@@ -28,6 +28,14 @@ export default class ApimKeySecret extends Component {
     return `[data-key-id="${this.args.apiKey.id}"] .apim-show-key`;
   }
 
+  // It's what they've come to do, if your team has asked them to or someone could have the key
+  get replaceClass() {
+    const { leaked, notice } = this.args.apiKey;
+    return leaked?.seen || notice?.kind === "replacement_due"
+      ? "btn-primary"
+      : "btn-flat";
+  }
+
   get showIcon() {
     return this.secrets ? "far-eye-slash" : "far-eye";
   }
@@ -170,7 +178,7 @@ export default class ApimKeySecret extends Component {
           />
           {{#if @canManage}}
             <DButton
-              class="btn-flat apim-replace-key"
+              class="{{this.replaceClass}} apim-replace-key"
               @action={{this.startReplacing}}
               @icon="rotate"
               @label="discourse_apim.replace.start"

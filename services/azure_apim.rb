@@ -425,11 +425,13 @@ class AzureAPIM
 
   # Its keys stay the same, so nothing that uses them has to change
   def move_subscription(sid:, product:)
-    body = { properties: { scope: "/products/#{product}" } }
-    # Azure won't change one without this, which means whatever state it's in
-    headers = { "If-Match" => "*" }
+    change_subscription(sid, scope: "/products/#{product}")
+  end
 
-    request(Net::HTTP::Patch, "subscriptions/#{sid}", body: JSON.generate(body), headers: headers)
+  # Its keys only work while it's "active". Azure can email whoever it thinks has them, but only
+  # if we ask it to.
+  def change_subscription_state(sid:, state:)
+    change_subscription(sid, state: state)
   end
 
   def show_api_keys(sid:)
@@ -599,6 +601,14 @@ class AzureAPIM
   end
 
   private
+
+  def change_subscription(sid, properties)
+    body = JSON.generate(properties: properties)
+    # Azure won't change one without this, which means whatever state it's in
+    headers = { "If-Match" => "*" }
+
+    request(Net::HTTP::Patch, "subscriptions/#{sid}", body: body, headers: headers)
+  end
 
   def report(name, from, to, only: {}, **params)
     # It can only be asked for times up to and including the last one, in whole seconds

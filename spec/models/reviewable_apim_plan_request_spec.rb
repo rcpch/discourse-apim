@@ -153,7 +153,7 @@ RSpec.describe ReviewableApimPlanRequest do
         plan_request
         clinic_key.update!(state: "suspended")
 
-        expect_problem("This key has been turned off in Azure, so it can't be moved.")
+        expect_problem("This key has been turned off, so it can't be moved.")
       end
 
       it "doesn't if the key has been deleted" do

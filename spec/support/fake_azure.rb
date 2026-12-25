@@ -167,6 +167,10 @@ class FakeAzure
     @subscriptions[sid]["properties"]["scope"] = "/products/#{product}"
   end
 
+  def change_subscription_state(sid:, state:)
+    @subscriptions[sid]["properties"]["state"] = state
+  end
+
   # Every service has a built-in one called "master"
   def show_api_keys(sid:)
     if sid != "master" && !@subscriptions.key?(sid)

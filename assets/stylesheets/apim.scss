@@ -147,6 +147,10 @@
 
   &.--needs-attention {
     background: var(--danger-low);
+
+    .apim-quote {
+      border-color: var(--danger-low-mid);
+    }
   }
 }
 
@@ -1682,6 +1686,8 @@
   margin: 0;
 }
 
+.apim-key-control,
+.apim-key-notice,
 .apim-owner-invite,
 .apim-plan-request {
   display: flex;

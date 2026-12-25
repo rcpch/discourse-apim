@@ -47,7 +47,7 @@ s/lint
 
 These run in Discourse's development container, and never contact Azure.
 
-A development site might be connected to a real service, though. Looking around it is safe, but getting, giving, replacing or moving a key there affects real customers. For anything that writes, use [a test service](docs/test-apim-runbook.md).
+A development site might be connected to a real service, though. Looking around it is safe, but getting, giving, replacing, suspending or moving a key there affects real customers. For anything that writes, use [a test service](docs/test-apim-runbook.md).
 
 If a change affects who can see or use something, test it as a visitor, a member, someone in the key's group, and staff. When you fix a bug, [look for the same mistake elsewhere](https://github.com/pacharanero/house-style/blob/main/agents.md#fix-the-class-not-just-the-instance).
 

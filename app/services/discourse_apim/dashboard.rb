@@ -120,7 +120,7 @@ module DiscourseApim
     end
 
     def with_details(keys)
-      keys.includes(:plan, :api, :user, :group, plan_request: :created_by).to_a
+      keys.includes(:plan, :api, :user, :group, open_notices: :user, plan_request: :created_by).to_a
     end
 
     def domains
@@ -150,6 +150,9 @@ module DiscourseApim
         invited: (invited(key) if invitees.waiting?(key)),
         invite_email: invitees.email_for(key),
         plan_request: plan_request(key),
+        state: key.state,
+        notice: notice(key),
+        replacing_since: key.replacing_since,
         azure_name: key.azure_user_name,
         azure_email: key.azure_contact,
         contact: key.contact,
@@ -190,6 +193,12 @@ module DiscourseApim
     # Whoever will own it once they've joined
     def invited(key)
       { email: key.invited_email, at: key.invited_at }
+    end
+
+    # nil unless somebody's said why it's been turned off or needs replacing
+    def notice(key)
+      return if !key.notice
+      OwnerNoticeSerializer.new(key.notice, scope: @guardian, root: false).as_json
     end
 
     # nil unless they're waiting for an answer

@@ -342,6 +342,52 @@ RSpec.describe DiscourseApim::FollowUps do
     end
   end
 
+  describe "customers who haven't replaced a key by the date your team asked them to" do
+    let(:clinic_key) { key("free-clinic") }
+
+    before do
+      clinic_key.notices.replacement_due.create!(
+        reason: "It's an old one",
+        due_on: Date.new(2026, 12, 22),
+        user: admin,
+        created_at: Time.utc(2026, 11, 30, 9),
+      )
+    end
+
+    it "are listed from the day after" do
+      expect(found).to be_empty
+
+      freeze_time Time.utc(2026, 12, 23, 9)
+      expect(list[:customers].sole).to include(
+        kind: "not_replaced",
+        reasons: [
+          "Your team asked them on 30 November to replace their key by 22 December, " \
+            "and they haven't.",
+        ],
+        suggestion: nil,
+        draft: {
+          title: "Your API key still needs replacing",
+          body: include("We asked you to replace your API key by 22 December"),
+        },
+      )
+
+      clinic_key.update!(replacing_since: 1.week.ago)
+      expect(list[:customers].sole[:reasons].sole).to end_with(
+        "They have the new key, but haven't turned the old one off.",
+      )
+    end
+
+    it "aren't listed once they've replaced it, or it's been turned off" do
+      freeze_time Time.utc(2026, 12, 23, 9)
+      clinic_key.update!(state: "suspended")
+      expect(found).to be_empty
+
+      clinic_key.update!(state: "active")
+      clinic_key.finish_replacing
+      expect(found).to be_empty
+    end
+  end
+
   it "adds up calls by what's been agreed" do
     add_calls("free-clinic", 1, 10)
     add_calls("paid-council", 1, 20)

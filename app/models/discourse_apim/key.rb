@@ -31,6 +31,10 @@ module DiscourseApim
     has_many :call_errors, class_name: "DiscourseApim::CallError", dependent: :delete_all
     has_many :endpoint_usages, class_name: "DiscourseApim::EndpointUsage", dependent: :delete_all
     has_many :notes, class_name: "DiscourseApim::Note", dependent: :delete_all
+    has_many :notices, class_name: "DiscourseApim::OwnerNotice", dependent: :delete_all
+    has_many :open_notices,
+             -> { where(resolved_at: nil).order(:id) },
+             class_name: "DiscourseApim::OwnerNotice"
     # One that's still waiting for an answer
     has_one :plan_request, -> { pending }, class_name: "ReviewableApimPlanRequest", as: :target
 
@@ -150,6 +154,11 @@ module DiscourseApim
       state == "active"
     end
 
+    # What its owner most needs to know. Once it's been turned off, they can't replace it.
+    def notice
+      open_notices.reverse.find { |notice| notice.suspended? != active? }
+    end
+
     # What it's for, rather than whose it is
     def name
       plan&.name || api&.name || I18n.t("discourse_apim.all_apis")
@@ -174,21 +183,24 @@ module DiscourseApim
       update!(fingerprints: Fingerprints.of_both(secrets), fingerprinted_at: Time.now)
     end
 
-    # For when the one they were using has been turned off
-    def finish_replacing
+    # For when the one they were using has been turned off. If its spare has been replaced as
+    # well, say so.
+    def finish_replacing(slots = [active_slot])
+      old = fingerprints.values_at(*slots.map { |slot| SLOTS.index(slot) })
       update!(
         active_slot: spare_slot,
         replacing_since: nil,
-        fingerprints: fingerprints - [fingerprints[SLOTS.index(active_slot)]],
+        fingerprints: fingerprints - old,
         # So that the next update looks at its replacement
         fingerprinted_at: nil,
       )
-      resolve_leaks
+      leaks.where("details->>'fingerprint' IN (?)", old).update_all(resolved_at: Time.now)
+      notices.resolve
     end
 
-    # It doesn't matter who's seen a key once it's been turned off
+    # It doesn't matter who's seen a key once it's been turned off, which could have been in
+    # Azure. Does nothing until we've read the ones it has now.
     def resolve_leaks
-      leaks = alerts.open.where(kind: "leaked")
       leaks
         .where.not("details->>'fingerprint' IN (?)", fingerprints)
         .update_all(resolved_at: Time.now)
@@ -209,6 +221,12 @@ module DiscourseApim
           .between(from, to)
           .pick(Arel.sql("SUM(#{Usage::TOTAL})"), Arel.sql("SUM(#{Usage::REJECTED})"))
       total.to_i.zero? ? 0 : rejected.to_f / total
+    end
+
+    private
+
+    def leaks
+      alerts.open.where(kind: "leaked")
     end
   end
 end

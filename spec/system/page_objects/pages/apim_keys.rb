@@ -4,6 +4,7 @@ module PageObjects
   module Pages
     class ApimKeys < PageObjects::Pages::Base
       API_PROBLEM = ".apim-key [data-api-problem]"
+      NOTICE = ".apim-key-notice"
 
       def visit_for(user)
         visit("/u/#{user.username}/apim")
@@ -33,6 +34,18 @@ module PageObjects
         self
       end
 
+      def start_replacing_key
+        click_button("Replace key")
+        PageObjects::Components::Dialog.new.click_yes
+        self
+      end
+
+      def turn_off_old_key
+        click_button("Turn off old key")
+        PageObjects::Components::Dialog.new.click_danger
+        self
+      end
+
       def plan_form
         PageObjects::Components::FormKit.new(".apim-plan-request .form-kit")
       end
@@ -48,6 +61,15 @@ module PageObjects
 
       def has_no_advice?(text)
         has_no_css?(".apim-advice", text: text)
+      end
+
+      # What your team has done about it or asked for, and why
+      def has_notice?(text, reason)
+        has_css?(NOTICE, text: /#{Regexp.escape(text)}.*#{Regexp.escape(reason)}/m)
+      end
+
+      def has_no_notice?
+        has_css?(".apim-key") && has_no_css?(NOTICE)
       end
 
       def has_api_problem?(text)

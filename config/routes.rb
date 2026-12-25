@@ -7,6 +7,12 @@ DiscourseApim::Engine.routes.draw do
   post "/dashboard/refresh" => "dashboard#refresh"
   post "/dashboard/key-searches" => "key_searches#create"
   put "/dashboard/keys/:id" => "dashboard#update_key"
+  put "/dashboard/keys/:key_id/suspend" => "customer_keys#suspend"
+  put "/dashboard/keys/:key_id/reactivate" => "customer_keys#reactivate"
+  put "/dashboard/keys/:key_id/replace" => "customer_keys#replace"
+  post "/dashboard/keys/:key_id/replacement-request" => "customer_keys#ask_for_replacement"
+  delete "/dashboard/keys/:key_id/replacement-request" =>
+           "customer_keys#stop_asking_for_replacement"
   get "/dashboard/messages/new" => "messages#new", :defaults => { format: :json }
   post "/dashboard/messages" => "messages#create"
   post "/dashboard/invites" => "owner_invites#bulk_create"

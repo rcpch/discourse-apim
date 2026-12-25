@@ -84,7 +84,10 @@ module DiscourseApim
 
     def owned
       @owned ||=
-        Key.owned_by(@owner).includes(:plan, :api, :user, :group, plan_request: :created_by).to_a
+        Key
+          .owned_by(@owner)
+          .includes(:plan, :api, :user, :group, :open_notices, plan_request: :created_by)
+          .to_a
     end
 
     def keys
@@ -135,6 +138,7 @@ module DiscourseApim
         apis: apis_for(key, apis),
         replacing_since: key.replacing_since,
         leaked: stats.leaked,
+        notice: notice(key),
         can_reveal: key.active? && @guardian.can_reveal_apim_key?(key),
         plan_request: plan_request(key),
         plans_to_request: plans_to_request(key),
@@ -148,6 +152,12 @@ module DiscourseApim
       @api_health ||= ApiHealth.for(Api.where(azure_id: owned.flat_map(&:api_ids)))
       problems = @api_health.values_at(*key.api_ids).compact.filter_map(&:problem)
       serialize(problems, ApiProblemSerializer, key: key)
+    end
+
+    # nil unless your team has done something about it, or asked them to
+    def notice(key)
+      return if !key.notice
+      OwnerNoticeSerializer.new(key.notice, scope: @guardian, root: false).as_json
     end
 
     # nil unless they're waiting for an answer

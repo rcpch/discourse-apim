@@ -170,7 +170,9 @@ In the plugin's settings, fill in the service name, subscription ID and resource
 
 4. A few minutes later, press **Refresh** on the dashboard. The first logs can take up to two hours to arrive in a new workspace.
 5. On the dashboard, open the Standard plan and let customers ask to move to it. Ask for it on your own page, then approve that in Discourse's review queue. Your key should start working again straight away, as Standard has no limit.
-6. In the API reference, open **Say hello** and send a request from the page. As an admin you can always do that. To let other people, turn it on there.
+6. Open your key on the dashboard and choose **Suspend key**. Calls with it should be rejected, and you should get a message saying why. We don't know whether Azure logs whose key those calls had, so a few minutes later see if they've been added to your key's rejected calls. Then turn it back on.
+7. Choose **Replace key**, then **Replace it now**. The key you've been using should stop working, and your page should have a new one that does.
+8. In the API reference, open **Say hello** and send a request from the page. As an admin you can always do that. To let other people, turn it on there.
 
 ## 7. Delete it
 

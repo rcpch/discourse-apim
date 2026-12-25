@@ -136,19 +136,21 @@ module DiscourseApim
         raise AzureAPIMError.new("Azure says there are no subscriptions")
       end
 
-      # Or move one to another plan, and the answer would still have the old one
-      moved = Key.where(plan_changed_at: @now..).pluck(:azure_id)
+      # Or move one to another plan or turn one off, and the answer would have how it was before
+      changed =
+        Key.where(plan_changed_at: @now..).or(Key.where(state_changed_at: @now..)).pluck(:azure_id)
       current =
         subscriptions.reject do |subscription|
-          [BuiltInKey::AZURE_ID, *moved].include?(subscription["name"])
+          [BuiltInKey::AZURE_ID, *changed].include?(subscription["name"])
         end
       rows = current.map { |subscription| key_attributes(subscription, users) }
       before = keys_by_azure_id
-      replace(Key, rows, known: Key.where(id: known).where.not(azure_id: moved))
-      [Usage, CallError, EndpointUsage, Alert, Note].each do |model|
+      replace(Key, rows, known: Key.where(id: known).where.not(azure_id: changed))
+      [Usage, CallError, EndpointUsage, Alert, Note, OwnerNotice].each do |model|
         model.where.not(key_id: Key.select(:id)).delete_all
       end
       ReviewableApimPlanRequest.close_for_deleted_keys
+      OwnerNotice.resolve_finished
       Owners.new(users.values).update
       after = keys_by_azure_id
       note_moves(before, after)

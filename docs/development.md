@@ -51,7 +51,9 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
-| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, moves it to another plan if they ask, messages lots of customers at once, and works out whose key one is |
+| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, moves it to another plan if they ask, suspends or replaces it, messages lots of customers at once, and works out whose key one is |
+| `app/models/discourse_apim/owner_notice.rb` | Why your team suspended a key, replaced it or asked for that, for as long as its owner needs to know |
+| `app/services/discourse_apim/owner_message.rb` | What the owner is told about it |
 | `app/models/reviewable_apim_plan_request.rb` | A request for a different plan in Discourse's review queue, and the answer that's sent |
 | `app/services/discourse_apim/audit_log.rb` | What's put in the staff action log |
 | `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |

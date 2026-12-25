@@ -81,12 +81,27 @@ module DiscourseApim
         locals = {
           heading: t("alert.#{kind}.heading", **facts),
           paragraphs: [t("alert.#{kind}.text", **facts), t("alert.#{kind}.action", **facts)],
-          about: [group_name(recipient), key.name, key.azure_id].compact.join(", "),
+          about: about_key(recipient, key),
           url: url(recipient),
           button: t("alert.button"),
         }
 
         deliver_to(recipient, t("alert.#{kind}.subject", **facts), "alert", locals, footer: "alert")
+      end
+    end
+
+    # Something your team has done about a key, for a shared mailbox
+    def owner_message(recipient, key, title:, paragraphs:)
+      I18n.with_locale(recipient.locale) do
+        locals = {
+          heading: title,
+          paragraphs: [*paragraphs, t("questions.contact")],
+          about: about_key(recipient, key),
+          url: url(recipient),
+          button: t("alert.button"),
+        }
+
+        deliver_to(recipient, title, "alert", locals, footer: "alert")
       end
     end
 
@@ -119,6 +134,10 @@ module DiscourseApim
     # People can be in several groups, so say which one it's about
     def group_name(recipient)
       recipient.owner_group&.then { |group| DiscourseApim.owner_name(group) }
+    end
+
+    def about_key(recipient, key)
+      [group_name(recipient), key.name, key.azure_id].compact.join(", ")
     end
 
     def deliver_to(recipient, subject, template, locals, footer: nil)

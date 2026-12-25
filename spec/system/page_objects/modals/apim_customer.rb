@@ -4,6 +4,7 @@ module PageObjects
   module Modals
     class ApimCustomer < PageObjects::Modals::Base
       MODAL_SELECTOR = ".apim-customer-modal"
+      KEY_NOTICE = "#{MODAL_SELECTOR} .apim-key-control.apim-advice"
       NOTE = "#{MODAL_SELECTOR} .apim-staff-note"
 
       def start_invitation
@@ -37,8 +38,55 @@ module PageObjects
         self
       end
 
+      def suspend_key(reason)
+        body.click_button("Suspend key")
+        key_form.field("reason").fill_in(reason)
+        key_form.submit
+        self
+      end
+
+      def turn_key_back_on
+        body.click_button("Turn back on")
+        PageObjects::Components::Dialog.new.click_yes
+        self
+      end
+
+      def ask_for_replacement(reason, by:)
+        body.click_button("Replace key")
+        key_form.field("due_on").fill_in(by.iso8601)
+        key_form.field("reason").fill_in(reason)
+        key_form.submit
+        self
+      end
+
+      def replace_key_now(reason)
+        body.click_button("Replace key")
+        key_form.field("what").select("now")
+        key_form.field("reason").fill_in(reason)
+        key_form.submit
+        self
+      end
+
+      def withdraw_replacement_request
+        body.click_button("Withdraw request")
+        self
+      end
+
+      def key_form
+        PageObjects::Components::FormKit.new(".apim-key-control .form-kit")
+      end
+
       def invitation
         PageObjects::Components::FormKit.new(".apim-owner-invite .form-kit")
+      end
+
+      # What's been done about the key, and why
+      def has_key_notice?(text, reason)
+        has_css?(KEY_NOTICE, text: /#{Regexp.escape(text)}.*#{Regexp.escape(reason)}/m)
+      end
+
+      def has_no_key_notice?
+        has_button?("Suspend key") && has_no_css?(KEY_NOTICE)
       end
 
       def has_flash?(text)

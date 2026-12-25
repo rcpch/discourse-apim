@@ -44,6 +44,59 @@ RSpec.describe DiscourseApim::Key do
     end
   end
 
+  describe "#notice" do
+    def add_notice(kind, **details)
+      clinic_key.notices.create!(kind:, reason: "Because", user: admin, **details)
+    end
+
+    it "is nil if there's nothing to say" do
+      add_notice("suspended", resolved_at: Time.now)
+
+      expect(clinic_key.notice).to be_nil
+    end
+
+    it "is the latest one while it's working" do
+      add_notice("replaced")
+      due = add_notice("replacement_due", due_on: 1.week.from_now)
+
+      expect(clinic_key.notice).to eq(due)
+    end
+
+    it "is only ever why it was turned off if it doesn't work" do
+      add_notice("replacement_due", due_on: 1.week.from_now)
+      clinic_key.update!(state: "suspended")
+      expect(clinic_key.reload.notice).to be_nil
+
+      suspended = add_notice("suspended")
+      expect(clinic_key.reload.notice).to eq(suspended)
+    end
+  end
+
+  describe "#resolve_leaks" do
+    before do
+      details = { fingerprint: "posted", seen: true, at: Time.now.iso8601 }
+      DiscourseApim::Alert.raise_once(clinic_key, "leaked", "today", details)
+    end
+
+    it "stops warning about a key that's been replaced" do
+      clinic_key.update!(fingerprints: %w[new spare])
+
+      expect { clinic_key.resolve_leaks }.to change { DiscourseApim::Alert.open.count }.to(0)
+    end
+
+    it "carries on if it's still one of theirs" do
+      clinic_key.update!(fingerprints: %w[new posted])
+
+      expect { clinic_key.resolve_leaks }.not_to change { DiscourseApim::Alert.open.count }
+    end
+
+    it "carries on if we haven't read the ones they have now" do
+      clinic_key.update!(fingerprints: [])
+
+      expect { clinic_key.resolve_leaks }.not_to change { DiscourseApim::Alert.open.count }
+    end
+  end
+
   describe "#save" do
     it "forgets who was invited when the key gets a different owner" do
       clinic_key.update!(group: Fabricate(:group))

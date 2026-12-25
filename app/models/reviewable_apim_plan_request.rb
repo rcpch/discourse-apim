@@ -128,7 +128,7 @@ class ReviewableApimPlanRequest < Reviewable
   # that they can reply to your team
   def send_answer(type, **details)
     team = DiscourseApim.team
-    questions = "discourse_apim.plan_request.#{team ? "reply" : "contact"}"
+    questions = "discourse_apim.questions.#{team ? "reply" : "contact"}"
 
     Jobs.enqueue(
       :send_system_message,

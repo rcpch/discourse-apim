@@ -1,21 +1,17 @@
 import Component from "@glimmer/component";
-import getURL from "discourse/lib/get-url";
 import {
   ago,
   explainApiProblem,
-  explainLeak,
   explainStatus,
   formatDate,
   t,
 } from "../../lib/apim.js";
 import ApimAllowance from "./allowance.gjs";
 import ApimAskForHelp from "./ask-for-help.gjs";
-import ApimConnection from "./connection.gjs";
 import ApimFirstCall from "./first-call.gjs";
 import ApimKeyAbout from "./key-about.gjs";
-import ApimKeySecret from "./key-secret.gjs";
+import ApimKeyAccess from "./key-access.gjs";
 import ApimPlanRequest from "./plan-request.gjs";
-import { describeLimits } from "./plans.gjs";
 import ApimStatus from "./status.gjs";
 import ApimUsage from "./usage.gjs";
 
@@ -31,6 +27,10 @@ const WITH_ADVICE = [
 export default class ApimKeyCard extends Component {
   // Stays once they've finished, so they can see that it worked
   firstCall = this.args.apiKey.first_call;
+
+  // If it needs replacing, that's what they've come to do. It stays there once they have, so
+  // that nothing moves.
+  accessFirst = Boolean(this.args.apiKey.leaked || this.args.apiKey.notice);
 
   get headingId() {
     return `apim-key-${this.args.apiKey.id}`;
@@ -65,16 +65,11 @@ export default class ApimKeyCard extends Component {
       : null;
   }
 
-  get leaked() {
-    return explainLeak("key", this.args.apiKey);
-  }
-
-  get private() {
-    return t("key.private", { name: this.args.owner.title });
-  }
-
-  get reference() {
-    return t("key.reference", { reference: this.args.apiKey.reference });
+  get suspended() {
+    const { active, notice } = this.args.apiKey;
+    return notice && !active
+      ? t("notice.suspended", { date: formatDate(notice.created_at) })
+      : null;
   }
 
   <template>
@@ -101,59 +96,45 @@ export default class ApimKeyCard extends Component {
         >{{explainApiProblem problem}}</p>
       {{/each}}
 
-      {{#if this.advice}}
+      {{#if this.suspended}}
+        <div class="apim-advice apim-key-notice" data-notice="suspended">
+          <p>{{this.suspended}}</p>
+          <p class="apim-quote">{{@apiKey.notice.reason}}</p>
+          <p>{{t "notice.if_wrong"}}</p>
+        </div>
+      {{else if this.advice}}
         <p
           class="apim-advice {{if @apiKey.needs_attention '--needs-attention'}}"
         >{{this.advice}}</p>
       {{/if}}
 
-      <ApimKeyAbout @apiKey={{@apiKey}} @canManage={{@owner.can_manage}} />
+      {{#let
+        (component ApimKeyAccess apiKey=@apiKey onReload=@onReload owner=@owner)
+        as |KeyAccess|
+      }}
+        {{#if (and @apiKey.active this.accessFirst)}}
+          <KeyAccess />
+        {{/if}}
 
-      {{#if @apiKey.allowance}}
-        <ApimAllowance
-          @allowance={{@apiKey.allowance}}
-          @knownFrom={{@apiKey.known_from}}
+        <ApimKeyAbout @apiKey={{@apiKey}} @canManage={{@owner.can_manage}} />
+
+        {{#if @apiKey.allowance}}
+          <ApimAllowance
+            @allowance={{@apiKey.allowance}}
+            @knownFrom={{@apiKey.known_from}}
+          />
+        {{/if}}
+
+        <ApimPlanRequest
+          @apiKey={{@apiKey}}
+          @canManage={{@owner.can_manage}}
+          @onChange={{@onReload}}
         />
-      {{/if}}
 
-      <ApimPlanRequest
-        @apiKey={{@apiKey}}
-        @canManage={{@owner.can_manage}}
-        @onChange={{@onReload}}
-      />
-
-      {{#if @apiKey.active}}
-        <div class="apim-key__secret">
-          {{#if this.leaked}}
-            <p
-              class="apim-advice {{if @apiKey.leaked.seen '--needs-attention'}}"
-            >{{this.leaked}}</p>
-          {{/if}}
-          {{#if @apiKey.can_reveal}}
-            <ApimKeySecret
-              @apiKey={{@apiKey}}
-              @canManage={{@owner.can_manage}}
-              @onReplace={{@onReload}}
-            />
-          {{else}}
-            <p class="apim-note">{{this.private}}</p>
-          {{/if}}
-
-          {{#if @apiKey.apis}}
-            <details class="apim-more">
-              <summary>{{t "connect.title"}}</summary>
-              {{#each @apiKey.apis as |api|}}
-                <h4><a href={{getURL api.path}}>{{api.name}}</a></h4>
-                <ApimConnection @api={{api}} />
-              {{/each}}
-              {{#each (describeLimits @apiKey) as |limit|}}
-                <p class="apim-note">{{limit}}</p>
-              {{/each}}
-              <p class="apim-note">{{this.reference}}</p>
-            </details>
-          {{/if}}
-        </div>
-      {{/if}}
+        {{#if (and @apiKey.active (not this.accessFirst))}}
+          <KeyAccess />
+        {{/if}}
+      {{/let}}
 
       {{#if this.firstCall}}
         <ApimFirstCall

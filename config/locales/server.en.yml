@@ -9,7 +9,7 @@ en:
     discourse_apim_azure_client_secret: "Only if this site isn't hosted in Azure: a client secret for that app registration. Leave blank to use the server's managed identity."
     discourse_apim_gateway_url: "Address people call your APIs on, if you use your own domain, such as https://api.example.com. Leave blank to use https://NAME.azure-api.net."
     discourse_apim_dashboard_groups: "Groups that can see the API dashboard: every customer, with their plan, usage, status and contact details. They can't see API keys. Admins always have access."
-    discourse_apim_manager_groups: "Groups that can also change things on the dashboard: who each key belongs to, what customers have agreed to, guide limits and which plans are on offer. They can give any key to anyone, including themselves, so choose people you'd trust with your customers' keys. They need to be able to see the dashboard too. Admins always can."
+    discourse_apim_manager_groups: "Groups that can also change things on the dashboard: who each key belongs to, what customers have agreed to, guide limits and which plans are on offer. They can suspend or replace any key, and give any key to anyone, including themselves, so choose people you'd trust with your customers' keys. They need to be able to see the dashboard too. Admins always can."
     discourse_apim_team_group: "Your API team. People with a key can ask for help, which starts a message to this group with the key's plan, usage and recent errors, but never the key. The group's own settings must let everyone message it. Leave blank to turn this off."
     discourse_apim_team_notices: "Tell your API team when a key is created, replaced, suspended, deleted or moved to another plan, someone posts one here, or an API is much slower than usual or failing. Only members who can see the API dashboard are told."
     discourse_apim_reference_groups: "Groups that can read the API reference, for the APIs in plans you offer. To let people read it without logging in, add anonymous_users, or everyone if that isn't there. Anyone with a key can always read about its APIs."
@@ -56,8 +56,6 @@ en:
     so_far: "%{period} so far"
     plan_request:
       title: "%{customer} asked for a different API plan"
-      reply: "If you have any questions, reply to this message."
-      contact: "If you have any questions, contact us."
       withdrawn: "They've withdrawn this request."
       approve_apim_plan:
         title: "Approve and move the key"
@@ -65,6 +63,31 @@ en:
       decline_apim_plan:
         title: "Turn down"
         completed: "Turned down, and we've told them why."
+    questions:
+      reply: "If you have any questions, reply to this message."
+      contact: "If you have any questions, contact us."
+    owner_message:
+      greeting: "Hello %{name},"
+      suspended:
+        title: "Your API key has been suspended"
+        text: "We've suspended your API key (%{key}), so any calls made with it are being rejected. This is why:"
+        action: "The key itself hasn't changed. If we turn it back on, everything that uses it will work again."
+      reactivated:
+        title: "Your API key is working again"
+        text: "We've turned your API key (%{key}) back on, so calls made with it work again."
+        action: "It's the same key, so you don't need to change anything in your systems."
+      replaced:
+        title: "We've replaced your API key"
+        text: "We've replaced your API key (%{key}), and the old one has stopped working. This is why:"
+        action: "Your new key is on your API keys page. Put it in every system that uses this API, as they won't work until you do."
+      replacement_due:
+        title: "Please replace your API key by %{date}"
+        text: "Please replace your API key (%{key}) by %{date}. This is why:"
+        action: "Nothing has to stop working. Choose 'Replace key' on your API keys page to get a new one. Both keys work until you turn the old one off, so you can update your systems first."
+      replacement_withdrawn:
+        title: "You don't need to replace your API key"
+        text: "We asked you to replace your API key (%{key}), but you don't need to any more."
+        action: "The one you're using will carry on working. If you've already started replacing it, you can still finish."
     invitation: "This is so that you can look after your API key (%{name}). You'll see how much it's used and any problems with it, and you can replace it if you need to."
     bulk_invitation: "This is so that you can look after your API key. You'll see how much it's used and any problems with it, and you can replace it if you need to."
     errors:
@@ -85,7 +108,11 @@ en:
       plan_not_offered: "That plan isn't on offer for this key any more."
       reason_missing: "Say why, so that we can tell them."
       key_deleted: "This key has been deleted in Azure."
-      key_not_working: "This key has been turned off in Azure, so it can't be moved."
+      key_not_working: "This key has been turned off, so it can't be moved."
+      already_off: "This key has already been turned off."
+      already_on: "This key is already working."
+      nobody_to_ask: "Nobody has this key here any more, so there's nobody to ask."
+      not_asked: "This key has been replaced, or somebody else has withdrawn the request."
       plan_deleted: "This plan has been deleted in Azure."
       plan_covers_less: "%{plan} doesn't have every API that this key can use now, so moving it would stop some of their calls from working."
       not_moved: "Azure didn't move the key: %{error}"
@@ -112,6 +139,8 @@ en:
         one: "%{count} day"
         other: "%{count} days"
       asked: "%{username} asked to move to %{plan} on %{date}."
+      not_replaced: "Your team asked them on %{date} to replace their key by %{due}, and they haven't."
+      not_replaced_yet: "They have the new key, but haven't turned the old one off."
       blocked:
         one: "%{calls} call was blocked on %{date}, because their limit had been reached. They need about %{needs} calls a month."
         other: "%{calls} calls were blocked on %{days} of the last 90, because their limit had been reached. The latest was on %{date}. They need about %{needs} calls a month."
@@ -140,6 +169,9 @@ en:
         asked:
           title: "Moving your API key to %{plan}"
           body: "Hello,\n\nThank you for asking to move your API key to our %{plan} plan.\n\nBefore we do that, can we talk about what you need?\n"
+        not_replaced:
+          title: "Your API key still needs replacing"
+          body: "Hello,\n\nWe asked you to replace your API key by %{due}, and it still needs doing.\n\nIs there anything we can help with?\n"
         blocked:
           title: "Your API key reached its limit"
           body:
@@ -160,6 +192,8 @@ en:
     next_steps:
       asked:
         title: "Answer their request"
+      not_replaced:
+        title: "Ask them again to replace their key"
       blocked:
         title: "Offer a bigger plan"
       over_guide:

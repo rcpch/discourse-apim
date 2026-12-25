@@ -42,6 +42,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - See how each API is doing: how many calls work, how long they take compared with usual, and every problem in the last year. Hear about it when one starts failing or slows down.
 - Record who's paying, which Azure doesn't, and keep notes about each customer.
 - Approve or turn down requests for a different plan in Discourse's review queue. Approving one moves the key in Azure.
+- Suspend a key, or replace one that isn't safe any more. If there's no hurry, ask its owner to replace it by a date, and see who has. They're told why each time.
 - See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
 - Find customers by plan, API, how many calls they make or whether they pay. Then download the list, or share a link to it.
@@ -94,7 +95,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 5. Under **Customer can't see it**, give each key to the person or group it's for, or invite people by email to have theirs. Admins can invite everyone on the list at once. Set any guide limits, and choose which plans customers can ask to move to. Under **Who to contact**, say who's paying and which keys are your own.
 6. Open **API reference** in the sidebar. Save an example for any endpoint that needs a better one, and choose which endpoints people can send requests to from there.
 7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys and problems with APIs. If other people should see the dashboard or make changes on it, choose their groups too.
-8. When you're happy with what you see, turn on reports and alerts. Until you do, the only emails are invitations and messages that you send yourself, and answers to people who've asked for a different plan.
+8. When you're happy with what you see, turn on reports and alerts. Until you do, the only emails are invitations and messages that you send yourself, answers to people who've asked for a different plan, and your reasons for suspending or replacing someone's key.
 
 ## Settings
 
@@ -107,7 +108,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 | `discourse_apim_azure_tenant_id`, `_client_id` and `_client_secret` | How to sign in to Azure, if your site isn't hosted there | |
 | `discourse_apim_gateway_url` | Where people call your APIs, if you use your own domain | Azure's address |
 | `discourse_apim_dashboard_groups` | Groups that can see the dashboard. Admins always can. | Admins |
-| `discourse_apim_manager_groups` | Groups that can also make changes on it, such as who owns each key and who's paying | Admins |
+| `discourse_apim_manager_groups` | Groups that can also make changes on it, such as who owns each key and who's paying, and suspend or replace keys | Admins |
 | `discourse_apim_team_group` | The group that looks after your APIs. People can ask it for help. | None |
 | `discourse_apim_team_notices` | Tell that group about changes to keys, and problems with APIs | On |
 | `discourse_apim_reference_groups` | Groups that can read the API reference | Everyone with an account |
@@ -126,7 +127,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 
 ## Good to know
 
-- Keys aren't stored in Discourse, or put in emails or logs. They're fetched from Azure each time they're needed. Creating, showing, replacing, moving and reassigning keys is recorded in the staff action log.
+- Keys aren't stored in Discourse, or put in emails or logs. They're fetched from Azure each time they're needed. Creating, showing, replacing, suspending, moving and reassigning keys is recorded in the staff action log.
 - The dashboard never shows keys. Admins can see a group's key on the group's page, but never a person's.
 - Azure decides what's blocked. If a plan has a quota in Azure, people see that limit. Guide limits set here are only ever shown.
 - IP addresses never reach Discourse. If you choose to use them to notice one customer with several keys, Azure compares the addresses in its own logs and says which keys match.

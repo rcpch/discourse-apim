@@ -72,11 +72,11 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [~] **R70 - Status and incidents** - customers see on their keys page when an API they use is slow or failing, and the team gets a notification. Still to do: a public page with availability and response times, and a banner for planned maintenance.
 - [x] **R51 - Request a different plan** - customers ask from the key page, for the plans the team has chosen to offer that way. The team answers from Discourse's review queue. Approving a request moves the key in Azure, and the key itself stays the same.
 - [x] **R47 - Find a key's owner** - paste a key into the dashboard's search to see whose it is and whether it still works, with their plan and usage. For support, and for when a key turns up somewhere it shouldn't. Azure's subscription IDs can be searched for too.
-- [ ] **R44 - Suspend or replace any key** - for staff, with a reason that is sent to the owner.
+- [x] **R44 - Suspend or replace any key** - the team can suspend a key and turn it back on, replace one that isn't safe, or ask its owner to replace it by a date. The owner is told why. The dashboard lists everyone who's been asked, and says who to contact again once the date has gone.
 - [x] **R72 - Customer details beside support topics** - the team sees the plan, usage and any problems of whoever started a topic, above the posts and on user cards. If someone has no keys, it suggests ones with no owner from the same email domain.
 - [x] **R49 - List consumers by tier and usage band** - the dashboard filters by plan, API, number of calls, who's paying and status, such as near a limit or not used lately. A filtered list can be downloaded, bookmarked or shared.
 - [x] **R50 - Bulk contact** - the team can write to everyone on a filtered list from the dashboard, such as everyone who can use one API. People and groups with an account get a message each, so they can't see who else had one, and the team gets email addresses for the rest. Each message is listed with the notes about that customer.
-- [x] **R52 - Audit log** - every action that affects access (creating, showing, replacing, moving and reassigning keys, and changing plans) is in Discourse's staff action log. New actions need to do the same.
+- [x] **R52 - Audit log** - every action that affects access (creating, showing, replacing, suspending, moving and reassigning keys, and changing plans) is in Discourse's staff action log. New actions need to do the same.
 
 ## Release 5 - Go further
 
