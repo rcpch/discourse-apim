@@ -1,7 +1,7 @@
 discourse_apim:
   discourse_apim_enabled:
     section: "discourse_apim_azure"
-    default: true
+    default: false
     client: true
   discourse_apim_azure_service_name:
     section: "discourse_apim_azure"

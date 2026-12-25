@@ -307,6 +307,7 @@ end
 
 module ApimHelpers
   def set_up_apim
+    SiteSetting.discourse_apim_enabled = true
     SiteSetting.discourse_apim_azure_service_name = "example"
     SiteSetting.discourse_apim_azure_subscription_id = "1"
     SiteSetting.discourse_apim_azure_resource_group_name = "group"

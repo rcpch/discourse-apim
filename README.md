@@ -93,7 +93,7 @@ People who use your APIs get their keys, see their usage and hear about problems
    ```
 
 2. In Azure, let your site manage the service and read its logs. [Setting up Azure](docs/azure-setup.md) has the commands.
-3. In your site's settings, at `/admin/plugins/discourse-apim/settings`, fill in the service name, subscription ID and resource group.
+3. In your site's settings, at `/admin/plugins/discourse-apim/settings`, fill in the service name, subscription ID and resource group, then turn on `discourse_apim_enabled`.
 4. Open **API dashboard** in the sidebar. The first update takes about a minute, or longer if your logs go back a long way or it can't read them.
 5. Under **Customer can't see it**, give each key to the person or group it's for, or invite people by email to have theirs. Admins can invite everyone on the list at once. Set any guide limits, and choose which plans customers can ask to move to. Under **Who to contact**, say who's paying and which keys are your own.
 6. Open **API reference** in the sidebar. Save an example for any endpoint that needs a better one, and choose which endpoints people can send requests to from there.
@@ -104,7 +104,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 
 | Setting | What it's for | Default |
 | --- | --- | --- |
-| `discourse_apim_enabled` | Turns the plugin on. Nothing appears until the next three are filled in. | On |
+| `discourse_apim_enabled` | Turns the plugin on. Nothing appears until the next three are filled in. | Off |
 | `discourse_apim_azure_service_name` | Your service's name, as in `https://NAME.azure-api.net` | |
 | `discourse_apim_azure_subscription_id` | The Azure subscription it's in | |
 | `discourse_apim_azure_resource_group_name` | The resource group it's in | |
