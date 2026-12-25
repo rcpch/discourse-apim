@@ -124,6 +124,22 @@ RSpec.describe DiscourseApim::AlertCheck do
     end
   end
 
+  it "keeps warning about a key that's been posted until it's replaced" do
+    freeze_time now
+    apim_key = make_key("k")
+    apim_key.update!(fingerprints: %w[posted spare])
+    DiscourseApim::Alert.raise_once(apim_key, "leaked", "today", "fingerprint" => "posted")
+
+    check(now + 3.weeks)
+    apim_key.update!(state: "suspended")
+    check(now + 4.weeks)
+    expect(DiscourseApim::Alert.open.pluck(:kind)).to eq(%w[leaked])
+
+    apim_key.update!(fingerprints: %w[spare new])
+    check(now + 5.weeks)
+    expect(DiscourseApim::Alert.open).to be_empty
+  end
+
   describe "errors" do
     let(:apim_key) { make_key("k") }
     let(:this_hour) { now.beginning_of_hour }

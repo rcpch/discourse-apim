@@ -147,7 +147,8 @@ module DiscourseApim
     end
 
     def resolve
-      open = Alert.open
+      # A key that's been posted isn't safe until it's replaced, however long that takes
+      open = Alert.open.where.not(kind: "leaked")
       open
         .where.not(key_id: @keys.keys)
         .or(open.where(created_at: ...(@now - STALE_AFTER)))
