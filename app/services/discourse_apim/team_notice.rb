@@ -14,7 +14,7 @@ module DiscourseApim
         key_name: key.name,
         customer: key.customer,
         username: by&.username,
-        path: kind == "deleted" ? "/apim" : "/apim?key=#{key.id}",
+        path: kind == "deleted" || !key.id ? "/apim" : "/apim?key=#{key.id}",
         **details,
       )
     end

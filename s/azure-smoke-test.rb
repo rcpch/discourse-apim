@@ -72,7 +72,7 @@ keys = check("List keys", "#{service}/subscriptions/read") { apim.list_subscript
 # Never the built-in key, which opens every API
 key =
   keys&.find do |k|
-    k["name"] != DiscourseApim::Sync::BUILT_IN_KEY && k.dig("properties", "ownerId").present?
+    k["name"] != DiscourseApim::BuiltInKey::AZURE_ID && k.dig("properties", "ownerId").present?
   end
 
 if key

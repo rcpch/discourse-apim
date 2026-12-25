@@ -14,6 +14,11 @@ module DiscourseApim
       OpenSSL::HMAC.hexdigest("SHA256", GlobalSetting.safe_secret_key_base, "apim-key:#{secret}")
     end
 
+    # Every key has a spare. This takes what Azure gives us when we ask for one.
+    def self.of_both(secrets)
+      Key::SLOTS.map { |slot| of(secrets["#{slot}Key"]) }
+    end
+
     def initialize(azure: AzureAPIM.instance)
       @azure = azure
     end
@@ -35,11 +40,14 @@ module DiscourseApim
 
     # In a different order each time, so that ones we can't read don't hold up the rest
     def stale
-      Key
-        .where(fingerprinted_at: nil)
-        .or(Key.where(fingerprinted_at: ...FRESH_FOR.ago))
-        .order("RANDOM()")
-        .limit(AT_ONCE)
+      keys =
+        Key
+          .where(fingerprinted_at: nil)
+          .or(Key.where(fingerprinted_at: ...FRESH_FOR.ago))
+          .order("RANDOM()")
+          .limit(AT_ONCE)
+      built_in = BuiltInKey.new
+      built_in.fingerprinted_since?(FRESH_FOR.ago) ? keys : [built_in, *keys]
     end
 
     # They depend on the site's own secret, which can change if it moves to another server
@@ -49,6 +57,7 @@ module DiscourseApim
 
     def start_again
       Key.update_all(fingerprints: [], fingerprinted_at: nil)
+      PluginStore.remove(Sync::STORE, BuiltInKey::STORED_AS)
       PluginStore.set(Sync::STORE, STORED_CHECK, self.class.of(STORED_CHECK))
     end
   end

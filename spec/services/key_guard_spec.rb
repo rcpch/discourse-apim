@@ -277,4 +277,35 @@ RSpec.describe DiscourseApim::KeyGuard do
       expect(told(helper)).to eq([["leaked", "/g/#{group.name}/apim"]])
     end
   end
+
+  describe "Azure's built-in key, which works for every API" do
+    fab!(:member, :user)
+    fab!(:team) { Fabricate(:group, users: [member]) }
+
+    let(:secret) { azure.secret("master", "secondary") }
+
+    before do
+      SiteSetting.discourse_apim_team_group = team.id
+      SiteSetting.discourse_apim_dashboard_groups = team.id.to_s
+    end
+
+    it "is taken out too, and the team is told once a day" do
+      posts = 2.times.map { create_post(user: helper, raw: "Azure's test page uses #{secret}") }
+
+      expect(posts.map(&:raw)).to all(eq("Azure's test page uses #{marker}"))
+      expect(told(helper)).to eq(posts.map { |post| ["leaked_by_you", post.topic.relative_url] })
+      expect(told(member)).to eq([%w[team.leaked /apim]])
+      expect(member.notifications.sole.data_hash).to include("key_name" => "Azure's built-in")
+      expect(leaks).to be_empty
+    end
+
+    it "needs replacing if people could have seen it" do
+      post = create_post(user: helper)
+      post.update_columns(raw: "Try #{secret}")
+      post.reload.revise(helper, { raw: "Try this: #{secret}" }, force_new_version: true)
+
+      expect(told(helper)).to eq([["leaked_seen", post.topic.relative_url]])
+      expect(told(member)).to eq([%w[team.leaked_seen /apim]])
+    end
+  end
 end

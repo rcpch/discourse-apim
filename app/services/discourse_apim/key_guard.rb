@@ -32,7 +32,7 @@ module DiscourseApim
       end
     end
 
-    # { key itself => our record of it }
+    # { key itself => our record of it, which is a BuiltInKey if it's Azure's own }
     def self.find(text)
       candidates =
         CANDIDATES
@@ -41,11 +41,12 @@ module DiscourseApim
           .index_by { |candidate| Fingerprints.of(candidate) }
       return {} if candidates.empty?
 
-      Key
-        .where("fingerprints && ARRAY[?]::varchar[]", candidates.keys)
-        .each_with_object({}) do |key, found|
-          candidates.slice(*key.fingerprints).each_value { |secret| found[secret] = key }
-        end
+      [
+        BuiltInKey.new,
+        *Key.where("fingerprints && ARRAY[?]::varchar[]", candidates.keys),
+      ].each_with_object({}) do |key, found|
+        candidates.slice(*key.fingerprints).each_value { |secret| found[secret] = key }
+      end
     end
 
     def self.remove(text, found)
@@ -78,6 +79,7 @@ module DiscourseApim
       seen = @before.include?(secret)
       poster = find_poster(seen)
       tell(poster, key, seen) if poster&.human? && !poster.staged?
+      return tell_team_about_built_in(key, poster, seen) if key.is_a?(BuiltInKey)
 
       fingerprint = Fingerprints.of(secret)
       details = {
@@ -94,6 +96,12 @@ module DiscourseApim
       TeamNotice.tell(alert.wording, key, by: poster)
     end
 
+    # Once a day too, but there's no customer to tell, or anything to keep an alert with
+    def tell_team_about_built_in(key, poster, seen)
+      return if !Discourse.redis.set("apim-built-in-key-posted", 1, ex: 1.day.to_i, nx: true)
+      TeamNotice.tell(seen ? "leaked_seen" : "leaked", key, by: poster)
+    end
+
     # If it was already there, whoever has just edited it might not be who posted it. For posts
     # waiting to be approved, it's who wrote them.
     def find_poster(seen)
@@ -104,13 +112,14 @@ module DiscourseApim
 
     def tell(poster, key, seen)
       theirs = poster.guardian.can_see_apim_owner?(key.owner)
+      # To have Azure's own, they must be able to get into Azure
+      can_replace = theirs || key.is_a?(BuiltInKey)
       notice = {
         notification_type: Notification.types[:discourse_apim_alert],
         user_id: poster.id,
         high_priority: true,
         data: {
-          # Only someone who can use the key can replace it
-          kind: seen && theirs ? "leaked_seen" : "leaked_by_you",
+          kind: seen && can_replace ? "leaked_seen" : "leaked_by_you",
           key_name: key.name,
           path: theirs ? DiscourseApim.owner_path(key.owner) : path,
         }.to_json,

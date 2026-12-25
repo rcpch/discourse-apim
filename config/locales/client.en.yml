@@ -336,7 +336,7 @@ en:
         given_title: "You've been given an API key"
         given: "API key is now yours"
         team:
-          title: "A customer's API key has changed"
+          title: "About an API key"
           created_by: "%{key_name} key created by %{username}"
           created: "%{key_name} key created in Azure"
           replaced_by: "%{key_name} key replaced by %{username}"

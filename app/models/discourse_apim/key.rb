@@ -170,8 +170,7 @@ module DiscourseApim
 
     # Takes what Azure gives us when we ask for a key
     def remember(secrets)
-      latest = SLOTS.map { |slot| Fingerprints.of(secrets["#{slot}Key"]) }
-      update!(fingerprints: latest, fingerprinted_at: Time.now)
+      update!(fingerprints: Fingerprints.of_both(secrets), fingerprinted_at: Time.now)
     end
 
     # For when the one they were using has been turned off

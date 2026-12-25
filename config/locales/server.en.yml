@@ -52,6 +52,7 @@ en:
         %{questions}
   discourse_apim:
     all_apis: "All APIs"
+    built_in_key: "Azure's built-in"
     so_far: "%{period} so far"
     plan_request:
       title: "%{customer} asked for a different API plan"

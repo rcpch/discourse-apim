@@ -291,7 +291,7 @@ It doesn't look in:
 - drafts, which only the person writing them can see
 - the original of a message sent by email, which Discourse keeps for the groups in `view_raw_email_allowed_groups` (admins and moderators, unless you change it)
 
-It recognises every key Azure makes. If you've set one yourself in Azure, it needs at least 16 characters, and no punctuation other than `-`, `_`, `+`, `/` or `=`.
+It recognises every key Azure makes, including your service's built-in one. That's the key Azure's own test console uses, and it works for every API, so if people could have read it in a post, replace it in the Azure portal, under **Subscriptions**. If you've set a key yourself in Azure, it needs at least 16 characters, and no punctuation other than `-`, `_`, `+`, `/` or `=`.
 
 ## API reference
 

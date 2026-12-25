@@ -23,9 +23,10 @@ abort "Fill in the plugin's Azure settings first." if !DiscourseApim.configured?
 
 # The plugin does this a few at a time, so it might not have finished yet
 unknown = DiscourseApim::Key.where(fingerprinted_at: nil)
-while (before = unknown.count) > 0
+loop do
+  before = unknown.count
   DiscourseApim::Fingerprints.new.update
-  break if unknown.count == before
+  break if [0, before].include?(unknown.count)
 end
 if unknown.exists?
   puts "Azure wouldn't show us these keys, so we can't look for them: #{unknown.pluck(:azure_id).join(", ")}"

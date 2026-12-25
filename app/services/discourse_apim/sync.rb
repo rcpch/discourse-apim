@@ -12,9 +12,6 @@ module DiscourseApim
     DAYS_AT_ONCE = 30.days
     # How far back to go the first time, if we're using Azure's reports instead of the logs
     REPORTS_FROM = 3.years
-    # Every service has this one, for Azure's own test console. It opens every API, so
-    # nobody should be able to give it to a customer.
-    BUILT_IN_KEY = "master"
 
     # There are keys and plans to show, even if there's no usage yet
     def self.keys_synced_at
@@ -143,7 +140,7 @@ module DiscourseApim
       moved = Key.where(plan_changed_at: @now..).pluck(:azure_id)
       current =
         subscriptions.reject do |subscription|
-          [BUILT_IN_KEY, *moved].include?(subscription["name"])
+          [BuiltInKey::AZURE_ID, *moved].include?(subscription["name"])
         end
       rows = current.map { |subscription| key_attributes(subscription, users) }
       before = keys_by_azure_id

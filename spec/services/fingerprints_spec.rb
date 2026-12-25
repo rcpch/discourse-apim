@@ -43,6 +43,19 @@ RSpec.describe DiscourseApim::Fingerprints do
     expect(find(azure.secret("free-jane"))).to eq(key("free-jane"))
   end
 
+  it "does the same for the key that Azure makes for every service" do
+    update
+    old = azure.secret("master")
+    azure.replace_key(sid: "master", slot: "primary")
+    update
+    expect(find(old)).to be_a(DiscourseApim::BuiltInKey)
+
+    freeze_time 25.hours.from_now
+    update
+    expect(find(old)).to be_nil
+    expect(find(azure.secret("master"))).to be_a(DiscourseApim::BuiltInKey)
+  end
+
   it "carries on when one has gone, but gives up if Azure isn't working" do
     azure.stubs(:show_api_keys).raises(AzureAPIMError.new("gone"))
     azure
@@ -68,5 +81,6 @@ RSpec.describe DiscourseApim::Fingerprints do
 
     update
     expect(find(azure.secret("free-jane"))).to eq(key("free-jane"))
+    expect(find(azure.secret("master"))).to be_present
   end
 end
