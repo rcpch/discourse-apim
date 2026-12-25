@@ -15,6 +15,8 @@ module ::Jobs
       if report.calls.zero? && args[:frequency] != "daily"
         # Say so once, then stay quiet until it's used again
         return if report.previous_calls.to_i.zero? || recipient.idle_notice_at
+        # If it's been turned off, they couldn't have
+        return if report.lines.none? { |line| line.key.active? }
         recipient.update!(idle_notice_at: Time.now)
       elsif recipient.idle_notice_at
         recipient.update!(idle_notice_at: nil)

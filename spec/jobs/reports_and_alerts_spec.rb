@@ -139,6 +139,14 @@ RSpec.describe "Sending reports and alerts", type: :job do
     expect(run_reports).to be_empty
   end
 
+  it "doesn't ask if they still need a key that's been turned off" do
+    azure.subscriptions[sid]["properties"]["state"] = "suspended"
+    freeze_time Time.utc(2027, 2, 1, 9)
+    update
+
+    expect(run_reports).to be_empty
+  end
+
   it "never writes to people who haven't used their key" do
     newcomer = Fabricate(:user, email: "newcomer@example.com")
     azure.add_account("newcomer", email: newcomer.email)

@@ -235,7 +235,7 @@ Reports are off until you turn on `discourse_apim_reports_enabled`. People choos
 | Daily, for two weeks | A report every morning, for a launch or a big change. It then goes back to their usual choice |
 
 - Reports go out from 8am in the timezone you set.
-- If nothing was used in a period, one email asks whether they still need the key. They don't get another until it's used again.
+- If nothing was used in a period, one email asks whether they still need the key, unless it's been turned off. They don't get another until it's used again.
 - If a report can't be sent in time, such as when Azure is down, it can be up to two days late for a week and five for a month. After that it's skipped.
 - If nobody at all has made a call for three days, weekly and monthly reports wait, in case the logs have stopped. The dashboard says so.
 - Reports aren't sent for periods your logs only partly cover.
