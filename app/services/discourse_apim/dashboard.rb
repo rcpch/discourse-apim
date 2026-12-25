@@ -35,6 +35,7 @@ module DiscourseApim
         plans: plans,
         apis: apis,
         to_contact: FollowUps.new(@guardian).to_contact.size,
+        api_problems: ApiHealth.problem_count,
         report: report,
       }
     end

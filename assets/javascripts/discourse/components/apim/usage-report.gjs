@@ -183,7 +183,10 @@ export default class ApimUsageReport extends Component {
 
   <template>
     <div class="apim-page apim-dashboard apim-usage-report">
-      <ApimStaffHeader @toContact={{this.data.to_contact}}>
+      <ApimStaffHeader
+        @apiProblems={{this.data.api_problems}}
+        @toContact={{this.data.to_contact}}
+      >
         {{#if this.updated}}
           <span class="apim-note">{{this.updated}}</span>
         {{/if}}

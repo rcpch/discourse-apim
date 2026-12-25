@@ -38,6 +38,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - See who to talk to about their plan: customers who reach their limit, go over what they've agreed to, seem to be using several free keys, or are suddenly much busier. Each comes with the figures, a plan that would suit them and a message to start from.
 - See how every organisation is doing in one report: what they use your APIs for, whether they pay, a year of calls, how close they are to their limit, and what to do next. Print it or download it whenever you like.
 - See how much each organisation used in any month or year, who's new and who's stopped. Download it for sending invoices.
+- See how each API is doing: how many calls work, how long they take compared with usual, and every problem in the last year.
 - Record who's paying, which Azure doesn't, and keep notes about each customer.
 - Approve or turn down requests for a different plan in Discourse's review queue. Approving one moves the key in Azure.
 - See what each customer uses their key for, and which endpoints they call.

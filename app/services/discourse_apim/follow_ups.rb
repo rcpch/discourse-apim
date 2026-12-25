@@ -31,6 +31,7 @@ module DiscourseApim
         ready: Sync.last_synced_at.present?,
         synced_at: Sync.last_synced_at,
         can_manage: @guardian.can_manage_apim?,
+        api_problems: ApiHealth.problem_count,
         agreed: calls_by_agreement,
         # We can't suggest these, as we don't know how much they allow
         plans_without_limits: Plan.for_customers.count { |plan| !plan.monthly_calls },

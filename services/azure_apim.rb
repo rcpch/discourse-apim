@@ -38,6 +38,10 @@ class AzureAPIM
   # Azure only allows about 100 reports a minute, then says how long to wait
   MOST_WAITS = 5
 
+  # In milliseconds. Somebody who hangs up after waiting this long hasn't had an answer.
+  SLOW = 1000
+  GAVE_UP = 10_000
+
   # We say what to do about these, or expect them, so they'd only be noise in the site's log
   EXPECTED_ERRORS = %w[ResourceNotFound InsufficientAccessError SubscriptionRequestsThrottled]
 
@@ -495,6 +499,26 @@ class AzureAPIM
     KQL
   end
 
+  # Calls to each API between two times, by UTC day, and how the API did. Leaves out ones made
+  # without a key, as Azure turns those away before they get to it.
+  def api_usage(from:, to:)
+    query_logs(<<~KQL)
+      ApiManagementGatewayLogs
+      | where TimeGenerated >= datetime(#{from.utc.iso8601}) and TimeGenerated < datetime(#{to.utc.iso8601})
+      | where isnotempty(ApimSubscriptionId)
+      | distinct CorrelationId, TimeGenerated, ApimSubscriptionId, ApiId, ResponseCode, TotalTime
+      | extend is_failure = ResponseCode >= 500 or (ResponseCode == 0 and TotalTime >= #{GAVE_UP})
+      | summarize
+          calls = count(),
+          failed = countif(is_failure),
+          slow = countif(TotalTime >= #{SLOW}),
+          keys_used = count_distinct(ApimSubscriptionId),
+          keys_failed = count_distinctif(ApimSubscriptionId, is_failure),
+          average_ms = avg(TotalTime)
+        by api = ApiId, starts_at = bin(TimeGenerated, 1d)
+    KQL
+  end
+
   # Pairs of keys that mostly call from the same IP addresses, and the share of their calls
   # that do. Lots of unrelated keys can use the same address, such as a cloud provider's or a
   # hospital network's, so it leaves out any that more than three do. The comparing is done in
@@ -555,20 +579,35 @@ class AzureAPIM
 
   # The same for one key, by UTC day or hour. They count from "from", so it has to start one.
   def reported_history(key:, from:, to:, hourly:)
-    rows = report("byTime", from, to, key: key, interval: hourly ? "PT1H" : "P1D")
+    rows =
+      report("byTime", from, to, only: { subscriptionId: key }, interval: hourly ? "PT1H" : "P1D")
     rows.map { |row| reported_calls(row, key: key, starts_at: row["timestamp"]) }
+  end
+
+  # Calls to each API in one day, and how long they took. What the reports count as failed
+  # includes calls that weren't valid, so they can't say how the API did.
+  def reported_api_usage(from:, to:)
+    report("byApi", from, to).map do |row|
+      reported_api_calls(row, api: row["apiId"].split("/").last, starts_at: from.utc.iso8601)
+    end
+  end
+
+  # The same for one API, by UTC day
+  def reported_api_history(api:, from:, to:)
+    rows = report("byTime", from, to, only: { apiId: api }, interval: "P1D")
+    rows.map { |row| reported_api_calls(row, api: api, starts_at: row["timestamp"]) }
   end
 
   private
 
-  def report(name, from, to, key: nil, **params)
+  def report(name, from, to, only: {}, **params)
     # It can only be asked for times up to and including the last one, in whole seconds
     last = to - 1.second
     return [] if last < from
 
     first, last = [from, last].map { |time| "datetime'#{time.utc.strftime("%Y-%m-%dT%H:%M:%S")}'" }
     filter = "timestamp ge #{first} and timestamp le #{last}"
-    filter += " and subscriptionId eq '#{key.gsub("'", "''")}'" if key
+    only.each { |field, id| filter += " and #{field} eq '#{id.gsub("'", "''")}'" }
     waits = 0
 
     begin
@@ -600,6 +639,15 @@ class AzureAPIM
       "other" => row["callCountOther"].to_i,
       "average_ms" => row["apiTimeAvg"],
       "last_call" => starts_at,
+    }
+  end
+
+  def reported_api_calls(row, api:, starts_at:)
+    {
+      "api" => api,
+      "starts_at" => starts_at,
+      "calls" => row["callCountTotal"],
+      "average_ms" => row["apiTimeAvg"],
     }
   end
 end

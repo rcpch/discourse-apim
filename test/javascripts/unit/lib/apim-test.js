@@ -1,8 +1,11 @@
 import { module, test } from "qunit";
 import {
+  formatDates,
   formatMonth,
+  formatSeconds,
   mailtoLink,
   needsOwner,
+  percentWorked,
   wrapAddress,
 } from "discourse/plugins/discourse-apim/discourse/lib/apim";
 
@@ -26,6 +29,29 @@ module("Unit | lib | apim", function () {
       formatMonth("2026-12-01", { year: "numeric" }),
       "December 2026"
     );
+  });
+
+  test("says a range of dates without repeating what's the same", function (assert) {
+    assert.strictEqual(
+      formatDates("2026-02-15", "2026-02-15"),
+      "February 15, 2026"
+    );
+    assert.strictEqual(
+      formatDates("2026-02-15", "2026-02-19").replace(/\s*–\s*/, "-"),
+      "February 15-19, 2026"
+    );
+  });
+
+  test("gives times in seconds, but never as none at all", function (assert) {
+    assert.strictEqual(formatSeconds(1234), "1.23 seconds");
+    assert.strictEqual(formatSeconds(1001), "1 second");
+    assert.strictEqual(formatSeconds(2), "0.01 seconds");
+  });
+
+  test("never says every call worked if any didn't", function (assert) {
+    assert.strictEqual(percentWorked(0, 5000), "100");
+    assert.strictEqual(percentWorked(1, 1000000), "99.99");
+    assert.strictEqual(percentWorked(5000, 5000), "0");
   });
 
   test("wraps email addresses without trusting what's in them", function (assert) {

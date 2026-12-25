@@ -129,6 +129,7 @@
 
   // Only the icon is red, as in some palettes red text is hard to read
   &.--failing,
+  &.--slow,
   &.--gone_quiet,
   &.--limit_reached {
     color: var(--primary);
@@ -1295,6 +1296,13 @@
   &__bars {
     width: 6em;
   }
+}
+
+.apim-usage-report,
+.apim-api-health {
+  .d-table {
+    margin: 0;
+  }
 
   .d-table__row {
     border-top: 1px solid var(--content-border-color);
@@ -1317,6 +1325,25 @@
     @include viewport.until(md) {
       display: none;
     }
+  }
+}
+
+.apim-api-health {
+  &__bars {
+    width: 12em;
+
+    @include viewport.between(md, lg) {
+      width: 6em;
+    }
+  }
+
+  // Figures stay on one line, apart from the longest if there's no room for it
+  td.--number {
+    white-space: nowrap;
+  }
+
+  &__quick {
+    white-space: normal;
   }
 }
 
@@ -1432,6 +1459,17 @@
 
   &__so-far {
     fill: var(--tertiary-medium);
+  }
+}
+
+.apim-day-bars {
+  display: block;
+  width: 100%;
+  height: 2em;
+  fill: var(--tertiary);
+
+  &__bad {
+    fill: var(--danger);
   }
 }
 

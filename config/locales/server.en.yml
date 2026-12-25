@@ -275,6 +275,11 @@ en:
       above_guide: "Calls above their guide"
       first_call: "First call, if they're new"
       stopped: "Last call, if they've stopped"
+      api: "API"
+      all_calls: "Calls"
+      api_failed: "Failed (5xx, or gave up after 10 seconds)"
+      slow: "Took a second or more"
+      average_ms: "Average time in ms"
     report:
       calls:
         one: "%{number} call"

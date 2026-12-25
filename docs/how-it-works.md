@@ -22,6 +22,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Who to contact](#who-to-contact)
 - [Customer health](#customer-health)
 - [Usage by month and year](#usage-by-month-and-year)
+- [API health](#api-health)
 - [Your team's summary](#your-teams-summary)
 - [What's stored, and what isn't](#whats-stored-and-what-isnt)
 
@@ -113,7 +114,7 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | Say what a key is for | Yes | Only if the group has no owners | Yes | No | Yes | Yes |
 | Choose how often they get reports | Yes | Yes, each for themselves | Yes, each for themselves | - | - | - |
 | Send reports to a shared mailbox | - | Only if the group has no owners | Yes | No | No | Yes |
-| See [who to contact](#who-to-contact), [customer health](#customer-health) and [everyone's usage by month and year](#usage-by-month-and-year), and keep notes | No | No | No | Yes | Yes | Yes |
+| See [who to contact](#who-to-contact), [customer health](#customer-health), [everyone's usage by month and year](#usage-by-month-and-year) and [API health](#api-health), and keep notes | No | No | No | Yes | Yes | Yes |
 | Choose who a key belongs to, say who's paying, set guides, hide plans, choose which ones customers can ask for | No | No | No | No | Yes | Yes |
 | Answer customers who've asked for a different plan | No | No | No | No | [Only if they're moderators](#answering-a-request) | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
@@ -156,6 +157,7 @@ Usage comes from API Management's own reports instead, until [Microsoft turns th
 
 - which endpoints were called
 - why calls were rejected. **Who to contact** still lists customers who reached their limit, by counting calls that were blocked after it had been used up.
+- how many calls failed because of the API. They count requests that weren't valid (400) as failed too, so the CSV does the same, and [API health](#api-health) can only show how long calls took.
 - exactly when a call was made. A key's last call is right to within a few minutes if it was recent, and otherwise to the hour or day.
 
 The first update takes about a minute for every 100 keys, and goes back up to three years. The dashboard tells admins what's stopping the plugin reading the logs. Once it can, it reads everything in them, and their figures replace the ones from the reports.
@@ -482,6 +484,27 @@ Years start in the month chosen in `discourse_apim_year_start_month`. That's Jan
 
 Customers see the same for each of their keys, under **Calls by month and year**.
 
+## API health
+
+The dashboard's fifth tab says how each of your APIs has done in the last 7 days, compared with how it usually does, and what problems there have been in the last year. The number beside the tab's name is how many APIs have a problem now. The chart has a bar for each of the last 90 days, which is taller if calls took longer and red if there was a problem.
+
+| Shown as | When |
+| --- | --- |
+| Calls failing | At least 20 calls failed in a day, which was a twentieth or more of them, and they were from at least a fifth of the keys used that day. Otherwise one customer's own trouble could look like the API's |
+| Slower than usual | Calls took at least twice as long as usual for three days or more, and at least half a second. Today isn't counted until it's over |
+| As usual | Neither of those |
+| Not used lately | No calls in the last 7 days |
+| Not enough figures to tell | It hasn't had 20 calls in any of the last 7 days, or in 28 days of the last year |
+
+- A call has failed if the response code was 500 or over, or the caller hung up after waiting at least 10 seconds. Calls rejected for any other reason aren't the API's fault, so they don't count.
+- Each API is only compared with itself, as some always take longer than others. What's usual is the middle one of its daily averages over the last year, so it takes about six months of being slow to count as usual.
+- A problem lasts until there's a better day. Days with fewer than 20 calls are ignored, as they can't tell you much.
+- Days are in UTC, and calls with a missing or wrong key aren't included.
+
+**Download CSV** has every day of the last year for each API. The figures by day are kept for good, unless you delete the API in Azure.
+
+These numbers came from replaying a year of calls to a real service. Like the ones for [alerts](#alerts), they're not settings yet.
+
 ## Your team's summary
 
 Members of `discourse_apim_team_group` who can see the dashboard get a summary of the whole service by email. It goes out at the same times as [reports](#reports), and only if those are turned on. It has:
@@ -502,6 +525,7 @@ Discourse's database gets:
 - the email address of anyone your team has invited to have a key, until they join or the invitation runs out
 - each key's ID, name, plan and state, and a fingerprint to [recognise it by](#keys-people-post)
 - how many calls each key made by day, hour and endpoint, how long they took, and the cause of those that went wrong
+- how many calls each API had by day, how long they took, how many failed, and how many keys that was for
 - which keys' calls come from the same places, but not where those are
 - what each key is for and which organisation it's for
 - your team's notes about customers, who to write to, and who's paying

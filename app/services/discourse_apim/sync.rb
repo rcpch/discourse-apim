@@ -61,6 +61,8 @@ module DiscourseApim
     # keys it doesn't have, and their usage.
     def self.start_afresh
       PluginStoreRow.where(plugin_name: STORE).delete_all
+      # Another service can have an API with the same ID
+      ApiUsage.delete_all
     end
 
     # Returns whether it worked
@@ -113,6 +115,8 @@ module DiscourseApim
     def catalogue
       apis = @azure.list_apis.reject { |api| api["name"].include?(";rev=") }
       replace(Api, apis.map { |api| api_attributes(api) })
+      # If they've all gone it's more likely a fault, and we might not be able to get these again
+      ApiUsage.where.not(api_azure_id: Api.select(:azure_id)).delete_all if apis.any?
       definitions(apis)
       replace(Plan, @azure.list_products.map { |product| plan_attributes(product) })
       PluginStore.set(STORE, "catalogue_synced_at", @now.iso8601)
@@ -208,6 +212,12 @@ module DiscourseApim
           DAYS_AT_ONCE,
         ) { |range| store_endpoint_calls(@azure.endpoint_calls(**range)) }
       end
+
+      read_logs("api_usage_synced_at", "api_usage_known_from") do |since|
+        in_batches(since.beginning_of_day, DAYS_AT_ONCE) do |range|
+          store_api_usage(@azure.api_usage(**range))
+        end
+      end
     end
 
     def usage_from_reports(problem)
@@ -224,6 +234,8 @@ module DiscourseApim
       PluginStore.set(STORE, "known_from", first.iso8601) if first
       PluginStore.set(STORE, "last_synced_at", @now.iso8601)
       PluginStore.set(STORE, "logs_problem", problem.message)
+
+      fetch_api_reports
     rescue AzureAPIMError => e
       Rails.logger.warn("discourse-apim: could not read Azure's reports: #{e.message}")
       # They won't be there for ever, so say what to do about the logs
@@ -242,23 +254,40 @@ module DiscourseApim
       note_last_calls(more.transform_values { @now.iso8601 })
     end
 
-    # Each report has every key for one day or hour, or one key for as many as you like. Azure
-    # only allows about 100 a minute, so this goes for whichever needs fewer.
     def fetch_reports(from, keys, hourly:)
-      length = hourly ? 1.hour : 1.day
-      starts = ((@now - from) / length).ceil.times.map { |n| from + n * length }
-      keys = keys.pluck(:azure_id)
+      each_report(
+        from,
+        keys.pluck(:azure_id),
+        length: hourly ? 1.hour : 1.day,
+        for_all: ->(**range) { @azure.reported_usage(**range) },
+        for_one: ->(key, **range) { @azure.reported_history(key: key, hourly: hourly, **range) },
+      ) { |rows| store_usage(rows, hourly: hourly) }
+    end
 
-      if starts.size < keys.size
-        starts.each do |start|
-          to = [start + length, @now].min
-          store_usage(@azure.reported_usage(from: start, to: to), hourly: hourly)
-        end
+    # Leaves alone what it's already read from the logs, as they say more
+    def fetch_api_reports
+      synced_at = %w[api_usage_synced_at api_reports_synced_at]
+      last = synced_at.filter_map { |name| self.class.stored_time(name) }.max
+
+      each_report(
+        (last ? last - OVERLAP : @now - REPORTS_FROM).beginning_of_day,
+        Api.pluck(:azure_id),
+        length: 1.day,
+        for_all: ->(**range) { @azure.reported_api_usage(**range) },
+        for_one: ->(api, **range) { @azure.reported_api_history(api: api, **range) },
+      ) { |rows| store_api_usage(rows) }
+      PluginStore.set(STORE, "api_reports_synced_at", @now.iso8601)
+    end
+
+    # Each report has every key or API for one day or hour, or one of them for as many as you
+    # like. Azure only allows about 100 a minute, so this goes for whichever needs fewer.
+    def each_report(from, ids, length:, for_all:, for_one:)
+      starts = ((@now - from) / length).ceil.times.map { |n| from + n * length }
+
+      if starts.size < ids.size
+        starts.each { |start| yield for_all.call(from: start, to: [start + length, @now].min) }
       else
-        keys.each do |key|
-          rows = @azure.reported_history(key: key, from: from, to: @now, hourly: hourly)
-          store_usage(rows, hourly: hourly)
-        end
+        ids.each { |id| yield for_one.call(id, from: from, to: @now) }
       end
     end
 
@@ -331,6 +360,27 @@ module DiscourseApim
             { key_id: ids[row["key"]], starts_at: row["starts_at"], **yield(row) }
           end,
           unique_by: index,
+        )
+      end
+    end
+
+    # Always sets every column, so that a day never has some from the logs and some from the
+    # reports
+    def store_api_usage(rows)
+      ids = Api.pluck(:azure_id)
+      figures = ApiUsage.column_names - %w[id api_azure_id date]
+      rows = rows.select { |row| ids.include?(row["api"]) }
+
+      rows.each_slice(5000) do |slice|
+        ApiUsage.upsert_all(
+          slice.map do |row|
+            {
+              "api_azure_id" => row["api"],
+              "date" => row["starts_at"],
+              **figures.index_with { |name| row[name] },
+            }
+          end,
+          unique_by: %i[api_azure_id date],
         )
       end
     end

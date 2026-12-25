@@ -7,6 +7,7 @@ module DiscourseApim
                :known_from,
                :can_manage,
                :to_contact,
+               :api_problems,
                :totals,
                :monthly_totals,
                :months
@@ -25,6 +26,10 @@ module DiscourseApim
 
     def to_contact
       FollowUps.new(scope).to_contact.size
+    end
+
+    def api_problems
+      ApiHealth.problem_count
     end
 
     def months

@@ -102,6 +102,7 @@ if since
   check("Read which endpoints were used", logs) do
     apim.endpoint_calls(from: 1.day.ago, to: Time.now)
   end
+  check("Read how each API is doing", logs) { apim.api_usage(from: 1.day.ago, to: Time.now) }
   if SiteSetting.discourse_apim_compare_callers
     check("Compare where calls come from", logs) { apim.matching_keys(from: 1.year.ago) }
   end
@@ -109,6 +110,9 @@ else
   # It can manage with these until Microsoft turns them off, on 15 March 2027
   check("Read Azure's reports instead", "#{service}/reports/read") do
     apim.reported_usage(from: 1.day.ago, to: Time.now)
+  end
+  check("Read how each API is doing", "#{service}/reports/read") do
+    apim.reported_api_usage(from: 1.day.ago, to: Time.now)
   end
 end
 

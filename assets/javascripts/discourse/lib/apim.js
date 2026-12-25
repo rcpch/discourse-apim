@@ -35,6 +35,22 @@ export function formatMonth(value, { year } = {}) {
   }).format(new Date(value));
 }
 
+// Such as 15-19 February 2026. Takes dates without a time.
+export function formatDates(from, to) {
+  return new Intl.DateTimeFormat(I18n.currentBcp47Locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatRange(new Date(from), new Date(to));
+}
+
+// Easier to follow than milliseconds, if you don't work with them every day
+export function formatSeconds(milliseconds) {
+  const seconds = Math.max(Math.round(milliseconds / 10) / 100, 0.01);
+  return t("seconds", { count: seconds, number: formatNumber(seconds) });
+}
+
 // Long email addresses are easiest to read if they wrap after the "@"
 export function wrapAddress(text) {
   return trustHTML(escapeExpression(text).replaceAll("@", "@<wbr>"));
@@ -106,6 +122,11 @@ export function percentOf(part, whole) {
 
   const percent = Math.round((part * 100) / whole);
   return percent === 0 ? "<1" : formatNumber(percent);
+}
+
+// Never says 100 if there were any failures
+export function percentWorked(failed, calls) {
+  return formatNumber(Math.floor(((calls - failed) * 10000) / calls) / 100);
 }
 
 // The dashboard's table has shorter wording than elsewhere

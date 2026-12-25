@@ -90,9 +90,9 @@ class FakeAzure
     )
   end
 
-  def record(sid, time, operation: "", api: "growth", **counts)
+  def record(sid, time, operation: "", api: "growth", ms: 80, **counts)
     counts = { success: 0, blocked: 0, failed: 0, other: 0, **counts }
-    @calls[sid] << { time:, api:, operation:, counts: }
+    @calls[sid] << { time:, api:, operation:, ms:, counts: }
   end
 
   # Calls that went wrong, which count as usage too
@@ -219,6 +219,48 @@ class FakeAzure
       .map { |row| row.merge("last_call" => row["starts_at"]) }
   end
 
+  def api_usage(from:, to:)
+    by_api_and_day(from, to).map do |(api, starts_at), calls|
+      failed = calls.select { |call| call[:counts][:failed] > 0 }
+
+      {
+        **api_calls(api, starts_at, calls),
+        "failed" => failed.sum { |call| call[:counts][:failed] },
+        "slow" => count_calls(calls.select { |call| call[:ms] >= 1000 }),
+        "keys_used" => calls.pluck(:sid).uniq.size,
+        "keys_failed" => failed.pluck(:sid).uniq.size,
+      }
+    end
+  end
+
+  def reported_api_usage(from:, to:)
+    by_api_and_day(from, to).map { |(api, day), calls| api_calls(api, day, calls) }
+  end
+
+  def reported_api_history(api:, from:, to:)
+    reported_api_usage(from:, to:).select { |row| row["api"] == api }
+  end
+
+  def by_api_and_day(from, to)
+    @calls
+      .flat_map { |sid, calls| calls.map { |call| call.merge(sid:) } }
+      .select { |call| call[:time] >= from && call[:time] < to }
+      .group_by { |call| [call[:api], call[:time].beginning_of_day] }
+  end
+
+  def api_calls(api, day, calls)
+    total = count_calls(calls)
+
+    {
+      "api" => api,
+      "starts_at" => day.utc.iso8601,
+      "calls" => total,
+      "average_ms" => calls.sum { |call| call[:ms] * count_calls([call]) }.fdiv(total),
+    }
+  end
+
+  def count_calls(calls) = calls.sum { |call| call[:counts].values.sum }
+
   def add_up(from, to, hourly)
     @calls.flat_map do |sid, calls|
       calls
@@ -290,6 +332,23 @@ module ApimHelpers
   def add_calls(sid, days_ago, calls)
     Array(days_ago).each do |days|
       add_usage(key(sid), days.days.ago.utc.beginning_of_day, hourly: false, success: calls)
+    end
+  end
+
+  # How an API did on each of these days, counting back from today
+  def add_api_usage(days_ago, api: "growth", calls: 100, average_ms: 40, **details)
+    Array(days_ago).each do |days|
+      DiscourseApim::ApiUsage.create!(
+        api_azure_id: api,
+        date: days.days.ago.utc.to_date,
+        calls:,
+        average_ms:,
+        failed: 0,
+        slow: 0,
+        keys_used: 4,
+        keys_failed: 0,
+        **details,
+      )
     end
   end
 

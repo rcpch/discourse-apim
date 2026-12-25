@@ -225,7 +225,10 @@ export default class ApimDashboard extends Component {
       {{didInsert this.openLinked}}
       {{didUpdate this.openLinked @linkedKey}}
     >
-      <ApimStaffHeader @toContact={{this.data.to_contact}}>
+      <ApimStaffHeader
+        @apiProblems={{this.data.api_problems}}
+        @toContact={{this.data.to_contact}}
+      >
         {{#if this.data.ready}}
           {{#if this.updated}}
             <span class="apim-note">{{this.updated}}</span>

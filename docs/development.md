@@ -70,6 +70,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/email_domains.rb` | Who's on your own team, and which email domains belong to one organisation |
 | `app/services/discourse_apim/customer_health.rb`, `next_steps.rb` | How every organisation is doing, and what to do next about each |
 | `app/services/discourse_apim/organisations.rb`, `organisation.rb` | Which keys go together, and who to write to about them |
+| `app/services/discourse_apim/api_health.rb`, `api_problem.rb` | How each API is doing, and what counts as a problem |
 | `app/services/discourse_apim/usage_report.rb`, `yearly_usage.rb` | Calls by month and year, for the team and for each key |
 | `app/models/discourse_apim/usage_period.rb` | Which months and years there are figures for |
 | `app/services/discourse_apim/dashboard.rb`, `owner_page.rb` | What each page is sent |

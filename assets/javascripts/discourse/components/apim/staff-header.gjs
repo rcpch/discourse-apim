@@ -2,10 +2,10 @@ import DHorizontalOverflowNav from "discourse/ui-kit/d-horizontal-overflow-nav";
 import DNavItem from "discourse/ui-kit/d-nav-item";
 import { formatNumber, t } from "../../lib/apim.js";
 
-const contactLabel = (count) =>
+const label = (tab, count) =>
   count
-    ? t("dashboard.tabs.contact_count", { count: formatNumber(count) })
-    : t("dashboard.tabs.contact");
+    ? t(`dashboard.tabs.${tab}_count`, { count: formatNumber(count) })
+    : t(`dashboard.tabs.${tab}`);
 
 // The top of each of your team's pages
 export default <template>
@@ -17,7 +17,7 @@ export default <template>
     <DHorizontalOverflowNav @ariaLabel={{t "dashboard.title"}}>
       <DNavItem @label="discourse_apim.dashboard.tabs.overview" @route="apim" />
       <DNavItem
-        @i18nLabel={{contactLabel @toContact}}
+        @i18nLabel={{label "contact" @toContact}}
         @route="apim-follow-up"
       />
       <DNavItem
@@ -27,6 +27,10 @@ export default <template>
       <DNavItem
         @label="discourse_apim.dashboard.tabs.usage"
         @route="apim-usage"
+      />
+      <DNavItem
+        @i18nLabel={{label "api_health" @apiProblems}}
+        @route="apim-api-health"
       />
     </DHorizontalOverflowNav>
   </header>

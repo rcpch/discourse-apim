@@ -30,6 +30,7 @@ export default {
               "apim-follow-up",
               "apim-customer-health",
               "apim-usage",
+              "apim-api-health",
             ],
             text: t("dashboard.title"),
             icon: "gauge-high",

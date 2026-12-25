@@ -337,6 +337,27 @@ RSpec.describe AzureAPIM do
       ).to have_been_requested.once
     end
 
+    it "asks how each API did, but not who called it" do
+      row = {
+        "api" => "places",
+        "starts_at" => "2026-12-01T00:00:00Z",
+        "calls" => 9,
+        "failed" => 2,
+      }
+      logs = stub_logs(**table([row]))
+
+      from, to = Time.utc(2026, 12, 1), Time.utc(2026, 12, 2)
+      expect(apim.api_usage(from:, to:)).to eq([row])
+      expect(
+        logs.with do |request|
+          query = JSON.parse(request.body)["query"]
+          query.include?("datetime(2026-12-01T00:00:00Z)") && query.exclude?("Url") &&
+            query.exclude?("CallerIpAddress") &&
+            query.strip.end_with?("by api = ApiId, starts_at = bin(TimeGenerated, 1d)")
+        end,
+      ).to have_been_requested.once
+    end
+
     it "compares where calls come from without asking where that is" do
       row = { "key" => "free-jane", "other" => "free-john", "share" => 0.9 }
       logs = stub_logs(**table([row]))
@@ -490,6 +511,48 @@ RSpec.describe AzureAPIM do
           )
         expect(rows).to eq([calls])
       end
+    end
+
+    it "gets how long each API took in a day, but not what the reports say about failures" do
+      report(
+        "byApi",
+        "$filter" =>
+          "timestamp ge datetime'2026-12-01T00:00:00' and timestamp le datetime'2026-12-01T23:59:59'",
+      ).to_return(
+        body: {
+          value: [counts(10, apiId: "/apis/places"), { apiId: "/apis/echo", callCountTotal: 0 }],
+        }.to_json,
+      )
+
+      rows = apim.reported_api_usage(from: Time.utc(2026, 12, 1), to: Time.utc(2026, 12, 2))
+      expect(rows).to eq(
+        [
+          {
+            "api" => "places",
+            "starts_at" => "2026-12-01T00:00:00Z",
+            "calls" => 10,
+            "average_ms" => 20.5,
+          },
+        ],
+      )
+    end
+
+    it "gets the same for one API by day" do
+      report(
+        "byTime",
+        "interval" => "P1D",
+        "$filter" =>
+          "timestamp ge datetime'2026-12-01T00:00:00' and timestamp le datetime'2026-12-02T09:29:59' " \
+            "and apiId eq 'places'",
+      ).to_return(body: { value: [counts(10, timestamp: "2026-12-02T00:00:00Z")] }.to_json)
+
+      rows =
+        apim.reported_api_history(
+          api: "places",
+          from: Time.utc(2026, 12, 1),
+          to: Time.utc(2026, 12, 2, 9, 30),
+        )
+      expect(rows.sole).to include("api" => "places", "starts_at" => "2026-12-02T00:00:00Z")
     end
 
     it "waits when Azure asks it to, but not for ever" do

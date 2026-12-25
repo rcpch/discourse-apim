@@ -22,6 +22,7 @@ module DiscourseApim
         known_from: (Sync.known_from&.to_date if !Sync.known?(first_day)),
         can_manage: @guardian.can_manage_apim?,
         to_contact: follow_ups.to_contact.size,
+        api_problems: ApiHealth.problem_count,
         limits_from: demand.first_month.to_date,
         months: months,
         organisations: organisations,

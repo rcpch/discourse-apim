@@ -270,6 +270,101 @@ RSpec.describe DiscourseApim::Sync do
     )
   end
 
+  describe "how each API did" do
+    def figures
+      columns = %i[date calls failed slow keys_used keys_failed average_ms]
+      DiscourseApim::ApiUsage.where(api_azure_id: "growth").order(:date).pluck(*columns)
+    end
+
+    before do
+      azure.add_account("other", email: "other@example.org")
+      azure.record(sid, Time.utc(2026, 12, 21, 9), success: 6, ms: 100)
+      azure.record(sid, Time.utc(2026, 12, 21, 23, 59), other: 1, ms: 100)
+      azure.record("free-other", Time.utc(2026, 12, 21, 12), failed: 2, ms: 1500)
+      azure.record("free-other", Time.utc(2026, 12, 22, 9), success: 4, ms: 50)
+    end
+
+    it "is added up by day, without counting twice" do
+      2.times { sync }
+
+      expect(figures).to eq(
+        [
+          [Date.new(2026, 12, 21), 9, 2, 2, 2, 1, 3700 / 9.0],
+          [Date.new(2026, 12, 22), 4, 0, 0, 1, 0, 50],
+        ],
+      )
+    end
+
+    it "is forgotten along with the API" do
+      azure.add_api("maps", path: "maps")
+      azure.record(sid, Time.utc(2026, 12, 21, 9), api: "maps", success: 3)
+      azure.record(sid, Time.utc(2026, 12, 21, 9), api: "gone", success: 3)
+      sync
+      expect(DiscourseApim::ApiUsage.distinct.pluck(:api_azure_id)).to contain_exactly(
+        "growth",
+        "maps",
+      )
+
+      azure.list_apis.reject! { |api| api["name"] == "maps" }
+      described_class.new.catalogue
+      expect(DiscourseApim::ApiUsage.distinct.pluck(:api_azure_id)).to eq(["growth"])
+
+      # More likely a fault
+      azure.list_apis.clear
+      described_class.new.catalogue
+      expect(DiscourseApim::ApiUsage.count).to eq(2)
+    end
+
+    it "is only how many calls there were and how long they took, if it can't read the logs" do
+      hide_logs
+      2.times { sync }
+
+      expect(figures).to eq(
+        [
+          [Date.new(2026, 12, 21), 9, nil, nil, nil, nil, 3700 / 9.0],
+          [Date.new(2026, 12, 22), 4, nil, nil, nil, nil, 50],
+        ],
+      )
+    end
+
+    it "is filled in from the logs once it can read them, and kept if it can't again" do
+      hide_logs
+      sync
+      show_logs
+      sync
+      expect(figures.map { |day| day[2] }).to eq([2, 0])
+
+      hide_logs
+      freeze_time Time.utc(2026, 12, 23, 14)
+      azure.record(sid, Time.utc(2026, 12, 23, 9), success: 1)
+      sync
+      expect(figures.map { |day| day[2] }).to eq([2, nil, nil])
+
+      show_logs
+      sync
+      expect(figures.map { |day| day[2] }).to eq([2, 0, 0])
+    end
+
+    it "is read again from the start if the first of Azure's reports fail part way" do
+      azure.add_api("maps", path: "maps")
+      azure.record(sid, Time.utc(2025, 6, 1, 9), api: "maps", success: 3)
+      hide_logs
+      read = azure.method(:reported_api_history)
+      azure.define_singleton_method(:reported_api_history) do |api:, **range|
+        raise AzureAPIMError.new("Timed out") if api == "maps"
+        read.call(api:, **range)
+      end
+      expect(described_class.run).to eq(false)
+
+      azure.define_singleton_method(:reported_api_history, &read)
+      expect(described_class.run).to eq(true)
+      expect(DiscourseApim::ApiUsage.find_by(api_azure_id: "maps")).to have_attributes(
+        date: Date.new(2025, 6, 1),
+        calls: 3,
+      )
+    end
+  end
+
   it "tells people when a new key's first call arrives" do
     owner = Fabricate(:user, email: "customer@example.org")
     sync
@@ -448,6 +543,7 @@ RSpec.describe DiscourseApim::Sync do
     sync
     expect(DiscourseApim::Key.pluck(:azure_id)).to eq(["free-someone"])
     expect(DiscourseApim::Usage.count).to eq(0)
+    expect(DiscourseApim::ApiUsage.count).to eq(0)
   end
 
   it "forgets keys that are deleted from Azure" do

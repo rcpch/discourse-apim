@@ -155,7 +155,10 @@ export default class ApimFollowUp extends Component {
 
   <template>
     <div class="apim-page apim-dashboard apim-follow-up">
-      <ApimStaffHeader @toContact={{this.toContact}}>
+      <ApimStaffHeader
+        @apiProblems={{this.data.api_problems}}
+        @toContact={{this.toContact}}
+      >
         {{#if this.updated}}
           <span class="apim-note">{{this.updated}}</span>
         {{/if}}
