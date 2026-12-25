@@ -3,6 +3,8 @@ import {
   formatDates,
   formatMonth,
   formatSeconds,
+  joinList,
+  joinSentences,
   mailtoLink,
   needsOwner,
   percentWorked,
@@ -72,6 +74,15 @@ module("Unit | lib | apim", function () {
       }),
       "Free"
     );
+  });
+
+  test("puts pieces together without the empty ones", function (assert) {
+    assert.strictEqual(
+      joinList("one", null, "two", "", "three"),
+      "one, two, three"
+    );
+    assert.strictEqual(joinSentences("One.", undefined, "Two."), "One. Two.");
+    assert.strictEqual(joinSentences(null), "");
   });
 
   test("never says every call worked if any didn't", function (assert) {

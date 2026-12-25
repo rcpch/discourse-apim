@@ -26,7 +26,10 @@ module DiscourseApim
     def what_happened
       @idle_checks
         .map(&:key)
-        .map { |key| "#{t("unused.about", key: key.name_with_apis)} #{key.describe_last_call}" }
+        .map do |key|
+          about = t("unused.about", key: key.name_with_apis)
+          Joining.sentences(about, key.describe_last_call)
+        end
     end
 
     def button

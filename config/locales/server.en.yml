@@ -63,6 +63,11 @@ en:
     all_apis: "All APIs"
     built_in_key: "Azure's built-in"
     so_far: "%{period} so far"
+    joining:
+      sentences: "%{first} %{second}"
+      list: "%{first}, %{second}"
+      labelled: "%{first}: %{second}"
+      bracketed: "%{first} (%{second})"
     plan_request:
       title: "%{customer} asked for a different API plan"
       withdrawn: "They've withdrawn this request."
@@ -403,6 +408,7 @@ en:
       ask_purpose: "What do you use the API for? If you tell us on your API keys page, we'll know who to speak to before we change anything."
       button: "See the details"
     team_report:
+      api_with_problems: "%{figures}. %{problems}"
       subject:
         quiet: "API summary for %{period}: %{calls}"
         contact:

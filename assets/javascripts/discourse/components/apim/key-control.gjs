@@ -10,6 +10,7 @@ import {
   agreedWith,
   focusAfterRender,
   formatDate,
+  joinSentences,
   mailtoLink,
   t,
 } from "../../lib/apim.js";
@@ -57,10 +58,10 @@ export default class ApimKeyControl extends Component {
     const username = notice.username ?? t("key_control.someone");
 
     if (this.isAsked) {
-      return [
+      return joinSentences(
         t("key_control.asked_by", { username, date, due: formatDate(due_on) }),
-        t(`key_control.${replacing_since ? "started" : "not_started"}`),
-      ].join(" ");
+        t(`key_control.${replacing_since ? "started" : "not_started"}`)
+      );
     }
 
     return t(`key_control.${kind}_by`, { username, date });
@@ -91,10 +92,10 @@ export default class ApimKeyControl extends Component {
     const { owner, replacing_since } = this.args.apiKey;
     return replacing_since
       ? t("key_control.now_started")
-      : [
+      : joinSentences(
           t("key_control.now_about"),
-          t(`key_control.${owner ? "now_if" : "now_no_owner"}`),
-        ].join(" ");
+          t(`key_control.${owner ? "now_if" : "now_no_owner"}`)
+        );
   }
 
   @action

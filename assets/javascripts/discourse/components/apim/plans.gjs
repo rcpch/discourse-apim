@@ -6,7 +6,7 @@ import { trustHTML } from "@ember/template";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
-import { focusAfterRender, formatNumber, t } from "../../lib/apim.js";
+import { focusAfterRender, formatNumber, joinList, t } from "../../lib/apim.js";
 import ApimAboutForm from "./about-form.gjs";
 import ApimAskForHelp from "./ask-for-help.gjs";
 
@@ -46,7 +46,7 @@ export function describeLimits(plan) {
   ].filter(Boolean);
 }
 
-const apiNames = (plan) => t("plans.apis", { names: plan.apis.join(", ") });
+const apiNames = (plan) => t("plans.apis", { names: joinList(...plan.apis) });
 
 const ABOUT_ID = "apim-about-new";
 

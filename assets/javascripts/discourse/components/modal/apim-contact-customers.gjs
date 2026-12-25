@@ -14,6 +14,7 @@ import {
   focusAfterRender,
   formatNumber,
   ignoreEnter,
+  joinList,
   t,
 } from "../../lib/apim.js";
 import ApimPeopleFieldset, { chosenPeople } from "../apim/people-fieldset.gjs";
@@ -76,7 +77,7 @@ export default class ApimContactCustomers extends Component {
         people: contacts.addressees.map(
           ({ customer, name, plans, key_ids }) => ({
             name: customer,
-            about: [`@${name}`, ...plans].join(", "),
+            about: joinList(`@${name}`, ...plans),
             key_ids,
             chosen: true,
           })

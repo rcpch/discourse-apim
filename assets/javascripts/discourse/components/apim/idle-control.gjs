@@ -5,7 +5,12 @@ import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
-import { focusAfterRender, formatDate, t } from "../../lib/apim.js";
+import {
+  focusAfterRender,
+  formatDate,
+  joinSentences,
+  t,
+} from "../../lib/apim.js";
 import ApimIdleCheckFields, { newIdleCheck } from "./idle-check-fields.gjs";
 
 // For your team to ask if a key that nobody's using is still needed, and see what they've heard
@@ -35,10 +40,10 @@ export default class ApimIdleControl extends Component {
       // They could have left since
       const username = idle_check.username ?? t("key_control.someone");
 
-      return [
+      return joinSentences(
         t("idle_check.asked_by", { username, date: formatDate(created_at) }),
-        t(`idle_check.${state}`, { date: formatDate(due_on) }),
-      ].join(" ");
+        t(`idle_check.${state}`, { date: formatDate(due_on) })
+      );
     }
 
     if (idle_check?.state === "kept") {

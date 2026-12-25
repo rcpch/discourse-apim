@@ -1,4 +1,4 @@
-import { t } from "../../lib/apim.js";
+import { joinSentences, t } from "../../lib/apim.js";
 
 const DATE = "YYYY-MM-DD";
 
@@ -12,7 +12,7 @@ export const newIdleCheck = () => ({
 
 // What your team can choose when it asks customers if they still need their keys
 export default <template>
-  <p>{{@to}} {{t "idle_check.about"}}</p>
+  <p>{{joinSentences @to (t "idle_check.about")}}</p>
   {{#let (tomorrow) as |earliest|}}
     <@form.Field
       @name="due_on"

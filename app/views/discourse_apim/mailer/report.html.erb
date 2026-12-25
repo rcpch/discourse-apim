@@ -19,7 +19,7 @@
         <td style="padding: 16px 0;">
           <p style="margin: 0; font-size: 16px; font-weight: bold;"><%= line[:name] %></p>
           <p style="margin: 2px 0 0; font-size: 14px; color: <%= line[:attention] ? "#b3261e" : "#666666" %>; font-weight: <%= line[:attention] ? "bold" : "normal" %>;"><%= line[:status] %></p>
-          <p style="margin: 8px 0 0;"><strong><%= line[:calls] %></strong><%= ", #{line[:comparison]}" if line[:comparison] %></p>
+          <p style="margin: 8px 0 0;"><%= raw DiscourseApim::Joining.list("<strong>#{h line[:calls]}</strong>", h(line[:comparison])) %></p>
           <% if line[:rejected] %>
             <p style="margin: 4px 0 0;"><%= line[:rejected] %></p>
           <% end %>

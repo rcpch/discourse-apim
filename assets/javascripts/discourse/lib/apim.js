@@ -12,6 +12,18 @@ export function t(key, options) {
   return i18n(`discourse_apim.${key}`, options);
 }
 
+const join = (kind, parts) => {
+  const [start = "", ...rest] = parts.filter(Boolean);
+  return rest.reduce(
+    (first, second) => t(`joining.${kind}`, { first, second }),
+    start
+  );
+};
+
+// Put translated pieces together in whatever way suits the language, without any empty ones
+export const joinSentences = (...parts) => join("sentences", parts);
+export const joinList = (...parts) => join("list", parts);
+
 export function formatNumber(value) {
   return new Intl.NumberFormat(I18n.currentBcp47Locale).format(value ?? 0);
 }
@@ -103,14 +115,14 @@ export function explainApiProblem(problem) {
   }
 
   const today = from === moment.utc().format("YYYY-MM-DD");
-  return [
+  return joinSentences(
     t(`api_problem.failing${today ? "_today" : ""}`, {
       api,
       date: formatDate(from),
       percent: percentOf(failed_share, 1),
     }),
-    t(`api_problem.${to_blame ? "yours" : "maybe_yours"}`),
-  ].join(" ");
+    t(`api_problem.${to_blame ? "yours" : "maybe_yours"}`)
+  );
 }
 
 // For a key that was posted here and hasn't been replaced since
@@ -240,7 +252,7 @@ export function describeInvited({ email, at }) {
 // Azure often says where they're from.
 export function whoAndWhat({ customer, organisation, name_from_team, name }) {
   const who = organisation ?? name_from_team;
-  return who && who !== customer ? `${who}, ${name}` : name;
+  return who && who !== customer ? joinList(who, name) : name;
 }
 
 export function mailtoLink(email, { title, body } = {}) {

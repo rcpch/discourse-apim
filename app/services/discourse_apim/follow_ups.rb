@@ -67,7 +67,7 @@ module DiscourseApim
     end
 
     def describe(reason)
-      reason.sentences.compact.map { |name| t(name, **reason.facts) }.join(" ")
+      Joining.sentences(*reason.sentences.compact.map { |name| t(name, **reason.facts) })
     end
 
     # Which plan would be enough for all of these reasons, if there is one

@@ -32,7 +32,7 @@ module DiscourseApim
 
       same = keys.map(&:customer).tally
       keys.to_h do |key|
-        [key.id, same[key.customer] > 1 ? "#{key.customer} (#{key.name})" : key.customer]
+        [key.id, same[key.customer] > 1 ? Joining.bracketed(key.customer, key.name) : key.customer]
       end
     end
   end

@@ -157,12 +157,12 @@ module DiscourseApim
     end
 
     def about_key(recipient, key)
-      [group_name(recipient), key.name, key.azure_id].compact.join(", ")
+      Joining.list(group_name(recipient), key.name, key.azure_id)
     end
 
     def deliver_to(recipient, subject, template, locals, footer: nil)
       group = group_name(recipient)
-      subject = "#{subject} (#{group})" if group
+      subject = Joining.bracketed(subject, group)
       locals = locals.merge(footer: footer && footer_links(recipient, footer))
       options = {}
       if footer
@@ -224,12 +224,14 @@ module DiscourseApim
 
     def present(line, report)
       allowance = line.allowance
+      comparison = comparison(line.calls, line.previous_calls, report)
 
       {
         name: line.key.name,
         reference: line.key.azure_id,
         calls: calls(line.calls),
-        comparison: comparison(line.calls, line.previous_calls, report),
+        comparison:,
+        figures: Joining.list(calls(line.calls), comparison),
         rejected: rejected(line.rejected, line.calls),
         status: t("status.#{line.status}"),
         attention: Health::NEEDS_ATTENTION.include?(line.status),
@@ -266,8 +268,8 @@ module DiscourseApim
       biggest =
         report.biggest.map do |key, count, previous|
           agreed = key.agreed && t("agreed.#{key.agreed}")
-          about = [calls(count), comparison(count, previous, report), agreed]
-          [key.customer, about.compact.join(", ")]
+          about = Joining.list(calls(count), comparison(count, previous, report), agreed)
+          [key.customer, about]
         end
       name_plans = ->(keys) { keys.map { |key| [key.customer, key.name] } }
 
@@ -298,15 +300,16 @@ module DiscourseApim
     end
 
     def about_api(total, problems)
-      figures = [
-        calls(total.calls),
-        (t("team_report.worked", percent: worked(total)) if total.failed),
-        (t("team_report.average", seconds: seconds(total.average_ms)) if total.average_ms),
-      ]
-      figures = figures.compact.join(", ")
+      figures =
+        Joining.list(
+          calls(total.calls),
+          (t("team_report.worked", percent: worked(total)) if total.failed),
+          (t("team_report.average", seconds: seconds(total.average_ms)) if total.average_ms),
+        )
       return figures if problems.empty?
 
-      "#{figures}. #{problems.map { |problem| about_problem(problem) }.join(" ")}"
+      problems = Joining.sentences(*problems.map { |problem| about_problem(problem) })
+      t("team_report.api_with_problems", figures:, problems:)
     end
 
     def about_problem(problem)

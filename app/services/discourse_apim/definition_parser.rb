@@ -5,7 +5,7 @@ module DiscourseApim
   # each endpoint, with its fields as a flat list and an example that's fit to copy.
   class DefinitionParser
     # Change this to have every API's document read again
-    VERSION = 1
+    VERSION = 2
 
     METHODS = %w[get post put patch delete head options]
     # Some responses refer to themselves, so we have to stop somewhere
@@ -201,15 +201,16 @@ module DiscourseApim
       { type: type_name(schema), allowed: schema["enum"]&.compact.presence, **limits }.compact
     end
 
+    # The same way TypeScript writes them, so they don't need translating
     def type_name(schema)
       if schema["options"]
-        return schema["options"].map { |option| type_name(option) }.uniq.join(" or ")
+        return schema["options"].map { |option| type_name(option) }.uniq.join(" | ")
       end
 
       type = schema["type"] || ("object" if schema["properties"])
       case type
       when "array"
-        "array of #{type_name(simplify(schema["items"]))}"
+        "array<#{type_name(simplify(schema["items"]))}>"
       when "string"
         schema["format"].presence || type
       else

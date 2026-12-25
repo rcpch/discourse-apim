@@ -8,7 +8,7 @@ import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
-import { focusAfterRender, formatDate, t } from "../../lib/apim.js";
+import { focusAfterRender, formatDate, joinList, t } from "../../lib/apim.js";
 import { describeLimits } from "./plans.gjs";
 
 // Asks your team to move a key to a different plan, and says so until they've answered
@@ -53,7 +53,7 @@ export default class ApimPlanRequest extends Component {
     const current = this.args.apiKey.apis.map(({ name }) => name);
     const extra = plan.apis.filter((name) => !current.includes(name));
     return extra.length
-      ? t("plan_request.extra_apis", { names: extra.join(", ") })
+      ? t("plan_request.extra_apis", { names: joinList(...extra) })
       : null;
   }
 

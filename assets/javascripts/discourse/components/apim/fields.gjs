@@ -1,5 +1,5 @@
 import { trustHTML } from "@ember/template";
-import { t } from "../../lib/apim.js";
+import { joinList, t } from "../../lib/apim.js";
 
 const show = (value) =>
   typeof value === "string" ? value : JSON.stringify(value);
@@ -10,7 +10,7 @@ function describe(field) {
   const has = (value) => value !== undefined;
 
   return [
-    allowed && t("fields.allowed", { values: allowed.map(show).join(", ") }),
+    allowed && t("fields.allowed", { values: joinList(...allowed.map(show)) }),
     has(minimum) && t("fields.minimum", { value: minimum }),
     has(maximum) && t("fields.maximum", { value: maximum }),
     has(min_length) && t("fields.min_length", { count: min_length }),

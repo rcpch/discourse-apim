@@ -132,7 +132,7 @@ RSpec.describe DiscourseApim::DefinitionParser do
     expect(fields).to eq(
       [
         { name: "born", required: true, type: "date" },
-        { name: "visits", required: false, type: "array of object" },
+        { name: "visits", required: false, type: "array<object>" },
         { name: "id", within: "visits[]", required: true, type: "integer" },
         { name: "note", within: "visits[]", required: false, type: "string" },
       ],

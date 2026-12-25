@@ -107,7 +107,7 @@ Sites on the newest Discourse get whatever's on `live`. When a version such as 2
 - Keep calls to Azure in `services/azure_apim.rb`, so another gateway could be supported one day.
 - Work out who owns a key by exact match. Azure is picky about characters in names, but replacing the ones it doesn't like can give two people the same name, and so the same keys. New Azure users are called `discourse-user-<ID>-<random>` for that reason.
 - Say what isn't known. If the logs don't go back far enough, leave a figure blank rather than showing zero.
-- Put wording in the locale files, and use Discourse's own components and colours, so pages suit any theme.
+- Put wording in the locale files, and use Discourse's own components and colours, so pages suit any theme. If something's made of several translated pieces, put them together with `Joining`, or `joinSentences` and `joinList` in `lib/apim.js`, as not every language uses the same spaces and commas.
 - When you change what `definition_parser.rb` produces, raise its `VERSION`. Otherwise definitions that haven't changed in Azure aren't read again.
 
 ## Azure's APIs

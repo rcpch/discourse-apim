@@ -46,7 +46,7 @@ module DiscourseApim
     def about_each(keys, titles)
       keys.filter_map do |key|
         kind, reason = yield(key)
-        [kind, [titles[key.id], reason].compact.join(": ")] if kind
+        [kind, Joining.labelled(titles[key.id], reason)] if kind
       end
     end
 
@@ -55,8 +55,8 @@ module DiscourseApim
       reason = reasons_to_contact[key]&.first
       return if !reason
 
-      about = [@follow_ups.describe(reason), @follow_ups.suggestion(key, [reason])]
-      [reason.kind, about.compact.join(" ")]
+      suggestion = @follow_ups.suggestion(key, [reason])
+      [reason.kind, Joining.sentences(@follow_ups.describe(reason), suggestion)]
     end
 
     def reasons_to_contact
@@ -100,11 +100,8 @@ module DiscourseApim
       return if !Health.failing?(calls, rejected)
 
       cause = most_common_cause(keys)
-      sentences = [
-        t("rejected.reason", percent: (rejected * 100.0 / calls).round),
-        (t("rejected.cause", cause: cause) if cause),
-      ]
-      ["rejected", sentences.compact.join(" ")]
+      reason = t("rejected.reason", percent: (rejected * 100.0 / calls).round)
+      ["rejected", Joining.sentences(reason, (t("rejected.cause", cause:) if cause))]
     end
 
     # How many calls worked and how many were rejected. Reaching a limit has its own step.

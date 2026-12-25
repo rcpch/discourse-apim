@@ -7,7 +7,12 @@ import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
-import { describeInvited, focusAfterRender, t } from "../../lib/apim.js";
+import {
+  describeInvited,
+  focusAfterRender,
+  joinSentences,
+  t,
+} from "../../lib/apim.js";
 
 // For a key that only your team can see, to get it to the customer it's for
 export default class ApimOwnerInvite extends Component {
@@ -47,10 +52,10 @@ export default class ApimOwnerInvite extends Component {
       return t("owner_invite.team_group");
     }
 
-    return [
+    return joinSentences(
       t(`owner_invite.${owner ? "team_member" : "nobody"}`),
-      t(`owner_invite.${this.canInvite ? "choose_or_invite" : "choose"}`),
-    ].join(" ");
+      t(`owner_invite.${this.canInvite ? "choose_or_invite" : "choose"}`)
+    );
   }
 
   // Discourse doesn't let them skip this, even though your team has invited them

@@ -19,6 +19,9 @@ en:
           noun: "request"
           approval_heading: "Move their API key?"
     discourse_apim:
+      joining:
+        sentences: "%{first} %{second}"
+        list: "%{first}, %{second}"
       title: "API keys"
       admin_title: "Azure API Management"
       not_ready: "This page is being set up. Your API keys will appear here in about ten minutes."

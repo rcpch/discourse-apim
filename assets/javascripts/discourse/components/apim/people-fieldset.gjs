@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import { action } from "@ember/object";
 import DButton from "discourse/ui-kit/d-button";
-import { formatNumber, ignoreEnter, t } from "../../lib/apim.js";
+import { formatNumber, ignoreEnter, joinList, t } from "../../lib/apim.js";
 
 // Takes what FormKit gives @onRegisterApi
 export function chosenPeople(formApi) {
@@ -23,15 +23,13 @@ export function peopleWith(keys, addressOf, describe) {
 
   return [...people].map(([address, theirs]) => ({
     name: address,
-    about: [
+    about: joinList(
       ...placesOf(address, theirs),
       theirs.length > 1
         ? t("people.keys", { number: formatNumber(theirs.length) })
         : theirs[0].name,
-      describe(theirs),
-    ]
-      .filter(Boolean)
-      .join(", "),
+      describe(theirs)
+    ),
     key_ids: theirs.map(({ id }) => id),
     chosen: true,
   }));

@@ -6,6 +6,7 @@ import {
   ago,
   explainStatus,
   formatNumber,
+  joinSentences,
   percentOf,
   t,
   whoAndWhat,
@@ -49,14 +50,12 @@ export default class ApimCustomerSummary extends Component {
   get about() {
     const { can_manage, others } = this.args.customer;
 
-    return [
+    return joinSentences(
       this.likely && this.#describe("likely_about"),
       this.likely && can_manage && this.#describe("likely_manage"),
       others && t("customer_summary.others", { count: others }),
-      t("customer_summary.private"),
-    ]
-      .filter(Boolean)
-      .join(" ");
+      t("customer_summary.private")
+    );
   }
 
   @action

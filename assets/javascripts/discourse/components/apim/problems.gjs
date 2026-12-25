@@ -8,6 +8,7 @@ import {
   focusAfterRender,
   formatDate,
   formatNumber,
+  joinList,
   t,
 } from "../../lib/apim.js";
 
@@ -79,7 +80,7 @@ export default class ApimProblems extends Component {
                 {{/if}}
               </span>
               <span class="apim-problems__when apim-note">
-                {{#if @forStaff}}{{keys problem}}, {{/if}}{{last problem}}
+                {{joinList (if @forStaff (keys problem)) (last problem)}}
               </span>
               {{#unless @forStaff}}
                 <p>{{problem.advice}}</p>

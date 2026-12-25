@@ -12,6 +12,7 @@ import {
   focusAfterRender,
   formatDate,
   formatNumber,
+  joinList,
   t,
 } from "../../lib/apim.js";
 import ApimPeopleFieldset, { chosenPeople } from "../apim/people-fieldset.gjs";
@@ -27,10 +28,10 @@ export default class ApimRetireKeys extends Component {
   draft = {
     people: this.args.model.keys.map(({ customer, id, idle_check, name }) => ({
       name: customer,
-      about: [
+      about: joinList(
         name,
-        t("idle_check.asked_on", { date: formatDate(idle_check.created_at) }),
-      ].join(", "),
+        t("idle_check.asked_on", { date: formatDate(idle_check.created_at) })
+      ),
       key_ids: [id],
       chosen: true,
     })),
