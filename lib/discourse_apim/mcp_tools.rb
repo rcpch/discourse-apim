@@ -45,5 +45,15 @@ module DiscourseApim
         )
       end
     end
+
+    # Where someone can connect an assistant that could use this tool for them. nil if your site
+    # doesn't let them.
+    def self.address_for(user, tool)
+      return if !user || !SiteSetting.mcp_server_enabled
+      return if !McpPrimitive.exposed.exists?(kind: "tool", identifier: tool::IDENTIFIER)
+
+      scopes = DiscourseMcp::Access.eligible_scopes(user)
+      DiscourseMcp.resource_url if (tool::REQUIRED_SCOPES - scopes).empty?
+    end
   end
 end

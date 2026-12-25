@@ -18,6 +18,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - See calls for every month and year, to check an invoice or plan next year's budget.
 - See which endpoints a key calls most, why any calls were rejected, and what to do about it.
 - Ask your team for help, with the key's plan, usage and errors already filled in.
+- Ask an AI assistant why calls are failing, or have it write code that calls your API.
 - Replace a key without downtime. Every Azure key comes with a spare, and the page takes you through switching to it.
 - Ask for a different plan. If your team agrees, the same key moves to it, so there's nothing to change in your systems.
 - Share keys with a team. Everyone in a Discourse group sees its keys, so nothing depends on one person.
@@ -50,6 +51,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Paste in a key to see whose it is, and whether it still works.
 - Give each key to the person or group it's for, including keys made in Azure before you installed this. If they haven't joined your forum yet, invite them by email, one at a time or all together, and it's theirs when they do.
 - Set guide limits, for plans where you want people to know what's expected but never want to cut them off.
+- Ask an AI assistant about your customers, such as who to contact this week and why.
 - Hear when a key is created, replaced, suspended or moved to another plan.
 - Get a summary by email every week or month.
 
@@ -131,6 +133,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - The dashboard never shows keys. Admins can see a group's key on the group's page, but never a person's.
 - Azure decides what's blocked. If a plan has a quota in Azure, people see that limit. Guide limits set here are only ever shown.
 - IP addresses never reach Discourse. If you choose to use them to notice one customer with several keys, Azure compares the addresses in its own logs and says which keys match.
+- AI assistants can't look anything up here until you [let them](docs/how-it-works.md#asking-an-ai-assistant), and they never get a key.
 - Figures are a few minutes old. They're updated every 10 minutes, and days are in UTC. History starts where your logs do, and is then kept even after Azure deletes the logs.
 - It's in English only for now.
 

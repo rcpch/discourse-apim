@@ -39,6 +39,7 @@ module DiscourseApim
         endpoints: api.operations.map { |operation| summary(operation) },
         first: first && details(first),
         **keys_for(api),
+        assistant_address: McpTools.address_for(@guardian.user, McpTools::GetApi),
         settings: (settings(api) if @guardian.is_admin?),
       }.compact
     end

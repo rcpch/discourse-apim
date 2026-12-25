@@ -9,6 +9,7 @@ import DFilterInput from "discourse/ui-kit/d-filter-input";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { t } from "../../lib/apim.js";
 import ApimApiSettings from "../modal/apim-api-settings.gjs";
+import ApimAssistant from "./assistant.gjs";
 import ApimConnection from "./connection.gjs";
 import ApimRequest from "./request.gjs";
 
@@ -117,6 +118,12 @@ export default class ApimReferenceApi extends Component {
             />
           {{/if}}
         </div>
+        {{#if this.api.assistant_address}}
+          <ApimAssistant
+            @address={{this.api.assistant_address}}
+            @topic="reference"
+          />
+        {{/if}}
       </section>
 
       {{#if this.api.first}}

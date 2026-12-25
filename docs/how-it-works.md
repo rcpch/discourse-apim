@@ -17,6 +17,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Keys people post](#keys-people-post)
 - [API reference](#api-reference)
 - [Asking your team for help](#asking-your-team-for-help)
+- [Asking an AI assistant](#asking-an-ai-assistant)
 - [Beside topics and on user cards](#beside-topics-and-on-user-cards)
 - [What your team is told](#what-your-team-is-told)
 - [Who's paying](#whos-paying)
@@ -356,6 +357,32 @@ Choose the group that looks after your APIs in `discourse_apim_team_group`. Each
 Someone with no key, and no plan they can choose, gets **Ask for a key** instead.
 
 People only see the button if they're allowed to message the group. On the group's page, under **Manage > Interaction**, set "Who can message this group?" to everyone, or people who are new to your site won't see it.
+
+## Asking an AI assistant
+
+You can let people connect an AI assistant, such as Claude, ChatGPT or Codex, that looks things up here for them. A developer can ask why their calls failed yesterday, or have it write code that calls your API. Your team can ask who to contact this week, and why. It works through [Discourse's MCP server](https://meta.discourse.org/t/connecting-your-apps-to-discourse-mcp-server/411637), and it's off until you turn it on.
+
+There are two permissions, and you choose which groups have each one:
+
+| Permission | What an assistant can look up |
+| --- | --- |
+| `mcp:apim:read` | The keys that somebody and their groups have: plan, status, limit, calls, why any went wrong, and anything your team has asked them to do. Also the API reference, for the APIs [they can see](#who-can-see-it). If they've also let it read topics here, that includes the ones about each endpoint. |
+| `mcp:apim-customers:read` | What the dashboard says about every customer, including your team's notes, their usage by month and year, and API health. It only works for people who can see the dashboard. |
+
+An assistant never gets a key, even if someone has written one in a note or an example, and neither permission lets it change anything. It isn't told who to write to about a customer, though one with no name in Azure goes by their email address.
+
+> [!IMPORTANT]
+> Whatever an assistant looks up goes to the company that runs it. With the second permission, that includes your customers' names and your notes about them, so check that you're allowed to share those before you turn it on.
+
+To turn it on, open `/admin/config/mcp` as an admin, then:
+
+1. Under **Settings**, turn on `mcp_server_enabled`, if it isn't already.
+2. Under **Capabilities**, choose `mcp:apim:read` from the list, then **Enable visible** and **Save primitives**. If your team would like to ask about customers, do the same for `mcp:apim-customers:read`.
+3. Under **Access**, give each group the permissions it should have. That includes admins, if they don't have them yet. `logged_in_users` is everyone with an account.
+
+People then find **Ask your AI assistant about your usage** on their API keys page, with the address to connect to and a link to Discourse's steps for each assistant. The API reference and the dashboard have something similar. If someone had already connected an assistant, they need to log in to it again to use these.
+
+They can see which assistants they've connected, and disconnect them, under **Preferences > Security**. Under **Activity** on the MCP page, admins can see whose assistants have looked things up and what kind of thing it was, but not what anyone asked.
 
 ## Beside topics and on user cards
 

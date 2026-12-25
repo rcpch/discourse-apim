@@ -303,6 +303,19 @@ en:
           reason: "Why can't their key be moved?"
           reason_about: "We'll put this in a message to %{username}."
           submit: "Turn down"
+      assistant:
+        usage:
+          title: "Ask your AI assistant about your usage"
+          about: "It can look up your calls, your limits and why calls went wrong, so you can ask things like 'Why did my calls fail yesterday?' It can't see your keys or change them."
+        reference:
+          title: "Use this with your AI assistant"
+          about: "It can read this reference, so you can ask it to write code that calls the API. It can't see your keys."
+        customers:
+          title: "Ask your AI assistant about your customers"
+          about: "It can look up who uses your APIs, how each API is doing and what to do next, so you can ask things like 'Who should we contact this week, and why?' It can't see anyone's keys or change anything about them."
+          care: "What it looks up goes to the company that provides it. That includes your customers' names and your notes about them, so check that you're allowed to share those first."
+        connect: "To connect it, add this address as an MCP server, which some assistants call a custom connector. Then log in here when it asks you to."
+        steps: "Steps for Claude, ChatGPT and other assistants"
       reports:
         title: "Usage emails"
         about: "Sent to %{email}. Everyone in a group chooses for themselves."

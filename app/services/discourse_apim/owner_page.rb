@@ -26,6 +26,7 @@ module DiscourseApim
         plans: plans,
         reports: reports,
         help_group: help_group,
+        assistant_address: assistant_address,
       }
     end
 
@@ -71,6 +72,11 @@ module DiscourseApim
     def help_group
       team = DiscourseApim.team
       team.name if team && member? && @guardian.can_send_private_message?(team)
+    end
+
+    # It would tell anybody else about their own keys, rather than these
+    def assistant_address
+      McpTools.address_for(@guardian.user, McpTools::ListKeys) if member?
     end
 
     def mailbox(recipient)

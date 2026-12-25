@@ -4,6 +4,7 @@ import { action } from "@ember/object";
 import { ajax } from "discourse/lib/ajax";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
 import { ago, focusAfterRender, t } from "../../lib/apim.js";
+import ApimAssistant from "./assistant.gjs";
 import ApimKeyCard from "./key-card.gjs";
 import ApimPlans from "./plans.gjs";
 import ApimReportSettings from "./report-settings.gjs";
@@ -105,6 +106,13 @@ export default class ApimOwnerPage extends Component {
           @owner={{this.data.owner}}
           @query={{@query}}
           @reports={{this.data.reports}}
+        />
+      {{/if}}
+
+      {{#if (and this.data.assistant_address this.data.keys.length)}}
+        <ApimAssistant
+          @address={{this.data.assistant_address}}
+          @topic="usage"
         />
       {{/if}}
 

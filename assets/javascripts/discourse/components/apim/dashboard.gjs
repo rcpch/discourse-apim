@@ -22,6 +22,7 @@ import ApimBulkInvite from "../modal/apim-bulk-invite.gjs";
 import ApimContactCustomers from "../modal/apim-contact-customers.gjs";
 import ApimCustomer from "../modal/apim-customer.gjs";
 import ApimPlan from "../modal/apim-plan.gjs";
+import ApimAssistant from "./assistant.gjs";
 import ApimAttentionList from "./attention-list.gjs";
 import ApimCustomerTable from "./customer-table.gjs";
 import ApimFigure from "./figure.gjs";
@@ -349,6 +350,15 @@ export default class ApimDashboard extends Component {
 
         {{#if this.data.report}}
           <ApimTeamReport @report={{this.data.report}} />
+        {{/if}}
+
+        {{#if this.data.assistant_address}}
+          <ApimAssistant
+            @address={{this.data.assistant_address}}
+            @topic="customers"
+          >
+            <p>{{t "assistant.customers.care"}}</p>
+          </ApimAssistant>
         {{/if}}
       {{else}}
         <DEmptyState

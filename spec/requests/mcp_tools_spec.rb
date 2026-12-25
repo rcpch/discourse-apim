@@ -124,6 +124,61 @@ RSpec.describe DiscourseApim::McpTools do
     expect(response.body).not_to include(secret)
   end
 
+  describe "saying where to connect an assistant" do
+    let(:address) { "#{Discourse.base_url}/mcp" }
+
+    def address_from(path, **params)
+      get path, params: params
+      response.parsed_body["assistant_address"]
+    end
+
+    def allow(user, scope)
+      McpGroupScope.create!(group: Fabricate(:group, users: [user]), scope:)
+    end
+
+    it "tells people on their own pages, if it could look up what's there" do
+      own_keys = -> { address_from("/apim/keys.json", username: jane.username) }
+      sign_in(jane)
+      expect(own_keys.call).to be_nil
+
+      allow(jane, keys_scope)
+      expect(own_keys.call).to eq(address)
+      expect(address_from("/apim/apis.json", api: "growth")).to eq(address)
+
+      McpPrimitive.where(identifier: "discourse_apim_list_keys").update_all(enabled: false)
+      expect(own_keys.call).to be_nil
+      SiteSetting.mcp_server_enabled = false
+      expect(address_from("/apim/apis.json", api: "growth")).to be_nil
+    end
+
+    it "doesn't on somebody else's page, as it wouldn't be about their keys" do
+      admin = Fabricate(:admin)
+      allow(admin, keys_scope)
+      sign_in(admin)
+
+      expect(address_from("/apim/keys.json", username: jane.username)).to be_nil
+      expect(address_from("/apim/keys.json", username: admin.username)).to eq(address)
+    end
+
+    it "tells your team on the dashboard, if it could look up customers" do
+      sign_in(analyst)
+      allow(analyst, keys_scope)
+      expect(address_from("/apim/dashboard.json")).to be_nil
+
+      allow(analyst, customers_scope)
+      expect(address_from("/apim/dashboard.json")).to eq(address)
+    end
+
+    it "doesn't tell visitors, who'd have to log in" do
+      groups = Group::AUTO_GROUPS.values_at(:everyone, :anonymous_users).join("|")
+      SiteSetting.discourse_apim_reference_groups = groups
+      McpGroupScope.create!(group_id: Group::AUTO_GROUPS[:logged_in_users], scope: keys_scope)
+
+      expect(address_from("/apim/apis.json", api: "growth")).to be_nil
+      expect(response.status).to eq(200)
+    end
+  end
+
   describe "asking about your own keys" do
     fab!(:clinic) { Fabricate(:group, full_name: "Northshire Clinic", users: [jane]) }
 

@@ -42,6 +42,7 @@ module DiscourseApim
         to_contact: FollowUps.new(@guardian).to_contact.size,
         api_problems: ApiHealth.problem_count,
         report: report,
+        assistant_address: McpTools.address_for(@guardian.user, McpTools::ListCustomers),
       }
     end
 
