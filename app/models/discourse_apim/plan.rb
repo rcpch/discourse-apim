@@ -39,7 +39,7 @@ module DiscourseApim
     end
 
     def api_names
-      Api.where(azure_id: api_ids).order(:name).pluck(:name)
+      @api_names ||= Api.where(azure_id: api_ids).order(:name).pluck(:name)
     end
   end
 end

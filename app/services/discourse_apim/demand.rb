@@ -95,8 +95,7 @@ module DiscourseApim
       return if key.plan&.monthly_calls.to_i >= calls
 
       @plans ||= Plan.for_customers.select(&:monthly_calls).sort_by(&:monthly_calls)
-      apis = key.api_ids
-      @plans.find { |plan| plan.monthly_calls >= calls && (apis - plan.api_ids).empty? }
+      key.could_move_to(@plans).find { |plan| plan.monthly_calls >= calls }
     end
 
     private

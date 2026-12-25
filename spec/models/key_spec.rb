@@ -32,6 +32,18 @@ RSpec.describe DiscourseApim::Key do
     end
   end
 
+  describe "#could_move_to" do
+    let(:free_plan) { DiscourseApim::Plan.find_by(azure_id: "free") }
+    let(:paid_plan) { DiscourseApim::Plan.find_by(azure_id: "paid") }
+
+    it "has the other plans with every API it can use" do
+      expect(clinic_key.could_move_to([free_plan, paid_plan])).to contain_exactly(paid_plan)
+
+      free_plan.update!(api_ids: %w[growth places])
+      expect(clinic_key.reload.could_move_to([paid_plan])).to be_empty
+    end
+  end
+
   describe "#save" do
     it "forgets who was invited when the key gets a different owner" do
       clinic_key.update!(group: Fabricate(:group))

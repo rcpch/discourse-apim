@@ -127,6 +127,12 @@ module DiscourseApim
       api_azure_id ? [api_azure_id] : Api.pluck(:azure_id)
     end
 
+    # Which of these plans it could move to without losing anything it can call now
+    def could_move_to(plans)
+      apis = api_ids
+      plans.select { |plan| plan.azure_id != plan_azure_id && (apis - plan.api_ids).empty? }
+    end
+
     def active?
       state == "active"
     end

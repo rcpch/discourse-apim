@@ -174,20 +174,7 @@ module DiscourseApim
 
       plans = Plan.offered.where.not(azure_id: owned.map(&:plan_azure_id).compact).order(:name)
       plans = plans.where(self_service: true) if !group?
-      plans.map do |plan|
-        {
-          id: plan.azure_id,
-          name: plan.name,
-          description: plan.description,
-          apis: plan.api_names,
-          quota_calls: plan.quota_calls,
-          quota_seconds: plan.quota_seconds,
-          quota_tracked: plan.quota_tracked?,
-          guide_calls_per_month: plan.guide_calls_per_month,
-          rate_calls: plan.rate_calls,
-          rate_seconds: plan.rate_seconds,
-        }
-      end
+      serialize(plans, PlanSerializer)
     end
   end
 end
