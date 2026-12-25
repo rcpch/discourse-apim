@@ -8,7 +8,7 @@ RSpec.describe "Customer health" do
   fab!(:team) { Fabricate(:group, users: [analyst]) }
 
   let(:azure) { FakeAzure.new }
-  let(:modal) { PageObjects::Modals::Base.new }
+  let(:modal) { PageObjects::Modals::ApimCustomer.new }
 
   before do
     set_up_apim
@@ -64,11 +64,11 @@ RSpec.describe "Customer health" do
 
     find("#{organisation("paid-app")} .apim-link", text: "dev@app.example").click
     expect(modal).to have_content("dev@app.example")
-    find("#apim-agreed").select("Paying")
-    fill_in("apim-organisation", with: "Westford Apps")
-    fill_in("apim-purpose", with: "An app for parents")
-    find(".apim-customer-modal .d-modal__footer .btn-primary").click
-    expect(modal).to have_content(I18n.t("js.discourse_apim.dashboard.details.saved"))
+    modal.choose_agreed("Paying")
+    modal.fill_in(organisation: "Westford Apps")
+    modal.fill_in(purpose: "An app for parents")
+    modal.save
+    expect(modal).to have_flash(I18n.t("js.discourse_apim.dashboard.details.saved"))
     modal.close
 
     app = organisation("paid-app")
@@ -114,9 +114,9 @@ RSpec.describe "Customer health" do
 
     council = organisation("paid-council")
     find("#{council} .apim-link").click
-    find("#apim-agreed").select("Our own")
-    find(".apim-customer-modal .d-modal__footer .btn-primary").click
-    expect(modal).to have_content(I18n.t("js.discourse_apim.dashboard.details.saved"))
+    modal.choose_agreed("Our own")
+    modal.save
+    expect(modal).to have_flash(I18n.t("js.discourse_apim.dashboard.details.saved"))
     modal.close
 
     expect(page).to have_no_css(council)

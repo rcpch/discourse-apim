@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
@@ -33,10 +34,9 @@ export default class ApimRequest extends Component {
   @tracked secret = null;
   @tracked revealing = false;
 
-  @tracked open = false;
+  @tracked draft = null;
   @tracked parameters = { ...this.args.endpoint.example.parameters };
   @tracked bodyText = this.exampleBody;
-  @tracked sending = false;
   @tracked saving = false;
   @tracked error = null;
   @tracked result = null;
@@ -114,24 +114,17 @@ export default class ApimRequest extends Component {
     return endpoint.try_it && signUpPath ? getURL(signUpPath) : null;
   }
 
+  // FormKit doesn't allow every name that a parameter can have
   get fields() {
-    return this.args.endpoint.parameters.map((parameter) => ({
+    return this.args.endpoint.parameters.map((parameter, index) => ({
       ...parameter,
-      id: `${this.id}-${parameter.name}`,
-      value: this.parameters[parameter.name] ?? "",
+      field: `parameter_${index}`,
+      validation: parameter.required ? "required:trim" : null,
     }));
   }
 
   get id() {
     return `apim-request-${this.args.idSuffix ?? "main"}`;
-  }
-
-  get bodyId() {
-    return `${this.id}-body`;
-  }
-
-  get bodyErrorId() {
-    return `${this.id}-body-error`;
   }
 
   get resultId() {
@@ -198,34 +191,37 @@ export default class ApimRequest extends Component {
 
   @action
   toggleForm() {
-    this.open = !this.open;
+    this.draft = this.draft ? null : this.#newDraft();
+  }
+
+  // Changes the code above as they type
+  @action
+  change(field, value) {
+    const parameter = this.fields.find((item) => item.field === field);
+
+    if (parameter) {
+      this.parameters = { ...this.parameters, [parameter.name]: value ?? "" };
+    } else {
+      this.bodyText = value ?? "";
+    }
   }
 
   @action
-  typeParameter(name, event) {
-    this.parameters = { ...this.parameters, [name]: event.target.value };
-  }
-
-  @action
-  chooseParameter(name, value) {
-    this.parameters = { ...this.parameters, [name]: value ?? "" };
-  }
-
-  @action
-  typeBody(event) {
-    this.bodyText = event.target.value;
-  }
-
-  @action
-  async send(event) {
-    event.preventDefault();
-
+  validateBody(name, _value, { addError }) {
     if (!this.body) {
-      document.getElementById(this.bodyId).focus();
+      addError(name, {
+        title: t("request.body"),
+        message: t("request.not_json"),
+      });
+    }
+  }
+
+  @action
+  async send() {
+    if (!this.canSend) {
       return;
     }
 
-    this.sending = true;
     this.error = null;
     this.result = null;
     const { api, endpoint, onSent } = this.args;
@@ -246,8 +242,6 @@ export default class ApimRequest extends Component {
       onSent?.();
     } catch (error) {
       this.error = extractError(error);
-    } finally {
-      this.sending = false;
     }
 
     focusAfterRender(`#${this.resultId}`);
@@ -291,6 +285,16 @@ export default class ApimRequest extends Component {
     await this.save({ example: "" });
     this.parameters = { ...this.args.endpoint.example.parameters };
     this.bodyText = this.exampleBody;
+    this.draft = this.#newDraft();
+    focusAfterRender(`#${this.id} .apim-request__save`);
+  }
+
+  #newDraft() {
+    const values = this.fields.map(({ field, name }) => [
+      field,
+      this.parameters[name] ?? "",
+    ]);
+    return { ...Object.fromEntries(values), body: this.bodyText ?? "" };
   }
 
   <template>
@@ -365,7 +369,7 @@ export default class ApimRequest extends Component {
           <DButton
             class="btn-default apim-request__try"
             @action={{this.toggleForm}}
-            @ariaExpanded={{this.open}}
+            @ariaExpanded={{if this.draft true false}}
             @icon="paper-plane"
             @label={{if
               @canEdit
@@ -380,91 +384,86 @@ export default class ApimRequest extends Component {
         {{/if}}
       </div>
 
-      {{#if this.open}}
-        <form class="apim-request__form" {{on "submit" this.send}}>
-          {{#each this.fields key="id" as |field|}}
-            <div>
-              <label for={{field.id}}>
-                {{field.name}}
-                {{#if field.required}}
-                  <span class="apim-note">{{t "fields.required"}}</span>
+      {{#if this.draft}}
+        <div class="apim-request__form">
+          <Form
+            @data={{this.draft}}
+            @onSet={{this.change}}
+            @onSubmit={{this.send}}
+            as |form|
+          >
+            {{#each this.fields key="field" as |item|}}
+              <form.Field
+                @format="full"
+                @name={{item.field}}
+                @title={{item.name}}
+                @type={{if item.allowed "custom" "input"}}
+                @validation={{item.validation}}
+                as |field|
+              >
+                {{#if item.allowed}}
+                  <field.Control>
+                    <DNativeSelect
+                      id={{field.id}}
+                      @onChange={{field.set}}
+                      @value={{field.value}}
+                      as |select|
+                    >
+                      {{#each item.allowed as |choice|}}
+                        <select.Option
+                          @value={{choice}}
+                        >{{choice}}</select.Option>
+                      {{/each}}
+                    </DNativeSelect>
+                  </field.Control>
+                {{else}}
+                  <field.Control />
                 {{/if}}
-              </label>
-              {{#if field.allowed}}
-                <DNativeSelect
-                  id={{field.id}}
-                  @onChange={{fn this.chooseParameter field.name}}
-                  @value={{field.value}}
-                  as |select|
-                >
-                  {{#each field.allowed as |choice|}}
-                    <select.Option @value={{choice}}>{{choice}}</select.Option>
-                  {{/each}}
-                </DNativeSelect>
-              {{else}}
-                <input
-                  id={{field.id}}
-                  required={{field.required}}
-                  type="text"
-                  value={{field.value}}
-                  {{on "input" (fn this.typeParameter field.name)}}
-                />
-              {{/if}}
-            </div>
-          {{/each}}
+              </form.Field>
+            {{/each}}
 
-          {{#if @endpoint.request_body}}
-            <div>
-              <label for={{this.bodyId}}>{{t "request.body"}}</label>
-              <textarea
-                aria-describedby={{unless this.body this.bodyErrorId}}
-                aria-invalid={{unless this.body "true"}}
-                class="apim-request__body"
-                id={{this.bodyId}}
-                spellcheck="false"
-                {{on "input" this.typeBody}}
-              >{{this.exampleBody}}</textarea>
-              {{#unless this.body}}
-                <p id={{this.bodyErrorId}} role="alert">
-                  {{t "request.not_json"}}
-                </p>
-              {{/unless}}
-            </div>
-          {{/if}}
+            {{#if @endpoint.request_body}}
+              <form.Field
+                @format="full"
+                @name="body"
+                @showOptional={{false}}
+                @title={{t "request.body"}}
+                @type="textarea"
+                @validate={{this.validateBody}}
+                as |field|
+              >
+                <field.Control class="apim-request__body" spellcheck="false" />
+              </form.Field>
+            {{/if}}
 
-          {{#if this.canSend}}
-            <p class="apim-advice">{{t "request.real_call"}}</p>
-          {{else}}
-            <p class="apim-note">{{t "request.no_key"}}</p>
-          {{/if}}
-
-          <div class="apim-actions">
             {{#if this.canSend}}
-              <DButton
-                class="btn-primary"
-                type="submit"
-                @icon="paper-plane"
-                @isLoading={{this.sending}}
-                @label="discourse_apim.request.send"
-              />
+              <p class="apim-advice">{{t "request.real_call"}}</p>
+            {{else}}
+              <p class="apim-note">{{t "request.no_key"}}</p>
             {{/if}}
-            {{#if @canEdit}}
-              <DButton
-                class="btn-default apim-request__save"
-                @action={{this.saveExample}}
-                @disabled={{not this.body}}
-                @isLoading={{this.saving}}
-                @label="discourse_apim.request.save_example"
-              />
-              {{#if @endpoint.customised}}
-                <DButton
-                  class="btn-flat"
-                  @action={{this.resetExample}}
-                  @label="discourse_apim.request.reset_example"
-                />
+
+            <form.Actions>
+              {{#if this.canSend}}
+                <form.Submit @label="discourse_apim.request.send" />
               {{/if}}
-            {{/if}}
-          </div>
+              {{#if @canEdit}}
+                <form.Button
+                  class="btn-default apim-request__save"
+                  @action={{this.saveExample}}
+                  @disabled={{not this.body}}
+                  @isLoading={{this.saving}}
+                  @label="discourse_apim.request.save_example"
+                />
+                {{#if @endpoint.customised}}
+                  <form.Button
+                    class="btn-flat"
+                    @action={{this.resetExample}}
+                    @label="discourse_apim.request.reset_example"
+                  />
+                {{/if}}
+              {{/if}}
+            </form.Actions>
+          </Form>
 
           {{#if @canEdit}}
             <label class="checkbox-label">
@@ -476,7 +475,7 @@ export default class ApimRequest extends Component {
               {{t "request.allow_trying"}}
             </label>
           {{/if}}
-        </form>
+        </div>
 
         {{#if this.error}}
           <p

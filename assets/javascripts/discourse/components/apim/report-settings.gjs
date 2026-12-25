@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -18,8 +19,9 @@ export default class ApimReportSettings extends Component {
 
   @tracked saved = false;
   @tracked exampleStatus = null;
-  @tracked newMailbox = "";
   busy = false;
+  form = null;
+  newMailbox = { email: "" };
 
   get about() {
     const { owner, reports } = this.args;
@@ -118,17 +120,16 @@ export default class ApimReportSettings extends Component {
   }
 
   @action
-  typeMailbox(event) {
-    this.newMailbox = event.target.value;
+  registerForm(form) {
+    this.form = form;
   }
 
   @action
-  addMailbox(event) {
-    event.preventDefault();
-
+  addMailbox({ email }) {
     return this.once(async () => {
-      if (await this.change("/mailboxes", "POST", { email: this.newMailbox })) {
-        this.newMailbox = "";
+      if (await this.change("/mailboxes", "POST", { email })) {
+        await this.form.set("email", "");
+        this.form.commit();
       }
     });
   }
@@ -137,7 +138,7 @@ export default class ApimReportSettings extends Component {
   removeMailbox(mailbox) {
     return this.once(async () => {
       if (await this.change(`/mailboxes/${mailbox.id}`, "DELETE")) {
-        focusAfterRender("#apim-mailbox");
+        focusAfterRender(".apim-reports__mailboxes input");
       }
     });
   }
@@ -214,23 +215,29 @@ export default class ApimReportSettings extends Component {
             </ul>
           {{/if}}
           {{#if @owner.can_manage}}
-            <form {{on "submit" this.addMailbox}}>
-              <label for="apim-mailbox">
-                {{t "reports.mailbox_email"}}
-              </label>
-              <input
-                id="apim-mailbox"
-                required
-                type="email"
-                value={{this.newMailbox}}
-                {{on "input" this.typeMailbox}}
-              />
-              <DButton
-                class="btn-default"
-                @label="discourse_apim.reports.mailbox_add"
-                @type="submit"
-              />
-            </form>
+            <Form
+              @data={{this.newMailbox}}
+              @onRegisterApi={{this.registerForm}}
+              @onSubmit={{this.addMailbox}}
+              as |form|
+            >
+              <form.Field
+                @name="email"
+                @title={{t "reports.mailbox_email"}}
+                @type="input-email"
+                @validation="required:trim"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+              <form.Actions>
+                <form.Button
+                  class="btn-default"
+                  @label="discourse_apim.reports.mailbox_add"
+                  @type="submit"
+                />
+              </form.Actions>
+            </Form>
           {{/if}}
         </div>
       {{/if}}

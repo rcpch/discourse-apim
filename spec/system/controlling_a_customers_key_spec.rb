@@ -83,6 +83,19 @@ RSpec.describe "Controlling a customer's key" do
     expect(customer_window).to have_no_key_notice
   end
 
+  it "keeps what your team have typed about the customer, until they save it" do
+    sign_in(admin)
+    open_customer
+    customer_window.fill_in(organisation: "Eastvale Clinic")
+    customer_window.suspend_key("The contract has ended.")
+    expect(customer_window).to have_key_notice("suspended this key", "The contract has ended.")
+    expect(customer_window).to have_details(organisation: "Eastvale Clinic")
+
+    customer_window.save
+    customer_window.close
+    expect(dashboard).to have_customer("Eastvale Clinic", "Suspended")
+  end
+
   it "lets your team change their mind about a replacement" do
     sign_in(admin)
     open_customer

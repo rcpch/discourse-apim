@@ -9,7 +9,7 @@ RSpec.describe "Who to contact" do
   fab!(:team) { Fabricate(:group, users: [analyst]) }
 
   let(:azure) { FakeAzure.new }
-  let(:modal) { PageObjects::Modals::Base.new }
+  let(:modal) { PageObjects::Modals::ApimCustomer.new }
   let(:composer) { PageObjects::Components::Composer.new }
 
   before do
@@ -49,7 +49,7 @@ RSpec.describe "Who to contact" do
     within(customer("free-jane")) do
       find(".apim-add-note").click
       expect(page).to have_css("textarea:focus")
-      fill_in("apim-note-#{key("free-jane").id}", with: "Rang Jane\nBack on Monday")
+      find("textarea").fill_in(with: "Rang Jane\nBack on Monday")
       find("select").select("For a month")
       find(".btn-primary").click
     end
@@ -104,10 +104,10 @@ RSpec.describe "Who to contact" do
     find("#{customer("paid-council")} .apim-link").click
 
     expect(modal).to have_content("it@council.example")
-    fill_in("apim-contact", with: "accounts@council.example")
-    fill_in("apim-organisation", with: "Eastvale Council")
-    find(".apim-customer-modal .d-modal__footer .btn-primary").click
-    expect(modal).to have_content(I18n.t("js.discourse_apim.dashboard.details.saved"))
+    modal.fill_in(contact: "accounts@council.example")
+    modal.fill_in(organisation: "Eastvale Council")
+    modal.save
+    expect(modal).to have_flash(I18n.t("js.discourse_apim.dashboard.details.saved"))
 
     find(".apim-customer-modal .apim-add-note").click
     find(".apim-notes textarea").fill_in(with: "They're ringing back")
@@ -131,9 +131,9 @@ RSpec.describe "Who to contact" do
     council = customer("paid-council")
     expect(page).to have_no_css("#{council} .apim-email")
     find("#{council} .btn", text: I18n.t("js.discourse_apim.follow_up.add_contact")).click
-    fill_in("apim-contact", with: "accounts@council.example")
-    find(".apim-customer-modal .d-modal__footer .btn-primary").click
-    expect(modal).to have_content(I18n.t("js.discourse_apim.dashboard.details.saved"))
+    modal.fill_in(contact: "accounts@council.example")
+    modal.save
+    expect(modal).to have_flash(I18n.t("js.discourse_apim.dashboard.details.saved"))
     modal.close
 
     expect(page).to have_css("#{council} .apim-email", text: "accounts@council.example")

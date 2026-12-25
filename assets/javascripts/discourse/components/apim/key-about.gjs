@@ -46,7 +46,7 @@ export default class ApimKeyAbout extends Component {
   @action
   edit() {
     this.editing = true;
-    focusAfterRender(`#${this.id}`);
+    focusAfterRender(`#${this.id} input`);
   }
 
   @action

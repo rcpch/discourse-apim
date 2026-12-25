@@ -146,13 +146,13 @@ RSpec.describe "API keys pages" do
     visit("/u/jane/apim")
 
     find(".apim-plan[data-plan='free'] .btn").send_keys(:enter)
-    expect(page).to have_css("#apim-about-new:focus")
+    expect(page).to have_css("#apim-about-new input:focus")
     find(".apim-plan .btn-flat").send_keys(:enter)
     expect(page).to have_css(".apim-plan[data-plan='free'] .btn:focus")
 
     find(".apim-plan[data-plan='free'] .btn").send_keys(:enter)
-    find("#apim-about-new-purpose").fill_in(with: "Charts")
-    find("#apim-about-new").send_keys("Hospital", :enter)
+    find("#apim-about-new textarea").fill_in(with: "Charts")
+    find("#apim-about-new input").send_keys("Hospital", :enter)
     expect(page).to have_css(".apim-key h3:focus")
 
     find(".apim-about .btn").send_keys(:enter)

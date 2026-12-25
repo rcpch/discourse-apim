@@ -11,7 +11,7 @@ RSpec.describe "Viewing customers' keys beside topics" do
   let(:topic_page) { PageObjects::Pages::Topic.new }
   let(:summary) { PageObjects::Components::ApimCustomerSummary.new }
   let(:card_summary) { PageObjects::Components::ApimCustomerSummary.new(".user-card") }
-  let(:customer_window) { PageObjects::Modals::Base.new }
+  let(:customer_window) { PageObjects::Modals::ApimCustomer.new }
 
   before do
     set_up_apim
@@ -46,11 +46,7 @@ RSpec.describe "Viewing customers' keys beside topics" do
     expect(summary).to have_note("If it's theirs, open it and choose an owner.")
 
     summary.open_key("it@clinic.example")
-    owner = PageObjects::Components::SelectKit.new(".apim-customer-modal .email-group-user-chooser")
-    owner.expand
-    owner.search(jane.username)
-    owner.select_row_by_value(jane.username)
-    customer_window.click_primary_button
+    customer_window.choose_owner(jane.username).save
     expect(customer_window).to have_content("Saved")
 
     customer_window.close

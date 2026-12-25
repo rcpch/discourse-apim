@@ -406,8 +406,8 @@ module ApimHelpers
   # In a browser, on someone's own page
   def get_free_key
     find(".apim-plan[data-plan='free'] .btn").click
-    fill_in("apim-about-new", with: "Northshire Hospital")
-    fill_in("apim-about-new-purpose", with: "Charts in our patient record")
+    find("#apim-about-new input").fill_in(with: "Northshire Hospital")
+    find("#apim-about-new textarea").fill_in(with: "Charts in our patient record")
     find(".apim-plan[data-plan='free'] .btn-primary").click
   end
 end

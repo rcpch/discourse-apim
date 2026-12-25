@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { extractError } from "discourse/lib/ajax-error";
 import DButton from "discourse/ui-kit/d-button";
@@ -10,12 +11,16 @@ import { formatNumber, t } from "../../lib/apim.js";
 import ApimAgreedSelect from "../apim/agreed-select.gjs";
 
 export default class ApimPlan extends Component {
-  @tracked guide = this.args.model.plan.guide_calls_per_month ?? "";
-  @tracked arrangement = this.args.model.plan.arrangement ?? "";
-  @tracked hidden = Boolean(this.args.model.plan.hidden);
-  @tracked requestable = Boolean(this.args.model.plan.requestable);
   @tracked saving = false;
   @tracked flash = null;
+  @tracked form = null;
+
+  draft = {
+    guide_calls_per_month: this.args.model.plan.guide_calls_per_month ?? null,
+    arrangement: this.args.model.plan.arrangement ?? null,
+    hidden: Boolean(this.args.model.plan.hidden),
+    requestable: Boolean(this.args.model.plan.requestable),
+  };
 
   get title() {
     return t("dashboard.plans.modal_title", {
@@ -39,34 +44,13 @@ export default class ApimPlan extends Component {
     );
   }
 
-  // Nobody can move to a plan that isn't on offer
-  get canBeRequestable() {
-    return this.args.model.plan.published && !this.hidden;
+  @action
+  registerForm(form) {
+    this.form = form;
   }
 
   @action
-  chooseArrangement(arrangement) {
-    this.arrangement = arrangement ?? "";
-  }
-
-  @action
-  typeGuide(event) {
-    this.guide = event.target.value;
-  }
-
-  @action
-  toggleHidden(event) {
-    this.hidden = event.target.checked;
-  }
-
-  @action
-  toggleRequestable(event) {
-    this.requestable = event.target.checked;
-  }
-
-  @action
-  async save(event) {
-    event?.preventDefault();
+  async save({ guide_calls_per_month, ...choices }) {
     this.saving = true;
 
     try {
@@ -75,10 +59,8 @@ export default class ApimPlan extends Component {
         {
           type: "PUT",
           data: {
-            arrangement: this.arrangement,
-            hidden: this.hidden,
-            requestable: this.requestable,
-            ...(!this.enforcedNote && { guide_calls_per_month: this.guide }),
+            ...choices,
+            ...(!this.enforcedNote && { guide_calls_per_month }),
           },
         }
       );
@@ -100,70 +82,75 @@ export default class ApimPlan extends Component {
       @title={{this.title}}
     >
       <:body>
-        <form class="apim-page" {{on "submit" this.save}}>
+        <Form
+          @data={{this.draft}}
+          @onRegisterApi={{this.registerForm}}
+          @onSubmit={{this.save}}
+          as |form data|
+        >
           {{#if this.enforcedNote}}
             <p>{{this.enforcedNote}}</p>
           {{else}}
-            <div>
-              <label for="apim-plan-guide">
-                {{t "dashboard.plans.guide_label"}}
-              </label>
-              <input
-                aria-describedby="apim-plan-guide-about"
-                id="apim-plan-guide"
-                min="1"
-                type="number"
-                value={{this.guide}}
-                {{on "input" this.typeGuide}}
+            <form.Field
+              @description={{t "dashboard.plans.guide_about"}}
+              @format="full"
+              @name="guide_calls_per_month"
+              @title={{t "dashboard.plans.guide_label"}}
+              @type="input-number"
+              @validation="integer|between:1"
+              as |field|
+            >
+              <field.Control min="1" />
+            </form.Field>
+          {{/if}}
+          <form.Field
+            @description={{t "agreed.plan_about"}}
+            @format="full"
+            @name="arrangement"
+            @showOptional={{false}}
+            @title={{t "agreed.label"}}
+            @type="custom"
+            as |field|
+          >
+            <field.Control>
+              <ApimAgreedSelect
+                aria-describedby={{field.describedBy}}
+                id={{field.id}}
+                @onChange={{field.set}}
+                @unset={{this.unset}}
+                @value={{field.value}}
               />
-              <p class="apim-note" id="apim-plan-guide-about">
-                {{t "dashboard.plans.guide_about"}}
-              </p>
-            </div>
-          {{/if}}
-          <div>
-            <label for="apim-plan-agreed">{{t "agreed.label"}}</label>
-            <ApimAgreedSelect
-              aria-describedby="apim-plan-agreed-about"
-              id="apim-plan-agreed"
-              @onChange={{this.chooseArrangement}}
-              @unset={{this.unset}}
-              @value={{this.arrangement}}
-            />
-            <p class="apim-note" id="apim-plan-agreed-about">
-              {{t "agreed.plan_about"}}
-            </p>
-          </div>
-          <label class="checkbox-label">
-            <input
-              checked={{this.hidden}}
-              type="checkbox"
-              {{on "change" this.toggleHidden}}
-            />
-            {{t "dashboard.plans.hide"}}
-          </label>
-          {{#if this.canBeRequestable}}
-            <div>
-              <label class="checkbox-label">
-                <input
-                  aria-describedby="apim-plan-requestable-about"
-                  checked={{this.requestable}}
-                  type="checkbox"
-                  {{on "change" this.toggleRequestable}}
-                />
-                {{t "dashboard.plans.requestable"}}
-              </label>
-              <p class="apim-note" id="apim-plan-requestable-about">
+            </field.Control>
+          </form.Field>
+          <form.Field
+            @format="full"
+            @name="hidden"
+            @title={{t "dashboard.plans.hide"}}
+            @type="checkbox"
+            as |field|
+          >
+            <field.Control />
+          </form.Field>
+          {{! Nobody can move to a plan that isn't on offer }}
+          {{#if (and @model.plan.published (not data.hidden))}}
+            <form.Field
+              @format="full"
+              @name="requestable"
+              @title={{t "dashboard.plans.requestable"}}
+              @type="checkbox"
+              as |field|
+            >
+              <field.Control>
                 {{t "dashboard.plans.requestable_about"}}
-              </p>
-            </div>
+              </field.Control>
+            </form.Field>
           {{/if}}
-        </form>
+        </Form>
       </:body>
       <:footer>
         <DButton
           class="btn-primary"
-          @action={{this.save}}
+          @action={{this.form.submit}}
           @isLoading={{this.saving}}
           @label="discourse_apim.dashboard.plans.save"
         />

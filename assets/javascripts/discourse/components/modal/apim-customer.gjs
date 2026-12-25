@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import Form from "discourse/components/form";
 import { ajax } from "discourse/lib/ajax";
 import { extractError, popupAjaxError } from "discourse/lib/ajax-error";
 import getURL from "discourse/lib/get-url";
@@ -31,13 +32,18 @@ import ApimOwnerInvite from "../apim/owner-invite.gjs";
 import ApimStatus from "../apim/status.gjs";
 import ApimUsage from "../apim/usage.gjs";
 
+const asList = (name) => (name ? [name] : []);
+const chooseFirst = (field, names) => field.set(names[0] ?? "");
+
 export default class ApimCustomer extends Component {
   @tracked savedKey = null;
   @tracked details = null;
-  @tracked form = this.current;
+  @tracked form = null;
   @tracked saving = false;
   @tracked flash = null;
   @tracked flashType = null;
+
+  draft = this.current;
 
   // Where this was opened from
   page = document.querySelector("#main-outlet .apim-page");
@@ -70,31 +76,31 @@ export default class ApimCustomer extends Component {
 
   // What the form can change, by the names the server has for them
   get current() {
-    const { owner, guide_calls_per_month } = this.apiKey;
+    const { owner, ...apiKey } = this.apiKey;
 
     return {
       owner: owner?.name ?? "",
-      arrangement: this.apiKey.arrangement ?? "",
-      guide_calls_per_month: String(guide_calls_per_month ?? ""),
-      contact: this.apiKey.contact ?? "",
-      organisation: this.apiKey.organisation ?? "",
-      purpose: this.apiKey.purpose ?? "",
+      arrangement: apiKey.arrangement ?? "",
+      guide_calls_per_month: apiKey.guide_calls_per_month ?? "",
+      contact: apiKey.contact ?? "",
+      organisation: apiKey.organisation ?? "",
+      purpose: apiKey.purpose ?? "",
     };
   }
 
   // Leaves out anything they haven't touched, as somebody else might be changing that
   get changes() {
-    return Object.entries(this.form).filter(
-      ([name, value]) => value !== this.current[name]
-    );
+    const { form } = this;
+
+    return form
+      ? Object.entries(this.current)
+          .map(([name, value]) => [name, form.get(name) ?? "", value])
+          .filter(([, typed, value]) => typed !== value)
+      : [];
   }
 
   get unchanged() {
     return !this.changes.length;
-  }
-
-  get ownerNames() {
-    return this.form.owner ? [this.form.owner] : [];
   }
 
   get agreed() {
@@ -139,43 +145,49 @@ export default class ApimCustomer extends Component {
     }
   }
 
-  change(name, value) {
-    this.form = { ...this.form, [name]: value };
-  }
-
-  // Shows what's been saved, here and wherever this was opened from
-  async update(apiKey, message, unsaved) {
+  // Shows what's been saved, here and wherever this was opened from. Keeps anything else they've
+  // changed in the form, unless it's that that's been saved.
+  async update(apiKey, message, unsaved = []) {
     this.savedKey = apiKey;
-    this.form = { ...this.current, ...unsaved };
+
+    for (const [name, value] of Object.entries(this.current)) {
+      if (!unsaved.includes(name)) {
+        await this.form?.set(name, value);
+      }
+    }
+
     await this.args.model.onUpdate(apiKey);
     this.flash = message;
     this.flashType = "success";
     this.load();
   }
 
-  // For what isn't in the form, so keeps anything they've typed there
+  @action
+  registerForm(form) {
+    this.form = form;
+  }
+
+  @action
+  hasChanges() {
+    return !this.unchanged;
+  }
+
+  // For what isn't in the form
   @action
   updateKey(apiKey, message) {
-    return this.update(apiKey, message, Object.fromEntries(this.changes));
-  }
-
-  @action
-  chooseOwner(names) {
-    this.change("owner", names[0] ?? "");
-  }
-
-  @action
-  chooseArrangement(arrangement) {
-    this.change("arrangement", arrangement ?? "");
-  }
-
-  @action
-  type(name, event) {
-    this.change(name, event.target.value);
+    return this.update(
+      apiKey,
+      message,
+      this.changes.map(([name]) => name)
+    );
   }
 
   @action
   async save() {
+    if (this.unchanged) {
+      return;
+    }
+
     this.saving = true;
 
     try {
@@ -292,93 +304,104 @@ export default class ApimCustomer extends Component {
               />
             {{/if}}
 
-            <form class="apim-form apim-customer-modal__manage">
-              <div>
-                <label for="apim-owner-filter">
-                  {{t "dashboard.details.owner"}}
-                </label>
-                <EmailGroupUserChooser
-                  @onChange={{this.chooseOwner}}
-                  @options={{hash
-                    maximum=1
-                    includeGroups=true
-                    excludeCurrentUser=false
-                    filterPlaceholder="discourse_apim.dashboard.details.choose_owner"
-                  }}
-                  @value={{this.ownerNames}}
-                />
-              </div>
-              <div>
-                <label for="apim-agreed">{{t "agreed.label"}}</label>
-                <ApimAgreedSelect
-                  aria-describedby="apim-agreed-about"
-                  id="apim-agreed"
-                  @onChange={{this.chooseArrangement}}
-                  @unset={{describeUnset this.apiKey.plan_agreed}}
-                  @value={{this.form.arrangement}}
-                />
-                <p class="apim-note" id="apim-agreed-about">
-                  {{t "agreed.about"}}
-                </p>
-              </div>
-              {{#if this.canSetGuide}}
-                <div>
-                  <label for="apim-guide">
-                    {{t "dashboard.details.guide"}}
-                  </label>
-                  <input
-                    aria-describedby="apim-guide-about"
-                    id="apim-guide"
-                    min="1"
-                    type="number"
-                    value={{this.form.guide_calls_per_month}}
-                    {{on "input" (fn this.type "guide_calls_per_month")}}
+            <Form
+              class="apim-customer-modal__manage"
+              @commitOnSubmit={{false}}
+              @data={{this.draft}}
+              @onDirtyCheck={{this.hasChanges}}
+              @onRegisterApi={{this.registerForm}}
+              @onSubmit={{this.save}}
+              as |form|
+            >
+              <form.Field
+                @format="full"
+                @name="owner"
+                @showOptional={{false}}
+                @title={{t "dashboard.details.owner"}}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <EmailGroupUserChooser
+                    @onChange={{fn chooseFirst field}}
+                    @options={{hash
+                      maximum=1
+                      includeGroups=true
+                      excludeCurrentUser=false
+                      filterPlaceholder="discourse_apim.dashboard.details.choose_owner"
+                    }}
+                    @value={{asList field.value}}
                   />
-                  <p class="apim-note" id="apim-guide-about">
-                    {{t "dashboard.details.guide_about"}}
-                  </p>
-                </div>
+                </field.Control>
+              </form.Field>
+              <form.Field
+                @description={{t "agreed.about"}}
+                @format="full"
+                @name="arrangement"
+                @showOptional={{false}}
+                @title={{t "agreed.label"}}
+                @type="custom"
+                as |field|
+              >
+                <field.Control>
+                  <ApimAgreedSelect
+                    aria-describedby={{field.describedBy}}
+                    id={{field.id}}
+                    @onChange={{field.set}}
+                    @unset={{describeUnset this.apiKey.plan_agreed}}
+                    @value={{field.value}}
+                  />
+                </field.Control>
+              </form.Field>
+              {{#if this.canSetGuide}}
+                <form.Field
+                  @description={{t "dashboard.details.guide_about"}}
+                  @format="full"
+                  @name="guide_calls_per_month"
+                  @showOptional={{false}}
+                  @title={{t "dashboard.details.guide"}}
+                  @type="input-number"
+                  @validation="integer|between:1"
+                  as |field|
+                >
+                  <field.Control min="1" />
+                </form.Field>
               {{/if}}
-              <div>
-                <label for="apim-contact">
-                  {{t "dashboard.details.write_to"}}
-                </label>
-                <input
-                  aria-describedby="apim-contact-about"
-                  id="apim-contact"
-                  type="email"
-                  value={{this.form.contact}}
-                  {{on "input" (fn this.type "contact")}}
-                />
-                <p class="apim-note" id="apim-contact-about">
-                  {{t "dashboard.details.write_to_about"}}
-                </p>
-              </div>
-              <div>
-                <label for="apim-organisation">
-                  {{t "dashboard.details.organisation"}}
-                </label>
-                <input
-                  id="apim-organisation"
-                  maxlength="200"
-                  type="text"
-                  value={{this.form.organisation}}
-                  {{on "input" (fn this.type "organisation")}}
-                />
-              </div>
-              <div class="apim-customer-modal__purpose">
-                <label for="apim-purpose">
-                  {{t "dashboard.details.purpose"}}
-                </label>
-                <textarea
-                  id="apim-purpose"
-                  maxlength="2000"
-                  rows="3"
-                  value={{this.form.purpose}}
-                  {{on "input" (fn this.type "purpose")}}
-                ></textarea>
-              </div>
-            </form>
+              <form.Field
+                @description={{t "dashboard.details.write_to_about"}}
+                @format="full"
+                @name="contact"
+                @showOptional={{false}}
+                @title={{t "dashboard.details.write_to"}}
+                @type="input-email"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+              <form.Field
+                @format="full"
+                @name="organisation"
+                @showOptional={{false}}
+                @title={{t "dashboard.details.organisation"}}
+                @type="input"
+                @validation="length:0,200"
+                as |field|
+              >
+                <field.Control />
+              </form.Field>
+              <form.Field
+                class="apim-customer-modal__purpose"
+                @format="full"
+                @name="purpose"
+                @showOptional={{false}}
+                @title={{t "dashboard.details.purpose"}}
+                @type="textarea"
+                @validation="length:0,2000"
+                as |field|
+              >
+                <field.Control @height={{90}} />
+              </form.Field>
+            </Form>
           {{/if}}
 
           <DConditionalLoadingSpinner @condition={{not this.details}}>
@@ -414,7 +437,7 @@ export default class ApimCustomer extends Component {
         {{#if @model.canManage}}
           <DButton
             class="btn-primary"
-            @action={{this.save}}
+            @action={{this.form.submit}}
             @disabled={{this.unchanged}}
             @isLoading={{this.saving}}
             @label="discourse_apim.dashboard.details.save"

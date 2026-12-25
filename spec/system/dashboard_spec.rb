@@ -9,7 +9,7 @@ RSpec.describe "API dashboard" do
   fab!(:hospital) { Fabricate(:group, name: "hospital", full_name: "Northshire Hospital") }
 
   let(:azure) { FakeAzure.new }
-  let(:modal) { PageObjects::Modals::Base.new }
+  let(:modal) { PageObjects::Modals::ApimCustomer.new }
   let(:dashboard) { PageObjects::Pages::ApimDashboard.new }
 
   before do
@@ -163,8 +163,7 @@ RSpec.describe "API dashboard" do
     visit("/apim")
     row = "tr[data-plan-id='#{DiscourseApim::Plan.find_by!(azure_id: "paid").id}']"
     find("#{row} .btn").click
-    find("#apim-plan-agreed").select("Paying")
-    find(".apim-plan-modal .btn-primary").click
+    PageObjects::Modals::ApimPlan.new.choose_agreed("Paying")
 
     expect(page).to have_css(row, text: "Paying")
     dashboard.choose_agreed("Paying")
@@ -176,14 +175,10 @@ RSpec.describe "API dashboard" do
     visit("/apim")
     find("tr[data-key-id='#{key("paid-northshire").id}'] .apim-link").click
 
-    owner = PageObjects::Components::SelectKit.new(".apim-customer-modal .email-group-user-chooser")
-    owner.expand
-    owner.search("hospital")
-    owner.select_row_by_value("hospital")
-    fill_in("apim-guide", with: "1000")
-    find(".apim-customer-modal .d-modal__footer .btn-primary").click
-
-    expect(modal).to have_content(I18n.t("js.discourse_apim.dashboard.details.saved"))
+    modal.choose_owner("hospital")
+    modal.fill_in(guide_calls_per_month: "1000")
+    modal.save
+    expect(modal).to have_flash(I18n.t("js.discourse_apim.dashboard.details.saved"))
     expect(page).to have_css(".--customers tbody tr", text: "Northshire Hospital")
     expect(page).to have_css(".--customers tbody tr", text: "90% of 1,000 guide")
     expect(key("paid-northshire")).to have_attributes(group: hospital, guide_calls_per_month: 1000)

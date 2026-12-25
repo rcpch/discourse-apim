@@ -63,31 +63,10 @@
   color: var(--success);
 }
 
-.apim-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+.apim-about-form,
+.apim-note-form {
   width: 100%;
   max-width: 36em;
-  margin: 0;
-
-  label {
-    margin-bottom: var(--space-1);
-    font-weight: bold;
-  }
-
-  input,
-  select,
-  textarea {
-    width: 100%;
-    margin: 0 0 var(--space-1);
-  }
-
-  // Discourse makes these red before anyone's had a chance to fill them in
-  :is(input, textarea):focus:required:invalid:not(:user-invalid) {
-    border-color: var(--d-input-focused-color);
-    outline: 2px solid var(--d-input-focused-color);
-  }
 }
 
 // Looks like a link, but opens something on this page
@@ -401,21 +380,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    margin: 0;
     padding: var(--space-4);
     border: 1px solid var(--content-border-color);
-
-    label {
-      display: flex;
-      align-items: baseline;
-      gap: var(--space-2);
-    }
-
-    input[type="text"],
-    textarea {
-      width: 100%;
-      margin: 0;
-    }
 
     .checkbox-label {
       margin: 0;
@@ -752,13 +718,8 @@
   }
 
   // Below what the plan is, rather than beside it
-  .apim-form {
+  .apim-about-form {
     flex: 1 0 100%;
-    max-width: none;
-
-    > * {
-      max-width: 36em;
-    }
   }
 }
 
@@ -801,25 +762,12 @@
       flex-basis: 100%;
     }
 
-    li {
+    > ul > li {
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: var(--space-2) 0;
       border-top: 1px solid var(--content-border-color);
-    }
-
-    form {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--space-2);
-      margin: 0;
-    }
-
-    label,
-    input {
-      margin: 0;
     }
   }
 
@@ -1644,24 +1592,15 @@
   }
 }
 
-.apim-customer-modal,
-.apim-plan-modal,
-.apim-api-settings-modal {
-  .apim-page {
-    gap: var(--space-5);
-    margin: 0;
-  }
-
-  label:not(.checkbox-label) {
-    margin-bottom: var(--space-1);
-  }
-
-  input:not([type="checkbox"], [type="radio"]) {
-    margin-bottom: var(--space-1);
-  }
+.apim-plan-modal p {
+  margin: 0;
 }
 
 .apim-customer-modal {
+  .apim-page {
+    gap: var(--space-5);
+  }
+
   .d-modal__container {
     width: 48rem;
     max-width: 100%;
@@ -1669,7 +1608,6 @@
 
   .email-group-user-chooser {
     width: 100%;
-    margin-bottom: var(--space-1);
   }
 
   // Discourse's name for what holds everything we have to wait for
@@ -1702,14 +1640,14 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-5) var(--space-6);
-    max-width: none;
 
     @include viewport.until(sm) {
       grid-template-columns: 1fr;
     }
   }
 
-  &__purpose {
+  &__purpose,
+  .form-kit__errors-summary {
     grid-column: 1 / -1;
   }
 }
@@ -1771,14 +1709,14 @@
     font-size: var(--font-0);
   }
 
-  ul {
+  > ul {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     list-style: none;
   }
 
-  li {
+  > ul > li {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;

@@ -106,7 +106,7 @@ export default class ApimPlans extends Component {
   async choose(plan) {
     if (this.askWhatFor) {
       this.chosen = plan.id;
-      focusAfterRender(`#${ABOUT_ID}`);
+      focusAfterRender(`#${ABOUT_ID} input`);
       return;
     }
 

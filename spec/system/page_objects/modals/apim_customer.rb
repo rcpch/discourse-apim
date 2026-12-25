@@ -8,6 +8,31 @@ module PageObjects
       IDLE_KEY = "#{MODAL_SELECTOR} .apim-idle-control"
       NOTE = "#{MODAL_SELECTOR} .apim-staff-note"
 
+      # Takes each field's name, and what to put in it
+      def fill_in(**values)
+        values.each { |name, value| details.field(name.to_s).fill_in(value) }
+        self
+      end
+
+      def choose_owner(name)
+        chooser =
+          PageObjects::Components::SelectKit.new("#{MODAL_SELECTOR} .email-group-user-chooser")
+        chooser.expand
+        chooser.search(name)
+        chooser.select_row_by_value(name)
+        self
+      end
+
+      def choose_agreed(choice)
+        details.field("arrangement").component.find("select").select(choice)
+        self
+      end
+
+      def save
+        click_primary_button
+        self
+      end
+
       def start_invitation
         body.click_button("Invite by email")
         self
@@ -85,6 +110,10 @@ module PageObjects
         self
       end
 
+      def details
+        PageObjects::Components::FormKit.new(".apim-customer-modal__manage")
+      end
+
       def question_form
         PageObjects::Components::FormKit.new("#{IDLE_KEY} .form-kit")
       end
@@ -95,6 +124,10 @@ module PageObjects
 
       def invitation
         PageObjects::Components::FormKit.new(".apim-owner-invite .form-kit")
+      end
+
+      def has_details?(**values)
+        values.all? { |name, value| details.field(name.to_s).value == value }
       end
 
       # What's been done about the key, and why
