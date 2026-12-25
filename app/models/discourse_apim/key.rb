@@ -95,13 +95,14 @@ module DiscourseApim
     # Whoever uses it, as best we know
     def customer
       return DiscourseApim.owner_name(owner) if owner
+      name_in_azure || azure_contact || display_name.presence || azure_id
+    end
 
+    # Ones made by hand are often named after the customer. nil if we made it, as we name those
+    # after the plan and email address.
+    def name_in_azure
       name = display_name.presence
-      email = azure_contact
-
-      # We name the keys we make after the plan and email address. Ones made by hand
-      # in Azure are often named after the customer.
-      email && (!name || name.include?(email)) ? email : name || azure_id
+      name if azure_user_email.blank? || name&.exclude?(azure_user_email)
     end
 
     # nil if it's one we made up, as Azure needs an address for a group too

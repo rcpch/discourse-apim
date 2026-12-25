@@ -39,9 +39,12 @@ const contactShown = (organisation) =>
     ? organisation.keys.map(({ title }) => title)
     : [organisation.name]
   ).includes(organisation.contact);
-const groupOwner = ({ keys }) =>
-  keys.map(({ owner }) => owner).find((owner) => owner?.is_group);
+// Somebody to ask on the forum, unless it's only your own team looking after a key
+const customerHere = ({ keys }) =>
+  keys.map(({ owner }) => owner).find((owner) => owner && !owner.only_team);
 const groupUrl = ({ name }) => getURL(`/g/${encodeURIComponent(name)}`);
+const profileUrl = ({ name }) =>
+  getURL(`/u/${encodeURIComponent(name.toLowerCase())}`);
 const calls = (organisation) =>
   t("dashboard.calls", { calls: formatNumber(organisation.calls) });
 const change = (organisation) =>
@@ -298,14 +301,19 @@ export default class ApimCustomerHealth extends Component {
                                 href={{mailtoLink organisation.contact}}
                               >{{wrapAddress organisation.contact}}</a>
                             {{else}}
-                              {{#let (groupOwner organisation) as |group|}}
-                                {{#if group}}
-                                  <a href={{groupUrl group}}>
+                              {{#let (customerHere organisation) as |owner|}}
+                                {{#if owner.is_group}}
+                                  <a href={{groupUrl owner}}>
                                     {{~t
                                       "health.group_members"
-                                      group=group.name
+                                      group=owner.name
                                     ~}}
                                   </a>
+                                {{else if owner}}
+                                  <a
+                                    data-user-card={{owner.name}}
+                                    href={{profileUrl owner}}
+                                  >@{{owner.name}}</a>
                                 {{else}}
                                   {{t "health.no_contact"}}
                                 {{/if}}

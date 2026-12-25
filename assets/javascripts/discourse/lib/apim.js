@@ -236,11 +236,11 @@ export function describeInvited({ email, at }) {
   return t("owner_invite.invited", { email, date: formatDate(at) });
 }
 
-// For staff, under a customer's name
-export function whoAndWhat({ customer, organisation, name }) {
-  return organisation && organisation !== customer
-    ? `${organisation}, ${name}`
-    : name;
+// For staff, under a customer's name. If that's a person, what your team called their key in
+// Azure often says where they're from.
+export function whoAndWhat({ customer, organisation, name_from_team, name }) {
+  const who = organisation ?? name_from_team;
+  return who && who !== customer ? `${who}, ${name}` : name;
 }
 
 export function mailtoLink(email, { title, body } = {}) {

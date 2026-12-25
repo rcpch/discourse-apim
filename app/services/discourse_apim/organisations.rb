@@ -23,22 +23,33 @@ module DiscourseApim
     private
 
     # What we'd call it if nobody has said. Your team often makes keys for lots of customers
-    # with one address, so those go by the name each was given in Azure.
+    # with one address, or looks after them all, so that doesn't say who they're for.
     def place(key)
       return DiscourseApim.owner_name(key.group) if key.group
 
-      email = @domains.contact_for(key)&.downcase
-      @domains.organisation(email) || email || key.customer
+      email = email_for(key)
+      @domains.organisation(email) || email || @domains.name_from_team(key) || key.customer
     end
 
-    # If only one name has been given for a place, it's probably right for everyone there
+    # Not to be shown to anyone, as it could be the one they use here
+    def email_for(key)
+      [key.contact, key.azure_contact, key.invited_email, key.user&.email].compact
+        .find { |email| !@domains.team?(email) }
+        &.downcase
+    end
+
+    # If only one name has been typed in for a place, it's probably right for everyone there.
+    # Your team's name for a key might only be about that one, so all of them have to have it.
     def given_names(places)
       places
-        .select { |key, _| key.organisation }
         .group_by(&:last)
-        .transform_values { |pairs| pairs.map { |key, _| key.organisation } }
-        .select { |_, names| names.uniq { |name| fold(name) }.one? }
-        .transform_values(&:first)
+        .transform_values do |pairs|
+          keys = pairs.map(&:first)
+          names = keys.filter_map(&:organisation).presence
+          # A group has a name of its own
+          names ||= keys.map { |key| @domains.name_from_team(key) if !key.group }
+          names.first if names.uniq { |name| fold(name.to_s) }.one?
+        end
     end
 
     # Somebody's name says more than their address does, if they only go by one

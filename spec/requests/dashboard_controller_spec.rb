@@ -134,6 +134,21 @@ RSpec.describe DiscourseApim::DashboardController do
       expect(exported).to eq(%w[200 100])
     end
 
+    it "has what your team called a key in Azure, once somebody else has it" do
+      key("free-customer").update!(
+        user: Fabricate(:user, name: "Jane Smith"),
+        azure_user_email: admin.email,
+        display_name: "Northshire Hospital",
+      )
+
+      get "/apim/dashboard/customers.csv", params: { ids: key_id }
+
+      expect(CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true).sole.to_h).to include(
+        "Customer" => "Jane Smith",
+        "Organisation" => "Northshire Hospital",
+      )
+    end
+
     it "only has the keys it's given, if there are some" do
       get "/apim/dashboard/customers.csv", params: { ids: "#{key_id},0,nonsense" }
 

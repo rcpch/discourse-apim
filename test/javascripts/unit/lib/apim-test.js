@@ -6,6 +6,7 @@ import {
   mailtoLink,
   needsOwner,
   percentWorked,
+  whoAndWhat,
   wrapAddress,
 } from "discourse/plugins/discourse-apim/discourse/lib/apim";
 
@@ -46,6 +47,31 @@ module("Unit | lib | apim", function () {
     assert.strictEqual(formatSeconds(1234), "1.23 seconds");
     assert.strictEqual(formatSeconds(1001), "1 second");
     assert.strictEqual(formatSeconds(2), "0.01 seconds");
+  });
+
+  test("says where a customer's from, unless that's what they're called", function (assert) {
+    const key = { customer: "Jane Smith", name: "Free" };
+    assert.strictEqual(whoAndWhat(key), "Free");
+    assert.strictEqual(
+      whoAndWhat({ ...key, name_from_team: "Eastvale Clinic" }),
+      "Eastvale Clinic, Free"
+    );
+    assert.strictEqual(
+      whoAndWhat({
+        ...key,
+        name_from_team: "Eastvale Clinic",
+        organisation: "Eastvale NHS Trust",
+      }),
+      "Eastvale NHS Trust, Free"
+    );
+    assert.strictEqual(
+      whoAndWhat({
+        ...key,
+        customer: "Eastvale Clinic",
+        name_from_team: "Eastvale Clinic",
+      }),
+      "Free"
+    );
   });
 
   test("never says every call worked if any didn't", function (assert) {

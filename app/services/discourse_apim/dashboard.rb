@@ -88,7 +88,7 @@ module DiscourseApim
         .map do |row|
           [
             row[:customer],
-            row[:organisation],
+            row[:organisation] || row[:name_from_team],
             row[:owner]&.fetch(:name),
             row[:azure_email],
             row[:contact],
@@ -155,6 +155,7 @@ module DiscourseApim
         contact: key.contact,
         label: key.display_name,
         organisation: key.organisation,
+        name_from_team: domains.name_from_team(key),
         purpose: key.purpose,
         arrangement: key.arrangement,
         plan_agreed: key.plan&.agreed,

@@ -208,7 +208,10 @@ module DiscourseApim
     end
 
     def keys
-      @keys ||= Key.includes(:plan, :api, :user, :group).partition { |key| key.agreed == "ours" }
+      @keys ||=
+        Key
+          .includes(:plan, :api, :group, user: :primary_email)
+          .partition { |key| key.agreed == "ours" }
     end
 
     # What the dashboard knows about each key, for the window that opens from it

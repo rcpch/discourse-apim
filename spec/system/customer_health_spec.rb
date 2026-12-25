@@ -80,15 +80,31 @@ RSpec.describe "Customer health" do
     expect(page).to have_css(".apim-figure", text: "Paying\n300\n1 organisation")
   end
 
-  it "says which group to talk to if there's nobody to email" do
-    hospital = Fabricate(:group, name: "hospital", full_name: "Northshire Hospital")
+  it "says who to talk to on the forum if there's nobody to email" do
+    hospital =
+      Fabricate(
+        :group,
+        name: "hospital",
+        full_name: "Northshire Hospital",
+        users: [Fabricate(:user)],
+      )
     key("paid-council").update!(group: hospital, assigned: true, azure_user_email: nil)
+    key("free-clinic").update!(
+      user: Fabricate(:user, username: "Jane"),
+      assigned: true,
+      azure_user_email: nil,
+      display_name: "Eastvale Clinic",
+    )
     sign_in(analyst)
     visit("/apim/customer-health")
 
     within(organisation("paid-council")) do
       expect(page).to have_css(".apim-link", text: "Northshire Hospital")
       expect(page).to have_link("People in hospital", href: "/g/hospital", exact: true)
+    end
+    within(organisation("free-clinic")) do
+      expect(page).to have_css(".apim-link", text: "Eastvale Clinic")
+      expect(page).to have_link("@Jane", href: "/u/jane", exact: true)
     end
   end
 

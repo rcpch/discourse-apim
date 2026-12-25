@@ -97,8 +97,13 @@ export default class ApimBulkInvite extends Component {
 
   #describe(email, keys) {
     const names = keys
-      // If somebody on your team has it, it's them that it's named after
-      .map((key) => key.organisation ?? (key.owner ? null : key.customer))
+      .map(
+        (key) =>
+          key.organisation ??
+          key.name_from_team ??
+          // Somebody on your team
+          (key.owner ? null : key.customer)
+      )
       .filter((name) => name && name.toLowerCase() !== email);
     const what =
       keys.length > 1

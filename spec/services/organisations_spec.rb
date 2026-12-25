@@ -65,15 +65,51 @@ RSpec.describe DiscourseApim::Organisations do
     make("a", "sam@team.example", name: "Northshire Hospital")
     make("b", "alex@team.example", name: "Eastvale Clinic")
     make("c", "customers@office.example", name: "Westford Surgery")
-    make("d", "sam@team.example", name: "Southmere Practice", contact: "it@southmere.example")
+    # Somebody has to look after each of them until then, or be who to write to about it
+    make("d", "sam@team.example", name: "Southmere Practice", user: admin)
+    make("e", "sam@team.example", name: "Harbour Health", user: admin)
+    make("f", "sam@team.example", name: "Lakeside Trust", contact: "alex@team.example")
 
     expect(grouped).to eq(
       [
         ["Northshire Hospital", "a"],
         ["Eastvale Clinic", "b"],
         ["Westford Surgery", "c"],
-        %w[southmere.example d],
+        ["Southmere Practice", "d"],
+        ["Harbour Health", "e"],
+        ["Lakeside Trust", "f"],
       ],
     )
+  end
+
+  it "still calls them that once somebody there has their key" do
+    jane = Fabricate(:user, name: "Jane Smith", email: "jane@northshire.example")
+    kim = Fabricate(:user, name: "Kim Lee", email: "kim@mail.example")
+    hospital = make("a", "sam@team.example", name: "Northshire Hospital")
+    clinic = make("b", "sam@team.example", name: "Eastvale Clinic")
+    named = [["Northshire Hospital", "a"], ["Eastvale Clinic", "b"]]
+
+    hospital.update!(contact: jane.email)
+    clinic.wait_for(kim.email, invited_by: admin)
+    expect(grouped).to eq(named)
+
+    hospital.update!(contact: nil, user: jane)
+    clinic.update!(user: kim)
+    expect(grouped).to eq(named)
+
+    clinic.update!(group: Fabricate(:group, full_name: "Eastvale Digital"))
+    expect(grouped).to eq([["Northshire Hospital", "a"], ["Eastvale Digital", "b"]])
+  end
+
+  it "goes by where they work once they have another key" do
+    jane = Fabricate(:user, name: "Jane Smith", email: "jane@northshire.example")
+    make("a", "sam@team.example", name: "Hospital, live", user: jane)
+    make("b", "sam@team.example", name: "Hospital, test", contact: "it@northshire.example")
+    make("c", "kim@northshire.example")
+    alex = Fabricate(:user, name: "Alex Jones", email: "alex@mail.example")
+    make("d", "sam@team.example", name: "App, live", user: alex)
+    make("e", "sam@team.example", name: "App, test", user: alex)
+
+    expect(grouped).to eq([%w[northshire.example a b c], ["Alex Jones", "d", "e"]])
   end
 end

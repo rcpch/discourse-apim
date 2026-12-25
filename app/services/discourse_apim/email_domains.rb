@@ -41,6 +41,12 @@ module DiscourseApim
       key.contact || [key.azure_contact, key.invited_email].compact.find { |email| !team?(email) }
     end
 
+    # Your team often names keys after the customers they make them for. nil if the customer made
+    # it, as they could have called it anything.
+    def name_from_team(key)
+      key.name_in_azure if !key.azure_contact || team?(key.azure_contact)
+    end
+
     private
 
     def shared
