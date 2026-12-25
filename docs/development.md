@@ -79,6 +79,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/models/discourse_apim/usage_period.rb` | Which months and years there are figures for |
 | `app/services/discourse_apim/dashboard.rb`, `owner_page.rb` | What each page is sent |
 | `lib/discourse_apim/guardian_extension.rb` | Who can do what |
+| `lib/discourse_apim/mcp_tools.rb`, `mcp_tools/` | What people can have an AI assistant look up |
 | `assets/javascripts/discourse/` | The pages, with the code samples in `lib/samples.js` |
 | `config/locales/` | All the wording |
 
@@ -86,7 +87,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 
 ## Things to keep to
 
-- Never store, log or email a key. Fetch it from Azure when it's needed, and recognise it by its fingerprint.
+- Never store, log or email a key, or give one to an AI assistant. Fetch it from Azure when it's needed, and recognise it by its fingerprint.
 - Never show raw request addresses. They can contain personal data, such as postcodes.
 - Never copy a caller's IP address from Azure's logs. If something depends on them, work it out in the query.
 - Never store or log what people send from a reference page, or what comes back, as that could be personal data too. Rails logs parameters, so the page sends it as plain text instead.

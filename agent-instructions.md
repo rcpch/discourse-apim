@@ -25,7 +25,7 @@ Then read what's particular to this plugin:
 
 ## What must stay true
 
-- Never store, log or email an API key, or show one to anybody who [isn't allowed to see it](docs/how-it-works.md#who-can-do-what).
+- Never store, log or email an API key, give one to an AI assistant, or show one to anybody who [isn't allowed to see it](docs/how-it-works.md#who-can-do-what).
 - Only Azure blocks calls. Limits set in the plugin are for guidance, because cutting off a live system could do harm.
 - Usage reports and alerts stay off until a site's admins turn them on.
 - The code, wording and docs suit any organisation and any API.

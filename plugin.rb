@@ -79,6 +79,7 @@ require_relative "services/azure_apim"
 after_initialize do
   require_relative "lib/discourse_apim/time_windows"
   require_relative "lib/discourse_apim/guardian_extension"
+  require_relative "lib/discourse_apim/mcp_tools"
   require_relative "services/azure_user_id"
   require_relative "services/subscription_year"
   require_relative "jobs/scheduled/discourse_apim_sync"
@@ -179,6 +180,8 @@ after_initialize do
     DiscourseApim.configured? && scope.can_see_apim_owner?(object) &&
       (scope.is_admin? || DiscourseApim::Key.exists?(group_id: object.id))
   end
+
+  DiscourseApim::McpTools.register(self)
 
   register_user_custom_field_type("apim", :json)
   register_group_custom_field_type("apim", :json)

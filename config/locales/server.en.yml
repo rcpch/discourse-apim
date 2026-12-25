@@ -50,6 +50,11 @@ en:
         Your key hasn't changed, and still works as it did.
 
         %{questions}
+  mcp:
+    oauth:
+      scopes:
+        mcp_apim_read: "See how your API keys are used, but not the keys themselves, and read the API reference"
+        mcp_apim_customers_read: "See every API customer's plan and usage, whether they pay, and your team's notes about them"
   discourse_apim:
     all_apis: "All APIs"
     built_in_key: "Azure's built-in"
@@ -118,6 +123,11 @@ en:
       not_moved: "Azure didn't move the key: %{error}"
       logs_forbidden: "This site isn't allowed to read your service's logs. In Azure, give the identity it signs in with the Monitoring Reader role on your API Management service."
       logs_missing: "There are no calls in your service's logs. If it's being used, check in Azure that it has a diagnostic setting sending gateway logs to a Log Analytics workspace as resource-specific tables, and that the identity this site signs in with has the Monitoring Reader role on the service. New logs can take two hours to appear."
+    mcp:
+      key_not_found: "There's no key with that ID, or this user can't see it. discourse_apim_list_keys has the ones they can use."
+      api_not_found: "There's no API with that ID, or this user can't see it. discourse_apim_list_apis has the ones they can."
+      endpoint_not_found: "There's no endpoint with that ID in that API, or this user can't see it. discourse_apim_get_api has the ID of each one."
+      period_not_found: "There are no figures for that. Ask for a month, such as 2026-11, or for one of these years: %{years}."
     status:
       working: "Working normally"
       limit_reached: "Limit reached, calls are being blocked"
