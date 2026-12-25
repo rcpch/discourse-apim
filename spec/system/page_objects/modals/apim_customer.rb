@@ -33,6 +33,13 @@ module PageObjects
         self
       end
 
+      def add_note(text)
+        body.click_button("Add a note")
+        note_form.field("text").fill_in(text)
+        note_form.submit
+        self
+      end
+
       def start_invitation
         body.click_button("Invite by email")
         self
@@ -124,6 +131,30 @@ module PageObjects
 
       def invitation
         PageObjects::Components::FormKit.new(".apim-owner-invite .form-kit")
+      end
+
+      def note_form
+        PageObjects::Components::FormKit.new("#{MODAL_SELECTOR} .apim-note-form")
+      end
+
+      def has_saved?
+        has_flash?(I18n.t("js.discourse_apim.dashboard.details.saved"))
+      end
+
+      def has_chart?
+        has_css?("#{MODAL_SELECTOR} .apim-chart canvas")
+      end
+
+      def has_no_usage?
+        has_css?("#{MODAL_SELECTOR} .apim-details") && has_no_css?("#{MODAL_SELECTOR} .apim-usage")
+      end
+
+      def has_no_way_to_change_details?
+        has_css?("#{MODAL_SELECTOR} .apim-details") && has_no_css?("#{MODAL_SELECTOR} form")
+      end
+
+      def has_focused_way_to_add_note?
+        has_css?("#{MODAL_SELECTOR} .apim-add-note:focus")
       end
 
       def has_details?(**values)

@@ -402,14 +402,6 @@ module ApimHelpers
   def ask_if_needed(key, by:, email: nil, due_on: 4.weeks.from_now, token: SecureRandom.hex)
     key.idle_checks.create!(user: by, email:, due_on:, token:)
   end
-
-  # In a browser, on someone's own page
-  def get_free_key
-    find(".apim-plan[data-plan='free'] .btn").click
-    find("#apim-about-new input").fill_in(with: "Northshire Hospital")
-    find("#apim-about-new textarea").fill_in(with: "Charts in our patient record")
-    find(".apim-plan[data-plan='free'] .btn-primary").click
-  end
 end
 
 RSpec.configure { |config| config.include ApimHelpers }

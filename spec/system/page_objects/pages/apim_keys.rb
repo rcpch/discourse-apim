@@ -6,6 +6,10 @@ module PageObjects
       API_PROBLEM = ".apim-key [data-api-problem]"
       NOTICE = ".apim-key-notice"
       STILL_NEEDED = ".apim-still-needed"
+      SHOW_KEY = ".apim-show-key"
+      REPLACING = ".apim-replacing"
+      ABOUT = ".apim-key .apim-about"
+      ABOUT_NEW = "#apim-about-new"
 
       def visit_for(user)
         visit("/u/#{user.username}/apim")
@@ -17,6 +21,18 @@ module PageObjects
         self
       end
 
+      def open_from_profile(user)
+        visit("/u/#{user.username}/summary")
+        find(".user-nav__apim a").click
+        self
+      end
+
+      def open_from_group(group)
+        visit("/g/#{group.name}")
+        find(".group-nav__apim a").click
+        self
+      end
+
       def open_from_notification(text)
         find(".user-menu .discourse-apim-alert a", text: text).click
         self
@@ -24,6 +40,64 @@ module PageObjects
 
       def open_years
         find("summary", text: "Calls by month and year").click
+        self
+      end
+
+      # Fills in who and what a new key is for, and gets it
+      def get_key(plan, organisation:, purpose:)
+        find(plan_button(plan)).click
+        new_key_form.field("organisation").fill_in(organisation)
+        new_key_form.field("purpose").fill_in(purpose)
+        new_key_form.submit
+        self
+      end
+
+      # Also hides it
+      def show_key
+        find(SHOW_KEY).click
+        self
+      end
+
+      def ask_for_help
+        find(".apim-ask").click
+        self
+      end
+
+      # The rest of these are how somebody using a keyboard would do it
+      def press_get_key(plan)
+        find(plan_button(plan)).send_keys(:enter)
+        self
+      end
+
+      def press_cancel
+        find("#{ABOUT_NEW} .btn-flat").send_keys(:enter)
+        self
+      end
+
+      def press_enter_in_new_key_form(organisation:, purpose:)
+        find("#{ABOUT_NEW} textarea").fill_in(with: purpose)
+        find("#{ABOUT_NEW} input").send_keys(organisation, :enter)
+        self
+      end
+
+      def press_edit
+        find("#{ABOUT} .btn").send_keys(:enter)
+        self
+      end
+
+      def add_to_organisation(text)
+        find(".apim-key input:focus").send_keys(text, :enter)
+        self
+      end
+
+      def press_show_key
+        find(SHOW_KEY).send_keys(:enter)
+        self
+      end
+
+      def press_replace_key
+        find(".apim-replace-key").send_keys(:enter)
+        PageObjects::Components::Dialog.new.click_yes
         self
       end
 
@@ -68,12 +142,79 @@ module PageObjects
         self
       end
 
+      def new_key_form
+        PageObjects::Components::FormKit.new(ABOUT_NEW)
+      end
+
       def plan_form
         PageObjects::Components::FormKit.new(".apim-plan-request .form-kit")
       end
 
       def has_key_for?(plan)
         has_css?(".apim-key", text: plan)
+      end
+
+      def has_plan?(description)
+        has_css?(".apim-plan", text: description)
+      end
+
+      # Who has the key, and what for
+      def has_about?(text)
+        has_css?(ABOUT, text: text)
+      end
+
+      def has_figure?(value)
+        has_css?(".apim-key .apim-figure", text: value)
+      end
+
+      def has_allowance?(text)
+        has_css?(".apim-allowance", text: text)
+      end
+
+      def has_secret?(secret)
+        has_css?(".apim-key code", text: secret)
+      end
+
+      def has_no_secret?(secret)
+        has_css?(".apim-key") && has_no_css?("code", text: secret)
+      end
+
+      # The new one and the old one
+      def has_keys_while_replacing?(*secrets)
+        secrets.all? { |secret| has_css?("#{REPLACING} code", text: secret) }
+      end
+
+      def has_no_replacement?
+        has_css?(SHOW_KEY) && has_no_css?(REPLACING)
+      end
+
+      # Of what to do with a new key
+      def has_steps_done?(count:)
+        has_css?(".apim-first-call .--done", count:)
+      end
+
+      def has_focused_plan?(plan)
+        has_css?("#{plan_button(plan)}:focus")
+      end
+
+      def has_focused_new_key_form?
+        has_css?("#{ABOUT_NEW} input:focus")
+      end
+
+      def has_focused_key?
+        has_css?(".apim-key h3:focus")
+      end
+
+      def has_focused_edit?
+        has_css?("#{ABOUT} .btn:focus")
+      end
+
+      def has_focused_show_key?
+        has_css?("#{SHOW_KEY}:focus")
+      end
+
+      def has_focused_replacement?
+        has_css?("#{REPLACING} h4:focus")
       end
 
       # What to do about the key's status
@@ -130,6 +271,12 @@ module PageObjects
       def has_calls_by_year?(name, *calls)
         words = [name, *calls].flat_map { |text| text.to_s.split }
         has_css?(".apim-years tr", text: /\A#{words.join("\\s+")}\z/)
+      end
+
+      private
+
+      def plan_button(plan)
+        ".apim-plan[data-plan='#{plan}'] .btn"
       end
     end
   end

@@ -7,9 +7,34 @@ module PageObjects
       DOWNLOAD = "/apim/dashboard/customers.csv"
       INVITE_ALL = ".apim-customers__invite"
       ASK_IF_NEEDED = ".apim-customers__ask"
+      ATTENTION = ".apim-attention li"
+      ERROR = ".apim-dashboard .alert-error"
 
       def open
         visit("/apim")
+        self
+      end
+
+      def open_from_sidebar
+        visit("/")
+        click_link(I18n.t("js.discourse_apim.dashboard.title"))
+        self
+      end
+
+      # Straight to one customer's window
+      def open_key(key)
+        visit("/apim?key=#{key.id}")
+        self
+      end
+
+      def open_notification(text)
+        find(notification, text: text).click
+        self
+      end
+
+      # Before anything's been copied
+      def fetch_everything
+        find(".empty-state__cta .btn").click
         self
       end
 
@@ -85,6 +110,41 @@ module PageObjects
         self
       end
 
+      def has_notification?(customer, text)
+        has_css?(notification, text: /#{Regexp.escape(customer)}.*#{Regexp.escape(text)}/m)
+      end
+
+      def has_link_in_sidebar?
+        has_css?(".sidebar-section-link.active", text: I18n.t("js.discourse_apim.dashboard.title"))
+      end
+
+      # Only this one
+      def has_customer_needing_attention?(name)
+        has_css?(ATTENTION, count: 1, text: name)
+      end
+
+      def has_error?(text)
+        has_css?(ERROR, text: text)
+      end
+
+      def has_no_error?
+        has_css?(CUSTOMER) && has_no_css?(ERROR)
+      end
+
+      def has_explanation?(text)
+        has_css?(".apim-dashboard .apim-note", text: text)
+      end
+
+      # Just their names and status
+      def has_no_figures?
+        has_css?(".apim-customers thead th", count: 2) &&
+          has_no_css?(".apim-figure, .apim-attention, .apim-chart")
+      end
+
+      def has_no_way_to_edit_plans?
+        has_css?(".apim-plan-table tr") && has_no_css?(".apim-plan-table .btn")
+      end
+
       def has_plan?(name, text)
         has_css?(".apim-plan-table tr", text: /#{Regexp.escape(name)}.*#{Regexp.escape(text)}/m)
       end
@@ -153,6 +213,10 @@ module PageObjects
       end
 
       private
+
+      def notification
+        ".user-menu .discourse-apim-alert a"
+      end
 
       def dropdown(name)
         ".apim-customers [data-dropdown-key='#{name}']"
