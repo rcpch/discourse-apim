@@ -62,14 +62,14 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 - [x] **R81 - What each key is for** - people say which organisation they're from and what they'll use a key for before they get one. Anyone who hasn't said is asked on their keys page and in their reports.
 - [x] **R82 - Endpoints each key uses** - on the customer's own page as well as the dashboard, for the last month, three months or year.
 - [x] **R53 - Admin permissions** - `discourse_apim_dashboard_groups` chooses who can see the dashboard, and `discourse_apim_manager_groups` who can make changes there too.
-- [~] **R71 - Monthly service report** - a weekly or monthly email for the team, with calls, who to contact, the biggest customers, and keys that started or stopped being used. Still to do: availability, response times, incidents and support volume.
+- [~] **R71 - Monthly service report** - a weekly or monthly email for the team, with calls, who to contact, how each API did, the biggest customers, and keys that started or stopped being used. How each API did is its response times, how many calls worked, and any problems. That's on the dashboard too, for any day in the last year. Still to do: how many people asked for help.
 
 ## Release 4 - Run it as a service
 
 - [x] **R68 - Give every key an owner** - the dashboard lists every key that its customer can't see, because it has no owner or only the team has it. Each can be given to a person or group, or to someone invited by email, who gets it when they join. Admins can invite everyone on the list at once.
 - [ ] **R83 - Spot keys used in web pages** - anyone who opens a page can copy the key in it. Browsers check with an API just before they call it, and Azure logs those checks, so we can tell which keys are used that way. Ask the owner to call from their own server instead, and show the team. Azure can do the comparing, as it does for R79.
 - [ ] **R69 - Tell the people a change affects** - pick an endpoint and message only the teams that have used it recently, which R82 now records. For changes with clinical safety implications, ask for confirmation, chase those who haven't replied, and keep the record.
-- [ ] **R70 - Status and incidents** - a public page with availability and response times, and a banner on key pages during an incident or planned maintenance.
+- [~] **R70 - Status and incidents** - customers see on their keys page when an API they use is slow or failing, and the team gets a notification. Still to do: a public page with availability and response times, and a banner for planned maintenance.
 - [x] **R51 - Request a different plan** - customers ask from the key page, for the plans the team has chosen to offer that way. The team answers from Discourse's review queue. Approving a request moves the key in Azure, and the key itself stays the same.
 - [ ] **R47 - Find a key's owner** - paste a key or Azure subscription ID to get its owner, plan and usage. For support and incident response.
 - [ ] **R44 - Suspend or replace any key** - for staff, with a reason that is sent to the owner.

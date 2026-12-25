@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module DiscourseApim
-  # Tells the team when something happens to a key, and who did it if we know
+  # Tells the team when something happens to a key, and who did it if we know. Also when an API
+  # starts having problems.
   class TeamNotice
     # Any more than this at once are sent as one
     MOST_AT_ONCE = 5
@@ -38,9 +39,44 @@ module DiscourseApim
       end
     end
 
+    # Each problem once, however long it goes on for. Calls can start and stop failing several
+    # times in a day, so it's only a new one if it wasn't there yesterday.
+    def self.api_problems
+      # So that they're told about any there are when there's somebody to tell
+      return if !team
+
+      told = PluginStore.get(Sync::STORE, "api_problems_told") || {}
+      told = told.select { |_, date| date >= Date.current.yesterday.iso8601 }
+      now =
+        ApiHealth
+          .for(Api.all)
+          .values
+          .flat_map(&:current_problems)
+          .index_by { |problem| "#{problem.kind}:#{problem.api.azure_id}" }
+      PluginStore.set(
+        Sync::STORE,
+        "api_problems_told",
+        told.merge(now.transform_values { Date.current.iso8601 }),
+      )
+
+      path = "/apim/api-health"
+      problems = now.except(*told.keys).values.uniq(&:api)
+      if problems.size > MOST_AT_ONCE
+        send_to_team(nil, kind: "team.api_several", number: problems.size, path: path)
+      else
+        problems.each do |problem|
+          send_to_team(nil, kind: "team.api_#{problem.kind}", api: problem.api.name, path: path)
+        end
+      end
+    end
+
+    def self.team
+      DiscourseApim.team if SiteSetting.discourse_apim_team_notices
+    end
+    private_class_method :team
+
     # Everyone who can see the dashboard, apart from whoever did it
     def self.send_to_team(by, data)
-      team = DiscourseApim.team if SiteSetting.discourse_apim_team_notices
       return if !team
 
       team

@@ -68,6 +68,88 @@ RSpec.describe DiscourseApim::TeamNotice do
     expect(told).to eq([{ "kind" => "team.several", "number" => 6, "path" => "/apim" }])
   end
 
+  describe ".api_problems" do
+    before do
+      freeze_time Time.utc(2026, 12, 24, 14, 30)
+      azure.add_api("maps", path: "maps")
+      sync
+      add_api_usage(4..60, average_ms: 300)
+      add_api_usage(1..3, average_ms: 900)
+    end
+
+    # Calls to one of them failing today
+    def fail_now(api, failed: 50)
+      add_api_usage(0, api:, failed:, keys_failed: 4)
+    end
+
+    it "says when one starts, but only once however long it lasts" do
+      described_class.api_problems
+      expect(told.sole).to eq(
+        "kind" => "team.api_slow",
+        "api" => "Growth API",
+        "path" => "/apim/api-health",
+      )
+
+      6.times do
+        freeze_time 1.day.from_now
+        described_class.api_problems
+      end
+      expect(told.size).to eq(1)
+    end
+
+    it "says when it gets worse, but not when it gets better" do
+      described_class.api_problems
+      fail_now("growth")
+      described_class.api_problems
+      expect(told.map { |notice| notice["kind"] }).to eq(%w[team.api_slow team.api_failing])
+
+      DiscourseApim::ApiUsage.where(date: Date.current).delete_all
+      described_class.api_problems
+      expect(told.size).to eq(2)
+    end
+
+    it "doesn't say so again if calls stop and start failing, unless it's been all right for a day" do
+      fail_now("maps")
+      described_class.api_problems
+      maps = DiscourseApim::ApiUsage.find_by(api_azure_id: "maps")
+      [0, 50].each do |failed|
+        maps.update!(failed:)
+        described_class.api_problems
+      end
+      expect(told.count { |notice| notice["api"] == "Maps API" }).to eq(1)
+
+      freeze_time 1.day.from_now
+      add_api_usage(0, api: "maps")
+      described_class.api_problems
+      freeze_time 1.day.from_now
+      fail_now("maps")
+      described_class.api_problems
+      expect(told.count { |notice| notice["api"] == "Maps API" }).to eq(2)
+    end
+
+    it "sends lots at once as one" do
+      5.times do |i|
+        azure.add_api("api#{i}", path: "api#{i}")
+        fail_now("api#{i}")
+      end
+      DiscourseApim::Sync.new.catalogue
+      described_class.api_problems
+
+      expect(told).to eq(
+        [{ "kind" => "team.api_several", "number" => 6, "path" => "/apim/api-health" }],
+      )
+    end
+
+    it "waits until there's a team to tell" do
+      SiteSetting.discourse_apim_team_group = ""
+      described_class.api_problems
+      SiteSetting.discourse_apim_team_group = team.id
+      described_class.api_problems
+
+      expect(told.size).to eq(1)
+    end
+  end
+
   it "only tells people who can see the dashboard, if there's a team" do
     outsider = Fabricate(:user)
     team.add(outsider)

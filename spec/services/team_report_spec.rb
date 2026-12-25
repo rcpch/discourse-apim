@@ -61,6 +61,28 @@ RSpec.describe DiscourseApim::TeamReport do
     )
   end
 
+  it "says how each API did, starting with any that had problems then" do
+    azure.add_api("maps", path: "maps")
+    azure.add_api("tides", path: "tides")
+    DiscourseApim::Sync.new.catalogue
+    add_api_usage(2..8, calls: 1000, failed: 1)
+    # Before, after and on the last day
+    add_api_usage(1, calls: 1000, failed: 500, keys_failed: 4)
+    add_api_usage(9, api: "maps", failed: 50, keys_failed: 4)
+    add_api_usage([0, 3, 4], api: "maps")
+    add_api_usage(2, api: "maps", failed: 25, keys_failed: 4)
+    add_api_usage(9, api: "tides")
+
+    maps, growth = report.apis
+    expect(report.apis.size).to eq(2)
+    expect(maps.first.name).to eq("Maps API")
+    expect(maps.second).to have_attributes(calls: 300, failed: 25)
+    expect(maps.third.sole).to have_attributes(from: Date.new(2026, 12, 20), current?: false)
+    expect(growth.first.name).to eq("Growth API")
+    expect(growth.second).to have_attributes(calls: 7000, failed: 7)
+    expect(growth.third).to be_empty
+  end
+
   it "says who to contact now, and how many you need to ask about" do
     add_blocked("free-clinic", 1, 5)
     azure.add_account("old", email: "it@old.example", product: "old", scope: "/")

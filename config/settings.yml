@@ -56,6 +56,8 @@ discourse_apim:
   discourse_apim_ask_purpose:
     default: true
     client: true
+  discourse_apim_show_api_problems:
+    default: true
   discourse_apim_confirm_before_showing_keys:
     default: true
   discourse_apim_remove_posted_keys:

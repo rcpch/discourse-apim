@@ -202,6 +202,11 @@ RSpec.describe "Sending reports and alerts", type: :job do
       add_blocked(sid, 3, 5)
       key("paid-other").update!(arrangement: "paying")
       add_usage(key("paid-other"), Time.utc(2026, 12, 1), hourly: false, success: 7)
+      DiscourseApim::ApiUsage.delete_all
+      add_api_usage([5, *11..40], calls: 1000, average_ms: 300)
+      add_api_usage(8..10, calls: 1000, average_ms: 700)
+      add_api_usage(7, calls: 1000, average_ms: 300, failed: 251, keys_failed: 4)
+      add_api_usage(6, calls: 1000, average_ms: 300, failed: 100, keys_failed: 4)
 
       email = run_reports.sole
       expect(email.subject).to include("December 2026: 1,241 calls, 1 customer to contact")
@@ -210,6 +215,9 @@ RSpec.describe "Sending reports and alerts", type: :job do
         "up 24% from 1,000 the month before",
         "Made with 2 keys",
         "Who to contact\n\n- #{jane.name}: 5 calls were blocked on 1 day of the last 90",
+        "How your APIs did\n\n- Growth API: 30,000 calls, 98.83% worked, 0.34 seconds on average. " \
+          "18% of calls failed from 28 December to 29 December. " \
+          "Calls took 0.7 seconds from 25 December to 27 December, and usually take 0.3.\n",
         "Most calls\n\n- #{jane.name}: 1,234 calls, up 23% from 1,000 the month before, Free\n" \
           "- other@example.org: 7 calls, none the month before, Paying",
         "Used for the first time\n\n- other@example.org: Paid",
@@ -234,6 +242,39 @@ RSpec.describe "Sending reports and alerts", type: :job do
     ActionMailer::Base.deliveries.clear
     Jobs::DiscourseApimSync.new.execute({})
     expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
+  it "says when it's the API that's to blame, instead of asking people to check their system" do
+    alert =
+      DiscourseApim::Alert.create!(
+        key: key(sid),
+        kind: "errors",
+        period: Time.now.utc.iso8601,
+        details: {
+          calls: 50,
+          rejected: 40,
+          percent: 80,
+          api: "Growth API",
+        },
+      )
+    alert.deliver
+
+    expect(jane.notifications.sole.data_hash).to include("kind" => "errors_api")
+    text = ActionMailer::Base.deliveries.sole.text_part.decoded
+    expect(text).to include("There's a problem with Growth API", "40 of your 50 calls (80%)")
+    expect(text).not_to include("Check whether", "translation missing", "%{")
+  end
+
+  it "tells your team when an API starts failing, along with the next update" do
+    team = Fabricate(:group, users: [Fabricate(:user)])
+    SiteSetting.discourse_apim_team_group = team.id
+    SiteSetting.discourse_apim_dashboard_groups = team.id.to_s
+    30.times { azure.record(sid, 1.minute.ago, failed: 1) }
+    Jobs::DiscourseApimSync.new.execute({})
+
+    expect(team.users.sole.notifications.map(&:data_hash)).to eq(
+      [{ "kind" => "team.api_failing", "api" => "Growth API", "path" => "/apim/api-health" }],
+    )
   end
 
   it "tells people their calls won't be blocked when they pass a guide limit" do

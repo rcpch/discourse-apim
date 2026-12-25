@@ -88,6 +88,31 @@ export function explainStatus(scope, { status, allowance, problem }) {
   });
 }
 
+// For customers, when it's the API that's at fault
+export function explainApiProblem(problem) {
+  const { api, kind, from, average_ms, usual_ms, failed_share, to_blame } =
+    problem;
+
+  if (kind === "slow") {
+    return t("api_problem.slow", {
+      api,
+      date: formatDate(from),
+      average: formatSeconds(average_ms),
+      usual: formatSeconds(usual_ms),
+    });
+  }
+
+  const today = from === moment.utc().format("YYYY-MM-DD");
+  return [
+    t(`api_problem.failing${today ? "_today" : ""}`, {
+      api,
+      date: formatDate(from),
+      percent: percentOf(failed_share, 1),
+    }),
+    t(`api_problem.${to_blame ? "yours" : "maybe_yours"}`),
+  ].join(" ");
+}
+
 // For a key that was posted here and hasn't been replaced since
 export function explainLeak(scope, { leaked }) {
   return leaked

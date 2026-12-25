@@ -2,6 +2,7 @@ import Component from "@glimmer/component";
 import getURL from "discourse/lib/get-url";
 import {
   ago,
+  explainApiProblem,
   explainLeak,
   explainStatus,
   formatDate,
@@ -52,7 +53,14 @@ export default class ApimKeyCard extends Component {
 
   get advice() {
     const { apiKey } = this.args;
-    return WITH_ADVICE.includes(apiKey.status) && !apiKey.first_call
+    // Checking their own system wouldn't help
+    const notTheirs =
+      apiKey.status === "failing" &&
+      apiKey.api_problems.some(({ to_blame }) => to_blame);
+
+    return WITH_ADVICE.includes(apiKey.status) &&
+      !apiKey.first_call &&
+      !notTheirs
       ? explainStatus("advice", apiKey)
       : null;
   }
@@ -85,13 +93,21 @@ export default class ApimKeyCard extends Component {
         <ApimStatus @status={{@apiKey.status}} />
       </header>
 
-      <ApimKeyAbout @apiKey={{@apiKey}} @canManage={{@owner.can_manage}} />
+      {{#each @apiKey.api_problems as |problem|}}
+        <p
+          class="apim-advice
+            {{if (eq problem.kind 'failing') '--needs-attention'}}"
+          data-api-problem={{problem.kind}}
+        >{{explainApiProblem problem}}</p>
+      {{/each}}
 
       {{#if this.advice}}
         <p
           class="apim-advice {{if @apiKey.needs_attention '--needs-attention'}}"
         >{{this.advice}}</p>
       {{/if}}
+
+      <ApimKeyAbout @apiKey={{@apiKey}} @canManage={{@owner.can_manage}} />
 
       {{#if @apiKey.allowance}}
         <ApimAllowance

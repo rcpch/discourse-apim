@@ -3,6 +3,8 @@
 module PageObjects
   module Pages
     class ApimKeys < PageObjects::Pages::Base
+      API_PROBLEM = ".apim-key [data-api-problem]"
+
       def visit_for(user)
         visit("/u/#{user.username}/apim")
         self
@@ -37,6 +39,23 @@ module PageObjects
 
       def has_key_for?(plan)
         has_css?(".apim-key", text: plan)
+      end
+
+      # What to do about the key's status
+      def has_advice?(text)
+        has_css?(".apim-advice", text: text)
+      end
+
+      def has_no_advice?(text)
+        has_no_css?(".apim-advice", text: text)
+      end
+
+      def has_api_problem?(text)
+        has_css?(API_PROBLEM, text: text)
+      end
+
+      def has_no_api_problem?
+        has_no_css?(API_PROBLEM)
       end
 
       def has_other_plans?

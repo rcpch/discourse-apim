@@ -17,10 +17,11 @@ module DiscourseApim
 
     scope :open, -> { where(resolved_at: nil) }
 
-    # Which wording to use. Passing a guide limit needs different words, as nothing is blocked,
-    # and so does a key that people could already have seen.
+    # Which wording to use. Passing a guide limit needs different words, as nothing is blocked.
+    # So do a key that people could already have seen, and calls failing because of the API.
     def wording
       return "#{kind}_guide" if details["enforced"] == false
+      return "#{kind}_api" if details["api"]
       details["seen"] ? "#{kind}_seen" : kind
     end
 

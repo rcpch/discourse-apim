@@ -73,9 +73,13 @@ export default {
         "discourse_apim_alert",
         (NotificationTypeBase) =>
           class extends NotificationTypeBase {
-            // These are about someone else's key
+            // These are about someone else's key, or an API
             get forTeam() {
               return this.notification.data.kind.startsWith("team.");
+            }
+
+            get aboutApi() {
+              return this.notification.data.kind.startsWith("team.api_");
             }
 
             // Your team has just given them one
@@ -84,7 +88,7 @@ export default {
             }
 
             get icon() {
-              return this.forTeam || this.given
+              return (this.forTeam || this.given) && !this.aboutApi
                 ? "key"
                 : "triangle-exclamation";
             }
@@ -93,13 +97,20 @@ export default {
               if (this.given) {
                 return t("notifications.given_title");
               }
+              if (this.aboutApi) {
+                return t("notifications.team.api_title");
+              }
 
               return t(`notifications.${this.forTeam ? "team." : ""}title`);
             }
 
             get label() {
-              const { customer, key_name } = this.notification.data;
-              return this.forTeam ? customer : key_name;
+              const {
+                api: apiName,
+                customer,
+                key_name,
+              } = this.notification.data;
+              return this.forTeam ? (customer ?? apiName) : key_name;
             }
 
             get description() {

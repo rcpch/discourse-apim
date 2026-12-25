@@ -143,6 +143,37 @@ RSpec.describe DiscourseApim::AlertCheck do
       expect(DiscourseApim::Alert.open).to be_empty
     end
 
+    it "says so if it's the API that's failing, unless your team would rather not" do
+      DiscourseApim::Api.create!(azure_id: "growth", name: "Growth API")
+      DiscourseApim::ApiUsage.create!(
+        api_azure_id: "growth",
+        date: now.to_date,
+        calls: 400,
+        failed: 100,
+        keys_used: 4,
+        keys_failed: 2,
+        average_ms: 40,
+      )
+      keys = %w[a b c].map { |id| make_key(id) }
+      keys.each { |key| mostly_rejected(key, this_hour) }
+      freeze_time now
+      add_errors("a", 0, 80)
+      add_errors("b", 0, 80, code: 400)
+
+      expect(check).to contain_exactly(%w[a errors], %w[b errors], %w[c errors])
+      expect(DiscourseApim::Alert.all.to_h { |alert| [alert.key.azure_id, alert.wording] }).to eq(
+        "a" => "errors_api",
+        "b" => "errors",
+        "c" => "errors",
+      )
+      expect(DiscourseApim::Alert.first.details).to include("api" => "Growth API")
+
+      DiscourseApim::Alert.delete_all
+      SiteSetting.discourse_apim_show_api_problems = false
+      check
+      expect(DiscourseApim::Alert.all.map(&:wording).uniq).to eq(["errors"])
+    end
+
     it "ignores small numbers, and less than half" do
       add_usage(apim_key, this_hour, hourly: true, success: 1, other: 10)
       add_usage(make_key("k2"), this_hour, hourly: true, success: 60, other: 40)

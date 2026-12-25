@@ -23,6 +23,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Share keys with a team. Everyone in a Discourse group sees its keys, so nothing depends on one person.
 - Choose weekly, monthly or no reports by email, or one every morning during a launch. Groups can add a shared mailbox.
 - Get an alert when a key goes unusually quiet, most of its calls are being rejected, or it's close to its limit.
+- Know when it's the API that's slow or failing, instead of looking for a fault in their own system.
 - Paste a key into a post by mistake without giving it away. It's taken out before the post is saved.
 
 **In an API reference**, made from the definitions Azure already holds:
@@ -38,7 +39,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - See who to talk to about their plan: customers who reach their limit, go over what they've agreed to, seem to be using several free keys, or are suddenly much busier. Each comes with the figures, a plan that would suit them and a message to start from.
 - See how every organisation is doing in one report: what they use your APIs for, whether they pay, a year of calls, how close they are to their limit, and what to do next. Print it or download it whenever you like.
 - See how much each organisation used in any month or year, who's new and who's stopped. Download it for sending invoices.
-- See how each API is doing: how many calls work, how long they take compared with usual, and every problem in the last year.
+- See how each API is doing: how many calls work, how long they take compared with usual, and every problem in the last year. Hear about it when one starts failing or slows down.
 - Record who's paying, which Azure doesn't, and keep notes about each customer.
 - Approve or turn down requests for a different plan in Discourse's review queue. Approving one moves the key in Azure.
 - See what each customer uses their key for, and which endpoints they call.
@@ -90,7 +91,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 4. Open **API dashboard** in the sidebar. The first update takes about a minute, or longer if your logs go back a long way or it can't read them.
 5. Under **Customer can't see it**, give each key to the person or group it's for, or invite people by email to have theirs. Admins can invite everyone on the list at once. Set any guide limits, and choose which plans customers can ask to move to. Under **Who to contact**, say who's paying and which keys are your own.
 6. Open **API reference** in the sidebar. Save an example for any endpoint that needs a better one, and choose which endpoints people can send requests to from there.
-7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys. If other people should see the dashboard or make changes on it, choose their groups too.
+7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys and problems with APIs. If other people should see the dashboard or make changes on it, choose their groups too.
 8. When you're happy with what you see, turn on reports and alerts. Until you do, the only emails are invitations that you send yourself, and answers to people who've asked for a different plan.
 
 ## Settings
@@ -106,10 +107,11 @@ People who use your APIs get their keys, see their usage and hear about problems
 | `discourse_apim_dashboard_groups` | Groups that can see the dashboard. Admins always can. | Admins |
 | `discourse_apim_manager_groups` | Groups that can also make changes on it, such as who owns each key and who's paying | Admins |
 | `discourse_apim_team_group` | The group that looks after your APIs. People can ask it for help. | None |
-| `discourse_apim_team_notices` | Tell that group about changes to keys | On |
+| `discourse_apim_team_notices` | Tell that group about changes to keys, and problems with APIs | On |
 | `discourse_apim_reference_groups` | Groups that can read the API reference | Everyone with an account |
 | `discourse_apim_questions_category` | Category to suggest for questions about an endpoint | None |
 | `discourse_apim_ask_purpose` | Ask people what a key is for before they get one | On |
+| `discourse_apim_show_api_problems` | Tell people on their API keys page when an API they use is slow or failing | On |
 | `discourse_apim_confirm_before_showing_keys` | Ask people to confirm it's them before showing a key | On |
 | `discourse_apim_remove_posted_keys` | Take keys out of posts, messages and chat | On |
 | `discourse_apim_compare_callers` | Look for customers with several keys by comparing where their calls come from | Off |

@@ -352,19 +352,25 @@ module ApimHelpers
     end
   end
 
-  # Calls that were turned away because its limit had been reached
-  def add_blocked(sid, days_ago, calls)
+  # Calls that went wrong
+  def add_errors(sid, days_ago, calls, api: "growth", code: 500, reason: "")
     Array(days_ago).each do |days|
       day = days.days.ago.utc.beginning_of_day
       DiscourseApim::CallError.create!(
         key: key(sid),
         starts_at: day,
         last_at: day,
-        code: 403,
-        reason: "QuotaExceeded",
-        calls: calls,
+        api_azure_id: api,
+        code:,
+        reason:,
+        calls:,
       )
     end
+  end
+
+  # Calls that were turned away because its limit had been reached
+  def add_blocked(sid, days_ago, calls)
+    add_errors(sid, days_ago, calls, code: 403, reason: "QuotaExceeded")
   end
 
   # Somebody asking for their key to be moved, which waits for an answer

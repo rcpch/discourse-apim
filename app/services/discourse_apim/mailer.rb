@@ -214,17 +214,21 @@ module DiscourseApim
 
     def team_sections(report)
       unrecorded = report.unrecorded
+      to_contact = report.to_contact.map { |key, why| [key.customer, why] }
+      apis = report.apis.map { |api, total, problems| [api.name, about_api(total, problems)] }
       biggest =
         report.biggest.map do |key, count, previous|
           agreed = key.agreed && t("agreed.#{key.agreed}")
-          [key, [calls(count), comparison(count, previous, report), agreed].compact.join(", ")]
+          about = [calls(count), comparison(count, previous, report), agreed]
+          [key.customer, about.compact.join(", ")]
         end
-      name_plans = ->(keys) { keys.map { |key| [key, key.name] } }
+      name_plans = ->(keys) { keys.map { |key| [key.customer, key.name] } }
 
       [
-        team_section("to_contact", report.to_contact).tap do |section|
+        team_section("to_contact", to_contact).tap do |section|
           section[:notes] << t("team_report.unrecorded", count: unrecorded) if unrecorded > 0
         end,
+        team_section("apis", apis),
         team_section("biggest", biggest),
         team_section("started", name_plans.call(report.started)),
         team_section(
@@ -235,16 +239,60 @@ module DiscourseApim
       ].reject { |section| section[:items].empty? && section[:notes].empty? }
     end
 
-    # Takes [[key, what to say about it]]
+    # Takes [[name, what to say about it]]
     def team_section(name, entries, **facts)
       more = entries.size - MOST_IN_LIST
 
       {
         title: t("team_report.#{name}", **facts),
-        items:
-          entries.first(MOST_IN_LIST).map { |key, about| { name: key.customer, about: about } },
+        items: entries.first(MOST_IN_LIST).map { |entry, about| { name: entry, about: about } },
         notes: more > 0 ? [t("team_report.more", count: more)] : [],
       }
+    end
+
+    def about_api(total, problems)
+      figures = [
+        calls(total.calls),
+        (t("team_report.worked", percent: worked(total)) if total.failed),
+        (t("team_report.average", seconds: seconds(total.average_ms)) if total.average_ms),
+      ]
+      figures = figures.compact.join(", ")
+      return figures if problems.empty?
+
+      "#{figures}. #{problems.map { |problem| about_problem(problem) }.join(" ")}"
+    end
+
+    def about_problem(problem)
+      wording =
+        if problem.current?
+          problem.kind
+        else
+          "#{problem.kind}_#{problem.from == problem.to ? "day" : "days"}"
+        end
+
+      t(
+        "team_report.api_problem.#{wording}",
+        from: date(problem.from),
+        to: date(problem.to),
+        percent: problem.failed_share && (problem.failed_share * 100).round,
+        average: seconds(problem.average_ms),
+        usual: seconds(problem.usual_ms),
+      )
+    end
+
+    # Never 100 if any failed
+    def worked(total)
+      percent = (total.calls - total.failed) * 10_000 / total.calls / 100.0
+      number_to_rounded(percent, precision: 2, strip_insignificant_zeros: true)
+    end
+
+    def seconds(milliseconds)
+      return if !milliseconds
+      number_to_rounded(
+        [milliseconds / 1000.0, 0.01].max,
+        precision: 2,
+        strip_insignificant_zeros: true,
+      )
     end
 
     def limit_wording(allowance, report)
@@ -315,6 +363,7 @@ module DiscourseApim
         rejected: number_to_delimited(details["rejected"]),
         person: User.find_by(id: details["user_id"])&.username || t("alert.someone"),
         site: SiteSetting.title,
+        api: details["api"],
       }
     end
   end

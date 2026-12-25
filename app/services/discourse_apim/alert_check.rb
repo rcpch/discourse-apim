@@ -108,8 +108,18 @@ module DiscourseApim
           "rejected" => rejected,
           "percent" => (share * 100).round,
           "until" => @now.iso8601,
+          "api" => api_to_blame(@keys[key_id]),
         )
       end
+    end
+
+    # The name of the API, if that's what's wrong and customers can be told
+    def api_to_blame(key)
+      return if !SiteSetting.discourse_apim_show_api_problems
+
+      @api_problems ||=
+        ApiHealth.for(Api.all, today: @now.to_date).values.flat_map(&:current_problems)
+      @api_problems.find { |problem| problem.to_blame_for?(key) }&.api&.name
     end
 
     def failing?(calls, rejected)

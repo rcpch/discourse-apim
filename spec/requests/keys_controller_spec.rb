@@ -446,6 +446,58 @@ RSpec.describe DiscourseApim::KeysController do
     expect(response.parsed_body["endpoints"].first).to include("calls" => 108)
   end
 
+  describe "when there's a problem with an API" do
+    let(:api_problems) { page(username: jane.username)["keys"].sole["api_problems"] }
+
+    before do
+      freeze_time Time.utc(2026, 12, 24, 14, 30)
+      azure.add_account("jane", email: jane.email)
+      azure.add_api("maps", path: "maps")
+      sync
+      add_api_usage(0, calls: 200, failed: 50, keys_failed: 4)
+      add_api_usage(0, api: "maps", calls: 200, failed: 50, keys_failed: 4)
+      sign_in(jane)
+    end
+
+    it "says what's happened to the ones they can use, but not how much anyone else does" do
+      expect(api_problems).to eq(
+        [
+          {
+            "api" => "Growth API",
+            "kind" => "failing",
+            "from" => "2026-12-24",
+            "failed_share" => 0.25,
+            "average_ms" => 40.0,
+            "usual_ms" => nil,
+            "to_blame" => false,
+          },
+        ],
+      )
+    end
+
+    it "says when that's why theirs are going wrong" do
+      add_errors("free-jane", 0, 10)
+
+      expect(api_problems.sole).to include("to_blame" => true)
+    end
+
+    it "says nothing about one that's over" do
+      DiscourseApim::ApiUsage.where(api_azure_id: "growth").update_all(date: 1.day.ago)
+      add_api_usage(0)
+
+      expect(api_problems).to be_empty
+    end
+
+    it "says nothing if the key doesn't work, or your team would rather not" do
+      SiteSetting.discourse_apim_show_api_problems = false
+      expect(api_problems).to be_empty
+
+      SiteSetting.discourse_apim_show_api_problems = true
+      key("free-jane").update!(state: "suspended")
+      expect(page(username: jane.username)["keys"].sole["api_problems"]).to be_empty
+    end
+  end
+
   it "shows calls by month and year" do
     freeze_time Time.utc(2026, 11, 24, 14, 30)
     azure.add_account(old_id, email: jane.email)

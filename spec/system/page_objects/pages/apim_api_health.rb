@@ -11,6 +11,11 @@ module PageObjects
         self
       end
 
+      def open_from_notification(api, text)
+        find(".user-menu .discourse-apim-alert a", text: /#{Regexp.escape(api)}\s+#{text}/).click
+        self
+      end
+
       def show_more_problems
         find(".apim-api-health").click_button("Show")
         self

@@ -208,7 +208,7 @@ Alerts go to everyone who can use the key, by Discourse notification and email, 
 | Close to a limit | At 75% and 90% of a limit Azure enforces, once each per period. Not for limits that reset more than once a week, as getting close to those is normal for some keys |
 | Limit reached | Once per period. For limits that reset more than once a week, at most once a week |
 | Guide limit passed | Once a month. It says nothing will be blocked |
-| Most calls rejected | At least half of calls, and at least 20, in the last six hours. That also has to be a quarter higher than the key's worst six hours in the last four weeks, as some keys always have a lot rejected |
+| Most calls rejected | At least half of calls, and at least 20, in the last six hours. That also has to be a quarter higher than the key's worst six hours in the last four weeks, as some keys always have a lot rejected. If that's because [an API is failing](#what-customers-are-told), it says so |
 | Gone quiet | No calls for at least five of the hours it's usually used, and half as long again as its longest gap in the last four weeks. Twelve such hours is always enough |
 | Key posted | When someone else [posts the key](#keys-people-post) on your site, at most once a day |
 
@@ -349,7 +349,11 @@ Members of `discourse_apim_team_group` who can see the dashboard get a notificat
 - created, suspended, turned back on, moved to another plan or deleted in Azure
 - [posted here](#keys-people-post), and who by
 
-They also get one when someone [asks for a different plan](#asking-for-a-different-plan). Each notification opens that customer on the dashboard, if the key still exists. Nobody is told about what they did themselves, and more than five changes in Azure at once are sent as one. You can turn these off with `discourse_apim_team_notices`.
+They also get one when someone [asks for a different plan](#asking-for-a-different-plan). Each of these opens that customer on the dashboard, if the key still exists. Nobody is told about what they did themselves.
+
+When an [API starts failing, or gets much slower than usual](#api-health), they're told once, however long it lasts. If it stops and starts again, they're only told again once it's been all right for a day.
+
+More than five changes in Azure at once are sent as one, and so are problems with more than five APIs. You can turn all of these off with `discourse_apim_team_notices`.
 
 The plugin can't tell who made a change in Azure. That's in your service's **Activity log** in the Azure portal.
 
@@ -505,12 +509,21 @@ The dashboard's fifth tab says how each of your APIs has done in the last 7 days
 
 These numbers came from replaying a year of calls to a real service. Like the ones for [alerts](#alerts), they're not settings yet.
 
+### What customers are told
+
+If an API is failing or slower than usual, customers whose keys can use it see that on their API keys page, so they know to look there before their own system. They're told which API it is, since when, and either what share of everyone's calls failed or how long calls are taking. They're never told how many calls anyone else makes, or about problems that are over.
+
+If most of what's gone wrong with a key's calls since then was that API failing, the page and any [alert](#alerts) say it's probably why, instead of asking them to check their system.
+
+You can turn this off with `discourse_apim_show_api_problems`. Your team still sees it all.
+
 ## Your team's summary
 
 Members of `discourse_apim_team_group` who can see the dashboard get a summary of the whole service by email. It goes out at the same times as [reports](#reports), and only if those are turned on. It has:
 
 - how many calls there were, compared with the period before
 - who to contact, and why
+- [how each API did](#api-health): its calls, how many worked, how long they took and any problems
 - the ten customers with the most calls
 - which keys were used for the first time, and which stopped being used
 

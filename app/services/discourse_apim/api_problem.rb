@@ -41,6 +41,20 @@ module DiscourseApim
       failed.fdiv(calls) if failed
     end
 
+    # Whether it's why most of this key's calls have been going wrong, rather than anything its
+    # owner has done. Leaves out any where they hung up, as they might have meant to.
+    def to_blame_for?(key)
+      return false if !failing?
+
+      errors =
+        CallError
+          .where(key_id: key.id, starts_at: from.in_time_zone("UTC").., code: 1..)
+          .group(:api_azure_id, :code)
+          .sum(:calls)
+      faults = errors.select { |(api_id, code), _| api_id == api.azure_id && code >= 500 }
+      faults.any? && faults.values.sum * 2 >= errors.values.sum
+    end
+
     # On the day it affected the most
     def keys_failed
       worst_day.keys_failed

@@ -13,6 +13,7 @@ module ::Jobs
 
       DiscourseApim::Fingerprints.new.update if SiteSetting.discourse_apim_remove_posted_keys
       DiscourseApim::AlertCheck.new.run.each(&:deliver)
+      DiscourseApim::TeamNotice.api_problems
 
       if SiteSetting.discourse_apim_compare_callers
         DiscourseApim::Match.update_from_azure

@@ -130,6 +130,7 @@ module DiscourseApim
         allowance: stats.allowance,
         year: group? ? year(key, stats.known_from) : nil,
         needs_attention: Health::NEEDS_ATTENTION.include?(stats.status),
+        api_problems: api_problems(key),
         **other_limits(key.plan),
         apis: apis_for(key, apis),
         replacing_since: key.replacing_since,
@@ -138,6 +139,15 @@ module DiscourseApim
         plan_request: plan_request(key),
         plans_to_request: plans_to_request(key),
       }
+    end
+
+    # So they can tell that it isn't something they've done
+    def api_problems(key)
+      return [] if !SiteSetting.discourse_apim_show_api_problems || !key.active?
+
+      @api_health ||= ApiHealth.for(Api.where(azure_id: owned.flat_map(&:api_ids)))
+      problems = @api_health.values_at(*key.api_ids).compact.filter_map(&:problem)
+      serialize(problems, ApiProblemSerializer, key: key)
     end
 
     # nil unless they're waiting for an answer
@@ -187,8 +197,13 @@ module DiscourseApim
       @reference ||= Reference.new(@guardian)
     end
 
-    def serialize(items, serializer)
-      ActiveModel::ArraySerializer.new(items, each_serializer: serializer, root: false).as_json
+    def serialize(items, serializer, **options)
+      ActiveModel::ArraySerializer.new(
+        items,
+        each_serializer: serializer,
+        root: false,
+        **options,
+      ).as_json
     end
 
     def plans

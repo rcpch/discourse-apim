@@ -51,6 +51,21 @@ module DiscourseApim
       previous_known? ? theirs(before.keys - now.keys) : []
     end
 
+    # [[API, its figures, any problems it had]], with those that had some first
+    def apis
+      dates = @period.from..@period.to
+
+      ApiHealth
+        .for(Api.all)
+        .values
+        .map do |health|
+          problems = health.problems.select { |problem| problem.dates.overlap?(dates) }
+          [health.api, health.total(dates), problems]
+        end
+        .reject { |_, total, _| total.calls.zero? }
+        .sort_by { |_, total, problems| [problems.any? ? 0 : 1, -total.calls] }
+    end
+
     # [[key, why]], with whoever matters most first
     def to_contact
       follow_ups.to_contact.map { |key, reasons| [key, follow_ups.describe(reasons.first)] }
