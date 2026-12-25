@@ -19,6 +19,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Beside topics and on user cards](#beside-topics-and-on-user-cards)
 - [What your team is told](#what-your-team-is-told)
 - [Who's paying](#whos-paying)
+- [Finding customers](#finding-customers)
 - [Who to contact](#who-to-contact)
 - [Customer health](#customer-health)
 - [Usage by month and year](#usage-by-month-and-year)
@@ -383,6 +384,16 @@ The dashboard's first tab lists every key, including suspended ones. You can sea
 | The buttons above the list | Ones with a certain [status](#statuses), or that your team still has something to do about |
 
 The filters are kept in the page's address, unless you've pasted in something that looks like a key. So you can bookmark a list you use often, or send the link to anyone else who can see the dashboard. **Download CSV** only has the keys that are listed, so clear the filters first if you want them all.
+
+### Whose key it is
+
+Paste a key into the search box to see whose it is, and whether it works, has been turned off or has been replaced. That's useful when a customer sends you a call that isn't working, or a key turns up somewhere it shouldn't be. You can paste in the whole message, as long as it's no more than 1,000 characters.
+
+The plugin recognises a key by its [fingerprint](#keys-people-post), then reads that one from Azure again in case it's been replaced since. If it doesn't recognise it, it reads all your keys again before saying that it isn't one of them. That can take a few minutes, and the answer appears by itself. Azure puts each of those reads in the service's activity log.
+
+It only looks for keys like the ones Azure makes, which are 32 letters and numbers. It might not find one that you've set yourself in Azure, so search for the customer instead.
+
+A key you've pasted in isn't stored or logged, and it's left out of the page's address.
 
 ## Who to contact
 

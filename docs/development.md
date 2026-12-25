@@ -51,7 +51,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
-| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, and moves it to another plan if they ask |
+| `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, moves it to another plan if they ask, and works out whose one is |
 | `app/models/reviewable_apim_plan_request.rb` | A request for a different plan in Discourse's review queue, and the answer that's sent |
 | `app/services/discourse_apim/audit_log.rb` | What's put in the staff action log |
 | `app/services/discourse_apim/health.rb`, `allowance.rb` | A key's status, and how much of its limit is left |
@@ -60,7 +60,8 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/error_summary.rb` | Why calls went wrong |
 | `app/services/discourse_apim/definition_parser.rb`, `reference.rb` | Turns Azure's definitions into the API reference |
 | `app/services/discourse_apim/try_it.rb` | Sends a request from a reference page |
-| `app/services/discourse_apim/key_guard.rb`, `fingerprints.rb`, `built_in_key.rb` | Takes keys out of what people post |
+| `app/services/discourse_apim/fingerprints.rb`, `built_in_key.rb` | How keys are recognised without storing them |
+| `app/services/discourse_apim/key_guard.rb` | Takes keys out of what people post |
 | `app/services/discourse_apim/team_notice.rb` | What your team is told |
 | `app/services/discourse_apim/customer_summary.rb` | What your team sees beside a customer's topics |
 | `app/services/discourse_apim/follow_ups.rb` | Who to contact, and why |

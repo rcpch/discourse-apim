@@ -23,6 +23,7 @@ import {
 } from "../../lib/apim.js";
 import ApimCustomerRow from "./customer-row.gjs";
 import ApimFilters from "./filters.gjs";
+import ApimKeySearch from "./key-search.gjs";
 
 const PAGE_SIZE = 25;
 const ALL = "all";
@@ -91,6 +92,7 @@ export default class ApimCustomerTable extends Component {
 
   @tracked ascending = false;
   @tracked filters = this.#linkedFilters;
+  @tracked identified = null;
   @tracked shown = PAGE_SIZE;
   @tracked sort = "calls";
 
@@ -167,11 +169,27 @@ export default class ApimCustomerTable extends Component {
       }));
   }
 
+  // If that's what they've searched for, instead of the name of something
+  @cached
+  get pastedKey() {
+    const text = this.filters.q.trim();
+    return LIKE_A_KEY.test(text) &&
+      !this.args.keys.some((key) => this.#mentions(key, text))
+      ? text
+      : null;
+  }
+
   // Everything except what to show, so that the count for each choice matches what it leaves
   @cached
   get found() {
+    if (this.pastedKey) {
+      const { apiKey, id } = this.identified ?? {};
+      return this.args.keys.filter(
+        (key) => apiKey === this.pastedKey && key.id === id
+      );
+    }
+
     const { q, plan, agreed, api, min_calls, max_calls } = this.filters;
-    const terms = q.trim().toLowerCase();
     const callable = this.args.apis.find(({ id }) => id === api);
 
     return this.args.keys.filter(
@@ -184,13 +202,16 @@ export default class ApimCustomerTable extends Component {
         // Nothing is above or below a blank one
         !(key.calls < parseFloat(min_calls)) &&
         !(key.calls > parseFloat(max_calls)) &&
-        (!terms ||
-          words(key).some((word) => word?.toLowerCase().includes(terms)))
+        this.#mentions(key, q.trim())
     );
   }
 
   @cached
   get matches() {
+    if (this.pastedKey) {
+      return this.found;
+    }
+
     const value = COLUMNS[this.sort];
     const direction = this.ascending ? 1 : -1;
 
@@ -282,6 +303,11 @@ export default class ApimCustomerTable extends Component {
   }
 
   @action
+  identify(id) {
+    this.identified = { apiKey: this.pastedKey, id };
+  }
+
+  @action
   reset() {
     this.#update(NO_FILTERS);
   }
@@ -294,7 +320,9 @@ export default class ApimCustomerTable extends Component {
   }
 
   settle() {
-    this.a11y.announce(this.showing);
+    if (!this.pastedKey) {
+      this.a11y.announce(this.showing);
+    }
 
     // Browsers and servers keep a record of addresses, so a key that's been pasted in stays out
     const params = Object.entries(this.filters).map(([name, value]) => [
@@ -303,6 +331,13 @@ export default class ApimCustomerTable extends Component {
     ]);
     DiscourseURL.replaceState(
       applyQueryParams(this.router.currentURL, Object.fromEntries(params))
+    );
+  }
+
+  #mentions(key, text) {
+    const terms = text.toLowerCase();
+    return (
+      !terms || words(key).some((word) => word?.toLowerCase().includes(terms))
     );
   }
 
@@ -335,6 +370,7 @@ export default class ApimCustomerTable extends Component {
           @onDropdownFilterChange={{this.change}}
           @onResetFilters={{this.reset}}
           @onTextFilterChange={{withEventValue (fn this.change "q")}}
+          @showNoResults={{not this.pastedKey}}
         >
           <:additionalFilters>
             {{#if @usageKnown}}
@@ -373,7 +409,18 @@ export default class ApimCustomerTable extends Component {
               @onChoose={{fn this.change "show"}}
             />
             <div class="apim-customers__found">
-              <span class="apim-note">{{this.showing}}</span>
+              {{#if this.pastedKey}}
+                {{! Starts again for each one, so the last one's answer doesn't stay }}
+                {{#each (array this.pastedKey) key="@identity" as |apiKey|}}
+                  <ApimKeySearch
+                    @apiKey={{apiKey}}
+                    @keyCount={{@keys.length}}
+                    @onFind={{this.identify}}
+                  />
+                {{/each}}
+              {{else}}
+                <span class="apim-note">{{this.showing}}</span>
+              {{/if}}
               {{#if this.matches}}
                 <div class="apim-actions">
                   {{#if this.canInvite}}

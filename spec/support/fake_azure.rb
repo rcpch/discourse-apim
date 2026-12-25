@@ -167,7 +167,12 @@ class FakeAzure
     @subscriptions[sid]["properties"]["scope"] = "/products/#{product}"
   end
 
+  # Every service has a built-in one called "master"
   def show_api_keys(sid:)
+    if sid != "master" && !@subscriptions.key?(sid)
+      raise AzureAPIMError.new("Subscription not found", "ResourceNotFound")
+    end
+
     { "primaryKey" => secret(sid, "primary"), "secondaryKey" => secret(sid, "secondary") }
   end
 

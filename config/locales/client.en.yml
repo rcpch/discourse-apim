@@ -545,6 +545,17 @@ en:
         above_guide_about: "calls more than agreed"
         own: "Our own systems"
         own_about: "left out of the rest"
+      key_search:
+        looking: "Looking for whose key this is."
+        checking:
+          one: "We don't recognise this key, so we're checking yours with Azure. The answer will appear here."
+          other: "We don't recognise this key, so we're checking all %{number} with Azure. That can take a few minutes, and the answer will appear here."
+        works: "This key belongs to %{customer}, and it works."
+        turned_off: "This key belongs to %{customer}. It's been turned off, so any calls made with it are rejected."
+        replaced: "This key used to belong to %{customer}. It's been replaced or deleted, so it doesn't work any more."
+        built_in: "This is Azure's built-in key for your service, and it works for every API. If anybody else could have seen it, replace it in the Azure portal, under Subscriptions."
+        unknown: "This isn't one of your service's keys. If it used to be, it's been replaced or deleted, so it doesn't work any more."
+        failed: "We couldn't check them all with Azure, so we can't say whose key this is. Please try again in a few minutes."
       api_health:
         title: "API health"
         heading: "How your APIs are doing"
@@ -633,7 +644,7 @@ en:
         attention: "Needs attention"
         attention_none: "Nothing needs attention."
         customers: "Customers"
-        search: "Search by customer, email or key"
+        search: "Search by customer or email, or paste a key"
         no_matches: "No customers match."
         no_keys: "There aren't any keys in Azure yet."
         showing:

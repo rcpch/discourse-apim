@@ -68,10 +68,38 @@ RSpec.describe "Finding customers" do
     expect(dashboard).to have_no_customers
   end
 
-  it "keeps a key that's been pasted in out of the page's address" do
-    dashboard.open.search_for(azure.secret("paid-council")).choose_plan("Paid")
-    expect(dashboard).to have_no_customers
+  it "says whose key it is when one is pasted in, keeping it out of the page's address" do
+    DiscourseApim::Fingerprints.new.update
+
+    dashboard.open.choose_plan("Free").search_for(azure.secret("paid-council"))
+    expect(dashboard).to have_answer("This key belongs to it@council.example, and it works.")
+    expect(dashboard).to have_customers("it@council.example")
     expect(dashboard).to have_filters_in_address("plan")
+
+    dashboard.search_for("clinic")
+    expect(dashboard).to have_no_answer
+    expect(dashboard).to have_customers("it@clinic.example")
+  end
+
+  it "checks every key with Azure before saying that one isn't anybody's" do
+    dashboard.open.search_for(azure.secret("paid-school"))
+    expect(dashboard).to have_answer("so we're checking all 3 with Azure")
+
+    Jobs::DiscourseApimCheckKeys.new.execute({})
+    expect(dashboard).to have_answer("This key belongs to it@school.example")
+    expect(dashboard).to have_customers("it@school.example")
+
+    dashboard.search_for("b" * 32)
+    expect(dashboard).to have_answer("This isn't one of your service's keys.")
+  end
+
+  it "says if it can't check them with Azure" do
+    dashboard.open.search_for("b" * 32)
+    expect(dashboard).to have_answer("so we're checking all 3 with Azure")
+
+    azure.stubs(:show_api_keys).raises(AzureAPIMError.new("Azure is down"))
+    Jobs::DiscourseApimCheckKeys.new.execute({})
+    expect(dashboard).to have_answer("We couldn't check them all with Azure")
   end
 
   it "downloads only the ones that are listed" do

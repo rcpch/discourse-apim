@@ -91,6 +91,15 @@ module PageObjects
         has_css?(".apim-customers", text: "No customers match.") && has_no_css?(CUSTOMER)
       end
 
+      # What it says about a key that's been pasted in
+      def has_answer?(text)
+        has_css?(".apim-key-search", text: text)
+      end
+
+      def has_no_answer?
+        has_no_css?(".apim-key-search")
+      end
+
       def has_way_to_invite_customers?
         has_css?(CUSTOMER) && has_css?(INVITE_ALL)
       end

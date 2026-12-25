@@ -8,8 +8,13 @@ module DiscourseApim
 
     # Tells open dashboards there's something new to show
     def self.publish_update
+      tell_viewers(CHANNEL)
+    end
+
+    # Everyone who can see the dashboard, if they have the page open
+    def self.tell_viewers(channel, **data)
       groups = [Group::AUTO_GROUPS[:admins], *SiteSetting.discourse_apim_dashboard_groups_map]
-      MessageBus.publish(CHANNEL, {}, group_ids: groups.uniq)
+      MessageBus.publish(channel, data, group_ids: groups.uniq)
     end
 
     def initialize(guardian)
