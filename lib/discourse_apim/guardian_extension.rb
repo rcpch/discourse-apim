@@ -20,6 +20,11 @@ module DiscourseApim
       can_manage_apim? && can_invite_to_forum? && SiteSetting.allow_email_invites
     end
 
+    # Discourse only lets admins invite lots of people at once, and sites can turn that off
+    def can_bulk_invite_apim_owners?
+      can_invite_apim_owner? && can_bulk_invite_to_forum? && SiteSetting.allow_bulk_invite
+    end
+
     # The APIs on offer. People can always read about the ones they have a key for.
     def can_see_apim_reference?
       return false if !DiscourseApim.configured?

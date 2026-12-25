@@ -29,10 +29,10 @@ module DiscourseApim
     transaction do
       only_if(:needs_different_invite) { step :withdraw_previous_invite }
       model :invite, :create_invite
-      only_if(:not_emailed) { step :email_invite }
       step :wait_for_invitee
     end
 
+    step :email_invite
     step :log
 
     private
@@ -45,9 +45,8 @@ module DiscourseApim
       Key.find_by(id: params.key_id)
     end
 
-    # If a group has it, people can be invited to that instead
     def customer_cannot_see_key(key:)
-      !key.owner || (!key.group && EmailDomains.new.team_member?(key.user))
+      EmailDomains.new.needs_owner?(key)
     end
 
     # Discourse only reuses one that the same person sent to the same address
@@ -61,24 +60,15 @@ module DiscourseApim
     end
 
     def create_invite(params:, guardian:)
-      invite = Invite.generate(guardian.user, email: params.email)
-      # Discourse reuses one that hasn't run out, without changing its message
-      invite.update(custom_message: params.message)
-      invite
-    end
-
-    # The one it's reused was only made for its link
-    def not_emailed(invite:)
-      invite.emailed_status == Invite.emailed_status_types[:not_required]
-    end
-
-    def email_invite(invite:)
-      invite.update_columns(emailed_status: Invite.emailed_status_types[:sending])
-      invite.resend_invite
+      Key::Action::CreateInvite.call(email: params.email, message: params.message, guardian:)
     end
 
     def wait_for_invitee(key:, params:, guardian:)
-      key.update!(invited_email: params.email, invited_by: guardian.user, invited_at: Time.now)
+      key.wait_for(params.email, invited_by: guardian.user)
+    end
+
+    def email_invite
+      Jobs.enqueue(:process_bulk_invite_emails)
     end
 
     def log(key:, guardian:)

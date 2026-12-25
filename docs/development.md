@@ -66,6 +66,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | `app/services/discourse_apim/follow_ups.rb` | Who to contact, and why |
 | `app/services/discourse_apim/demand.rb`, `turned_away.rb` | Who needs more calls than they're allowed, and which plan would suit them |
 | `app/services/discourse_apim/lookalikes.rb` | Keys that might be the same customer's |
+| `app/services/discourse_apim/invitees.rb` | Who's been invited to have each key, and who else could be |
 | `app/services/discourse_apim/email_domains.rb` | Who's on your own team, and which email domains belong to one organisation |
 | `app/services/discourse_apim/customer_health.rb`, `next_steps.rb` | How every organisation is doing, and what to do next about each |
 | `app/services/discourse_apim/organisations.rb`, `organisation.rb` | Which keys go together, and who to write to about them |

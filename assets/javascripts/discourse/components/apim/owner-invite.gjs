@@ -53,6 +53,14 @@ export default class ApimOwnerInvite extends Component {
     ].join(" ");
   }
 
+  // Discourse doesn't let them skip this, even though your team has invited them
+  get needsApproval() {
+    return (
+      this.siteSettings.must_approve_users &&
+      (this.canInvite || this.args.apiKey.invited)
+    );
+  }
+
   get startLabel() {
     return `discourse_apim.owner_invite.${this.args.apiKey.invited ? "again" : "start"}`;
   }
@@ -110,6 +118,9 @@ export default class ApimOwnerInvite extends Component {
   <template>
     <div class="apim-advice apim-owner-invite">
       <p class="apim-owner-invite__about" tabindex="-1">{{this.about}}</p>
+      {{#if this.needsApproval}}
+        <p>{{t "owner_invite.approval"}}</p>
+      {{/if}}
 
       {{#if this.draft}}
         <Form

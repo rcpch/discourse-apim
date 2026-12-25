@@ -27,6 +27,7 @@ module DiscourseApim
         widespread: AlertCheck.widespread,
         can_manage: @guardian.can_manage_apim?,
         can_change_settings: @guardian.is_admin?,
+        bulk_invitation: bulk_invitation,
         totals: totals,
         days: DailyUsage.new(Key.select(:id)).since(from),
         problems: ErrorSummary.new(@guardian, from).all,
@@ -52,8 +53,7 @@ module DiscourseApim
 
     def rows_for(keys)
       keys = with_details(Key.where(id: keys))
-      stats = Health.for(keys)
-      keys.map { |key| row(key, stats[key.id]) }
+      make_rows(keys, Health.for(keys))
     end
 
     # For the keys with these IDs, or else for all of them
@@ -126,17 +126,23 @@ module DiscourseApim
     end
 
     def rows
-      @rows ||= keys.map { |key| row(key, stats[key.id]) }
+      @rows ||= make_rows(keys, stats)
     end
 
-    def row(key, stats)
+    def make_rows(keys, stats)
+      invitees = Invitees.new(keys, domains)
+      keys.map { |key| row(key, stats[key.id], invitees) }
+    end
+
+    def row(key, stats, invitees)
       {
         id: key.id,
         name: key.name,
         reference: key.azure_id,
         customer: key.customer,
         owner: owner(key),
-        invited: invited(key),
+        invited: (invited(key) if invitees.waiting?(key)),
+        invite_email: invitees.email_for(key),
         plan_request: plan_request(key),
         azure_name: key.azure_user_name,
         azure_email: key.azure_contact,
@@ -176,7 +182,6 @@ module DiscourseApim
 
     # Whoever will own it once they've joined
     def invited(key)
-      return if !key.invited_email || waiting_for_owner.exclude?(key.id)
       { email: key.invited_email, at: key.invited_at }
     end
 
@@ -186,8 +191,11 @@ module DiscourseApim
       PlanRequestSerializer.new(key.plan_request, scope: @guardian, root: false).as_json
     end
 
-    def waiting_for_owner
-      @waiting_for_owner ||= Key.waiting_for_owner.pluck(:id).to_set
+    # For your team to start from when they invite lots of customers, in the language the rest
+    # of the email will be in. nil if this person can't do that.
+    def bulk_invitation
+      return if !@guardian.can_bulk_invite_apim_owners?
+      { message: I18n.t("discourse_apim.bulk_invitation", locale: SiteSetting.default_locale) }
     end
 
     def totals

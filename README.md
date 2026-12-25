@@ -43,7 +43,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
 - Find customers by plan, API, how many calls they make or whether they pay. Then download the ones you've found, or share a link to them.
-- Give each key to the person or group it's for, including keys made in Azure before you installed this. If they haven't joined your forum yet, invite them by email, and it's theirs when they do.
+- Give each key to the person or group it's for, including keys made in Azure before you installed this. If they haven't joined your forum yet, invite them by email, one at a time or all together, and it's theirs when they do.
 - Set guide limits, for plans where you want people to know what's expected but never want to cut them off.
 - Hear when a key is created, replaced, suspended or moved to another plan.
 - Get a summary by email every week or month.
@@ -87,7 +87,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 2. In Azure, let your site manage the service and read its logs. [Setting up Azure](docs/azure-setup.md) has the commands.
 3. In your site's settings, at `/admin/plugins/discourse-apim/settings`, fill in the service name, subscription ID and resource group.
 4. Open **API dashboard** in the sidebar. The first update takes about a minute, or longer if your logs go back a long way or it can't read them.
-5. Under **Customer can't see it**, give each key to the person or group it's for, or invite someone to have it. Set any guide limits, and choose which plans customers can ask to move to. Under **Who to contact**, say who's paying and which keys are your own.
+5. Under **Customer can't see it**, give each key to the person or group it's for, or invite people by email to have theirs. Admins can invite everyone on the list at once. Set any guide limits, and choose which plans customers can ask to move to. Under **Who to contact**, say who's paying and which keys are your own.
 6. Open **API reference** in the sidebar. Save an example for any endpoint that needs a better one, and choose which endpoints people can send requests to from there.
 7. In the settings, choose the group that looks after your APIs. People can then ask it for help, and its members hear about changes to keys. If other people should see the dashboard or make changes on it, choose their groups too.
 8. When you're happy with what you see, turn on reports and alerts. Until you do, the only emails are invitations that you send yourself, and answers to people who've asked for a different plan.

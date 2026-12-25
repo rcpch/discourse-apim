@@ -217,6 +217,15 @@ export default class ApimCustomerTable extends Component {
     });
   }
 
+  // Offered once they've chosen to see the keys that customers can't, as it's no use for others
+  get canInvite() {
+    return (
+      this.args.onInvite &&
+      this.filters.show === "needs_owner" &&
+      this.matches.some(({ invite_email }) => invite_email)
+    );
+  }
+
   get moreLabel() {
     const more = Math.min(this.matches.length - this.shown, PAGE_SIZE);
     return more > 0 ? t("dashboard.show_more", { count: more }) : null;
@@ -366,14 +375,24 @@ export default class ApimCustomerTable extends Component {
             <div class="apim-customers__found">
               <span class="apim-note">{{this.showing}}</span>
               {{#if this.matches}}
-                <a
-                  class="btn btn-default btn-icon-text"
-                  data-auto-route="true"
-                  href={{this.downloadUrl}}
-                >
-                  {{dIcon "download"}}
-                  <span class="d-button-label">{{t "dashboard.export"}}</span>
-                </a>
+                <div class="apim-actions">
+                  {{#if this.canInvite}}
+                    <DButton
+                      class="btn-default"
+                      @action={{fn @onInvite this.matches}}
+                      @icon="envelope"
+                      @label="discourse_apim.owner_invite.start"
+                    />
+                  {{/if}}
+                  <a
+                    class="btn btn-default btn-icon-text"
+                    data-auto-route="true"
+                    href={{this.downloadUrl}}
+                  >
+                    {{dIcon "download"}}
+                    <span class="d-button-label">{{t "dashboard.export"}}</span>
+                  </a>
+                </div>
               {{/if}}
             </div>
           </:aboveContent>

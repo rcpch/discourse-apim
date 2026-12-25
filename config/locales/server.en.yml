@@ -64,6 +64,7 @@ en:
         title: "Turn down"
         completed: "Turned down, and we've told them why."
     invitation: "This is so that you can look after your API key (%{name}). You'll see how much it's used and any problems with it, and you can replace it if you need to."
+    bulk_invitation: "This is so that you can look after your API key. You'll see how much it's used and any problems with it, and you can replace it if you need to."
     errors:
       azure: "Azure didn't respond as expected. Please try again in a few minutes."
       suspended: "Your key for this plan has been suspended. Please contact us."
@@ -72,6 +73,8 @@ en:
       has_owner: "This key already has an owner."
       has_joined: "There's already an account here with that email address, so choose them as the owner instead."
       has_joined_as: "They already have an account here, as %{username}, so choose them as the owner instead."
+      nobody_to_invite: "These customers have all joined or been invited since you opened this page."
+      cannot_invite: "We can't invite %{email}, so nothing has been sent. Leave them out and try again. Discourse says: %{reason}"
       purpose_missing: "Say which organisation you're from, and what you'll use the key for."
       already_asked: "Someone has already asked for a different plan for this key."
       already_answered: "This request has just been answered."

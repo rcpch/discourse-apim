@@ -29,6 +29,12 @@ module DiscourseApim
       team_group?(owner) || groups_with_others.exclude?(owner.id)
     end
 
+    # Whether someone could be invited to have it. If a group has it, they can be invited to
+    # join that instead.
+    def needs_owner?(key)
+      !key.owner || (!key.group && team_member?(key.user))
+    end
+
     # Who to write to about a key. nil if that would only reach a colleague.
     def contact_for(key)
       key.contact || (key.azure_contact if !team?(key.azure_contact))

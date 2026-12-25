@@ -123,7 +123,7 @@ RSpec.describe DiscourseApim::Key::InviteOwner do
       it { is_expected.to run_successfully }
 
       it "emails them an invitation" do
-        expect { result }.to change { Jobs::InviteEmail.jobs.size }.by(1)
+        expect { result }.to change { Jobs::ProcessBulkInviteEmails.jobs.size }.by(1)
         expect(Invite.sole).to have_attributes(
           email: "jo@clinic.example",
           custom_message: "This is for your key",
@@ -194,8 +194,8 @@ RSpec.describe DiscourseApim::Key::InviteOwner do
       before { Invite.generate(acting_user, email: "jo@clinic.example", skip_email: true) }
 
       it "emails it to them" do
-        expect { result }.to change { Jobs::InviteEmail.jobs.size }.by(1)
-        expect(Invite.sole.emailed_status).to eq(Invite.emailed_status_types[:sending])
+        expect { result }.to change { Jobs::ProcessBulkInviteEmails.jobs.size }.by(1)
+        expect(Invite.sole.emailed_status).to eq(Invite.emailed_status_types[:bulk_pending])
       end
     end
 

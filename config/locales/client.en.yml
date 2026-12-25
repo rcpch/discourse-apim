@@ -387,6 +387,26 @@ en:
         send: "Send invitation"
         sent: "Invitation sent to %{email}"
         cancelled: "Invitation cancelled"
+        approval: "This site approves new members, so once they've joined, somebody also has to let them in from the review queue."
+      bulk_invite:
+        title: "Invite customers"
+        about: "Each person gets one email, however many keys they have. They can see their keys once they've joined."
+        who: "Who to invite"
+        left_out:
+          one: "There's nobody we can invite for %{number} more key on this list. Open it to choose somebody."
+          other: "There's nobody we can invite for %{number} more keys on this list. Open each one to choose somebody."
+        choose_all: "Choose all"
+        choose_none: "Choose none"
+        keys: "%{number} keys"
+        calls:
+          one: "%{number} call in 30 days"
+          other: "%{number} calls in 30 days"
+        send:
+          one: "Send %{number} invitation"
+          other: "Send %{number} invitations"
+        sent:
+          one: "Invitation sent"
+          other: "%{number} invitations sent"
       follow_up:
         title: "Who to contact"
         about: "Mostly worked out from each customer's usage, so check before you send anything. Once you've been in touch, add a note and take them off the list for a while."

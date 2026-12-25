@@ -18,6 +18,7 @@ import {
   percentOf,
   t,
 } from "../../lib/apim.js";
+import ApimBulkInvite from "../modal/apim-bulk-invite.gjs";
 import ApimCustomer from "../modal/apim-customer.gjs";
 import ApimPlan from "../modal/apim-plan.gjs";
 import ApimAttentionList from "./attention-list.gjs";
@@ -183,6 +184,18 @@ export default class ApimDashboard extends Component {
   }
 
   @action
+  inviteCustomers(keys) {
+    this.modal.show(ApimBulkInvite, {
+      model: {
+        keys,
+        message: this.data.bulk_invitation.message,
+        usageKnown: Boolean(this.data.synced_at),
+        onUpdate: this.updateKeys,
+      },
+    });
+  }
+
+  @action
   openPlan(plan) {
     this.modal.show(ApimPlan, { model: { plan, onUpdate: this.update } });
   }
@@ -194,11 +207,15 @@ export default class ApimDashboard extends Component {
 
   @action
   updateKey(changed) {
+    this.updateKeys([changed]);
+  }
+
+  @action
+  updateKeys(changed) {
+    const changes = new Map(changed.map((key) => [key.id, key]));
     this.newData = {
       ...this.data,
-      keys: this.data.keys.map((key) =>
-        key.id === changed.id ? changed : key
-      ),
+      keys: this.data.keys.map((key) => changes.get(key.id) ?? key),
     };
   }
 
@@ -296,6 +313,7 @@ export default class ApimDashboard extends Component {
         <ApimCustomerTable
           @apis={{this.data.apis}}
           @keys={{this.data.keys}}
+          @onInvite={{if this.data.bulk_invitation this.inviteCustomers}}
           @onOpen={{this.openCustomer}}
           @plans={{this.data.plans}}
           @usageKnown={{this.data.synced_at}}

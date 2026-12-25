@@ -63,9 +63,31 @@ Suspended keys and ones marked as your own are left out.
 
 An admin or manager can open a key and choose the person or group it's for. If a group already has it, they can add people on the group's own page.
 
-If the person hasn't joined yet, **Invite by email** sends them Discourse's own invitation, with a message that you can change first. The key becomes theirs when they first log in, and a notification takes them to it. Discourse tells whoever sent the invitation too.
+If the person hasn't joined yet, **Invite by email** sends them Discourse's own invitation, with a message that you can change first. The key becomes theirs when they first log in, and a notification takes them to it. Discourse tells whoever sent the invitation too. Admins can also [invite lots of customers at once](#inviting-lots-of-customers-at-once).
 
 Until then the key is listed under **Invited**, and isn't matched to anyone else. If they don't join, it goes back on the first list when the invitation runs out, after the number of days in `invite_expiry_days`. If you cancel it, invite someone else or choose an owner yourself, the link in the first email stops working, unless another key is waiting for the same person.
+
+If your site has `must_approve_users` turned on, Discourse asks your staff to approve new members even if you've invited them. They can't log in, or see their key, until somebody lets them in from the review queue. To let in everyone from an organisation you know, add its email domain to `auto_approve_email_domains`.
+
+### Inviting lots of customers at once
+
+Admins can invite everyone on the list together:
+
+1. On the dashboard, choose **Customer can't see it**.
+2. If you don't want to invite them all, [narrow down the list](#finding-customers), such as to customers who've made at least 50 calls in the last 30 days.
+3. Choose **Invite by email** above the list.
+4. Change the message if you like, and leave out anybody you don't want to invite. Nothing is sent until you choose **Send invitations**.
+
+Each person gets one email, however many of the keys are theirs. It goes to the address your team has put under **Who to write to**, or else the one in Azure. Some keys can't be included, so open each of those to choose somebody:
+
+- The only address we know is one of your team's, who might have made the key for the customer.
+- A group has the key, and only your team is in it.
+- The customer already has an account here, so you can choose them as the owner.
+- Your site doesn't let people join with that kind of address.
+
+If Discourse refuses any of the others, nobody is invited, and you're told who to leave out.
+
+Discourse only lets admins invite lots of people at once. You can turn it off with `allow_bulk_invite`.
 
 ### Getting a key
 
@@ -98,7 +120,7 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 
 Dashboard groups are the ones in `discourse_apim_dashboard_groups`. Manager groups are in `discourse_apim_manager_groups`, and need to be in the other setting too. Managers can make themselves the owner of any key and then see it, so choose people you'd trust with your customers' keys. Anyone who can see the dashboard also sees customers' details [beside their topics](#beside-topics-and-on-user-cards).
 
-To [invite someone to have a key](#keys-your-customers-cant-see), managers also need to be in one of the groups that Discourse lets invite people, in `invite_allowed_groups`.
+To [invite someone to have a key](#keys-your-customers-cant-see), managers also need to be in one of the groups that Discourse lets invite people, in `invite_allowed_groups`. Only admins can [invite lots of customers at once](#inviting-lots-of-customers-at-once).
 
 Anyone asking to see or replace a key has to confirm it's them first, such as with their password or a passkey, if they haven't recently. You can turn that off in the settings. It doesn't apply on sites where people only log in through another service, as they have no password here.
 

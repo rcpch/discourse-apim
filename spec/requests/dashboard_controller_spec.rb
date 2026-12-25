@@ -80,6 +80,32 @@ RSpec.describe DiscourseApim::DashboardController do
       )
     end
 
+    it "says who could be invited to have a key, until somebody has been" do
+      invite_email = -> do
+        get "/apim/dashboard.json"
+        response.parsed_body["keys"].sole["invite_email"]
+      end
+      expect(invite_email.call).to eq("customer@example.org")
+
+      key("free-customer").wait_for(Fabricate(:invite).email, invited_by: admin)
+      expect(invite_email.call).to be_nil
+    end
+
+    it "has a message to start from, for people who can invite lots of customers at once" do
+      get "/apim/dashboard.json"
+      expect(response.parsed_body["bulk_invitation"]).to be_nil
+
+      sign_in(admin)
+      get "/apim/dashboard.json"
+      expect(response.parsed_body["bulk_invitation"]).to eq(
+        "message" => I18n.t("discourse_apim.bulk_invitation"),
+      )
+
+      SiteSetting.allow_bulk_invite = false
+      get "/apim/dashboard.json"
+      expect(response.parsed_body["bulk_invitation"]).to be_nil
+    end
+
     it "counts keys for every API" do
       azure.add_account("council", email: "it@council.example", scope: "/apis")
       sync

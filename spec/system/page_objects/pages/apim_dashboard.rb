@@ -5,6 +5,7 @@ module PageObjects
     class ApimDashboard < PageObjects::Pages::Base
       CUSTOMER = ".apim-customers tr[data-key-id]"
       DOWNLOAD = "/apim/dashboard/customers.csv"
+      INVITE_ALL = ".apim-customers__found .btn[type='button']"
 
       def open
         visit("/apim")
@@ -54,6 +55,12 @@ module PageObjects
         self
       end
 
+      # Everyone who's listed
+      def invite_customers
+        find(INVITE_ALL).click
+        self
+      end
+
       def edit_plan(name)
         find(".apim-plan-table").click_button("Edit #{name}")
         self
@@ -82,6 +89,14 @@ module PageObjects
 
       def has_no_customers?
         has_css?(".apim-customers", text: "No customers match.") && has_no_css?(CUSTOMER)
+      end
+
+      def has_way_to_invite_customers?
+        has_css?(CUSTOMER) && has_css?(INVITE_ALL)
+      end
+
+      def has_no_way_to_invite_customers?
+        has_css?(CUSTOMER) && has_no_css?(INVITE_ALL)
       end
 
       def has_no_choice_of_api?

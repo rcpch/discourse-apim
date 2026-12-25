@@ -83,6 +83,11 @@ module DiscourseApim
       will_save_change_to_user_id? || will_save_change_to_group_id?
     end
 
+    # It'll be theirs once they've joined
+    def wait_for(email, invited_by:)
+      update!(invited_email: email, invited_by:, invited_at: Time.now)
+    end
+
     def forget_invitation
       assign_attributes(NOT_INVITED)
     end
