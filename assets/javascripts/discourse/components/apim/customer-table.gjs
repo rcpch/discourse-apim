@@ -1,31 +1,46 @@
 import Component from "@glimmer/component";
-import { tracked } from "@glimmer/tracking";
+import { cached, tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { cancel } from "@ember/runloop";
+import { service } from "@ember/service";
+import withEventValue from "discourse/helpers/with-event-value";
+import discourseDebounce from "discourse/lib/debounce";
+import { INPUT_DELAY } from "discourse/lib/environment";
+import getURL from "discourse/lib/get-url";
+import DiscourseURL, {
+  applyQueryParams,
+  searchParamsFromPath,
+} from "discourse/lib/url";
 import DButton from "discourse/ui-kit/d-button";
-import DFilterInput from "discourse/ui-kit/d-filter-input";
-import DNativeSelect from "discourse/ui-kit/d-native-select";
+import DFilterControls from "discourse/ui-kit/d-filter-controls";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
   agreedWith,
-  describeChange,
-  describeLastCall,
   focusAfterRender,
   formatNumber,
   needsOwner,
-  percentOf,
   t,
-  whoAndWhat,
 } from "../../lib/apim.js";
+import ApimCustomerRow from "./customer-row.gjs";
 import ApimFilters from "./filters.gjs";
-import ApimMeter from "./meter.gjs";
-import ApimStatus from "./status.gjs";
 
 const PAGE_SIZE = 25;
-const HIGH_REJECTED_SHARE = 0.2;
+const ALL = "all";
 const NO_PLAN = "none";
 const AGREED = ["paying", "free", "ours", "unknown"];
 
-const FILTERS = {
+// They have the same names in the page's address
+const NO_FILTERS = {
+  q: "",
+  plan: ALL,
+  agreed: ALL,
+  api: ALL,
+  min_calls: "",
+  max_calls: "",
+  show: ALL,
+};
+
+const SHOW = {
   all: () => true,
   attention: (key) => key.needs_attention,
   over_guide: (key) => key.status === "over_guide",
@@ -47,101 +62,159 @@ const COLUMNS = {
   last_call: (key) => key.last_called_at ?? "",
 };
 
+// Azure's keys look like this
+const LIKE_A_KEY = /[a-z0-9]{32}/i;
+
 // The rest need usage figures, which we might not have yet
 const WITHOUT_USAGE = ["customer", "status"];
 
 const columnLabel = (column) => t(`dashboard.columns.${column}`);
-const agreedLabel = (agreed) => t(`agreed.${agreed}`);
-// Free is what most people would expect
-const agreedTag = (key) =>
-  ["paying", "ours"].includes(agreedWith(key))
-    ? agreedLabel(agreedWith(key))
-    : null;
-const calls = (key) => t("dashboard.calls", { calls: formatNumber(key.calls) });
-const change = (key) =>
-  describeChange(key.calls, key.previous_calls, "dashboard");
-const rejected = (key) =>
-  key.calls ? `${percentOf(key.rejected, key.calls)}%` : "–";
-const highRejected = (key) =>
-  key.calls && key.rejected / key.calls >= HIGH_REJECTED_SHARE;
-const limit = ({ allowance }) =>
-  t(allowance.enforced ? "dashboard.limit_blocks" : "dashboard.limit_guide", {
-    percent: formatNumber(allowance.percent),
-    limit: formatNumber(allowance.limit),
-  });
 
+const words = (key) => [
+  key.customer,
+  key.owner?.name,
+  key.azure_name,
+  key.azure_email,
+  key.contact,
+  key.organisation,
+  key.purpose,
+  key.label,
+  key.reference,
+  key.name,
+];
+
+// The whole list, which the rest of these narrow down
 export default class ApimCustomerTable extends Component {
-  @tracked filter = "all";
+  @service a11y;
+  @service capabilities;
+  @service router;
 
-  @tracked plan = null;
-  @tracked agreed = null;
-  @tracked search = "";
-  @tracked sort = "calls";
   @tracked ascending = false;
+  @tracked filters = this.#linkedFilters;
   @tracked shown = PAGE_SIZE;
+  @tracked sort = "calls";
+
+  linkedSearch = this.filters.q;
+  #settling;
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    cancel(this.#settling);
+  }
 
   get columns() {
     return this.args.usageKnown ? Object.keys(COLUMNS) : WITHOUT_USAGE;
   }
 
-  // Everything except the status filter, so its counts match what choosing it shows
-  get searched() {
-    const terms = this.search.trim().toLowerCase();
+  get dropdowns() {
+    const { apis, keys, plans } = this.args;
+    const dropdowns = {
+      plan: [
+        { value: ALL, label: t("dashboard.plan_all") },
+        ...plans.map(({ id, name }) => ({ value: String(id), label: name })),
+      ],
+      agreed: [
+        { value: ALL, label: t("agreed.all") },
+        ...AGREED.map((id) => ({ value: id, label: t(`agreed.${id}`) })),
+      ],
+    };
 
-    return this.args.keys.filter((key) => {
-      if (this.plan && String(key.plan_id ?? NO_PLAN) !== this.plan) {
-        return false;
-      }
+    if (keys.some((key) => !key.plan_id)) {
+      dropdowns.plan.push({
+        value: NO_PLAN,
+        label: t("dashboard.plan_none"),
+      });
+    }
 
-      if (this.agreed && agreedWith(key) !== this.agreed) {
-        return false;
-      }
+    if (apis.length > 1) {
+      dropdowns.api = [
+        { value: ALL, label: t("dashboard.api_all") },
+        ...apis.map(({ id, name }) => ({ value: id, label: name })),
+      ];
+    }
 
-      return (
-        !terms ||
-        [
-          key.customer,
-          key.owner?.name,
-          key.azure_name,
-          key.azure_email,
-          key.contact,
-          key.organisation,
-          key.purpose,
-          key.label,
-          key.reference,
-          key.name,
-        ].some((value) => value?.toLowerCase().includes(terms))
-      );
-    });
+    return dropdowns;
   }
 
-  get filters() {
-    return Object.entries(FILTERS)
+  // On a phone they'd push the list off the screen, unless some are already in use
+  get dropdownsStartOpen() {
+    const { plan, agreed, api, min_calls, max_calls } = this.filters;
+
+    return (
+      this.capabilities.viewport.sm ||
+      this.#anyOf({ plan, agreed, api, min_calls, max_calls })
+    );
+  }
+
+  // Discourse's own filters already know about the rest
+  get otherFiltersUsed() {
+    const { min_calls, max_calls, show } = this.filters;
+    return this.#anyOf({ min_calls, max_calls, show });
+  }
+
+  get choices() {
+    return Object.entries(SHOW)
       .map(([id, matches]) => ({
         id,
-        count: this.searched.filter(matches).length,
+        count: this.found.filter(matches).length,
         used: this.args.keys.some(matches),
       }))
-      .filter(({ id, used }) => used || id === "all" || id === this.filter)
+      .filter(({ id, used }) => used || [ALL, this.filters.show].includes(id))
       .map(({ id, count }) => ({
         id,
-        selected: id === this.filter,
+        selected: id === this.filters.show,
         label: `${t(`dashboard.filters.${id}`)} (${formatNumber(count)})`,
       }));
   }
 
+  // Everything except what to show, so that the count for each choice matches what it leaves
+  @cached
+  get found() {
+    const { q, plan, agreed, api, min_calls, max_calls } = this.filters;
+    const terms = q.trim().toLowerCase();
+    const callable = this.args.apis.find(({ id }) => id === api);
+
+    return this.args.keys.filter(
+      (key) =>
+        (plan === ALL || String(key.plan_id ?? NO_PLAN) === plan) &&
+        (agreed === ALL || agreedWith(key) === agreed) &&
+        (!callable ||
+          callable.plan_ids.includes(key.plan_id) ||
+          callable.key_ids.includes(key.id)) &&
+        // Nothing is above or below a blank one
+        !(key.calls < parseFloat(min_calls)) &&
+        !(key.calls > parseFloat(max_calls)) &&
+        (!terms ||
+          words(key).some((word) => word?.toLowerCase().includes(terms)))
+    );
+  }
+
+  @cached
   get matches() {
     const value = COLUMNS[this.sort];
     const direction = this.ascending ? 1 : -1;
 
-    return this.searched.filter(FILTERS[this.filter]).sort((a, b) => {
-      const [x, y] = [value(a), value(b)];
-      return (x > y ? 1 : x < y ? -1 : 0) * direction || b.calls - a.calls;
-    });
+    return this.found
+      .filter(SHOW[this.filters.show] ?? SHOW.all)
+      .sort((a, b) => {
+        const [x, y] = [value(a), value(b)];
+        return (x > y ? 1 : x < y ? -1 : 0) * direction || b.calls - a.calls;
+      });
   }
 
   get rows() {
     return this.matches.slice(0, this.shown);
+  }
+
+  get showing() {
+    const count = this.args.keys.length;
+    const shown = this.matches.length;
+
+    return t(shown < count ? "dashboard.showing" : "dashboard.showing_all", {
+      count,
+      number: formatNumber(count),
+      shown: formatNumber(shown),
+    });
   }
 
   get moreLabel() {
@@ -149,8 +222,23 @@ export default class ApimCustomerTable extends Component {
     return more > 0 ? t("dashboard.show_more", { count: more }) : null;
   }
 
-  get hasKeysWithoutPlan() {
-    return this.args.keys.some((key) => !key.plan_id);
+  get downloadUrl() {
+    const url = getURL("/apim/dashboard/customers.csv");
+    return this.matches.length < this.args.keys.length
+      ? `${url}?ids=${this.matches.map(({ id }) => id).join(",")}`
+      : url;
+  }
+
+  // So that a filtered list can be bookmarked, or sent to somebody else
+  get #linkedFilters() {
+    const params = searchParamsFromPath(this.router.currentURL);
+
+    return Object.fromEntries(
+      Object.entries(NO_FILTERS).map(([name, unset]) => [
+        name,
+        params.get(name) ?? unset,
+      ])
+    );
   }
 
   @action
@@ -180,27 +268,13 @@ export default class ApimCustomerTable extends Component {
   }
 
   @action
-  chooseFilter(filter) {
-    this.filter = filter;
-    this.shown = PAGE_SIZE;
+  change(name, value) {
+    this.#update({ ...this.filters, [name]: value });
   }
 
   @action
-  choosePlan(plan) {
-    this.plan = plan;
-    this.shown = PAGE_SIZE;
-  }
-
-  @action
-  chooseAgreed(agreed) {
-    this.agreed = agreed;
-    this.shown = PAGE_SIZE;
-  }
-
-  @action
-  type(event) {
-    this.search = event.target.value;
-    this.shown = PAGE_SIZE;
+  reset() {
+    this.#update(NO_FILTERS);
   }
 
   @action
@@ -210,149 +284,148 @@ export default class ApimCustomerTable extends Component {
     focusAfterRender(`[data-key-id="${next.id}"] .apim-link`);
   }
 
+  settle() {
+    this.a11y.announce(this.showing);
+
+    // Browsers and servers keep a record of addresses, so a key that's been pasted in stays out
+    const params = Object.entries(this.filters).map(([name, value]) => [
+      name,
+      value === NO_FILTERS[name] || LIKE_A_KEY.test(value) ? null : value,
+    ]);
+    DiscourseURL.replaceState(
+      applyQueryParams(this.router.currentURL, Object.fromEntries(params))
+    );
+  }
+
+  #anyOf(filters) {
+    return Object.entries(filters).some(
+      ([name, value]) => value !== NO_FILTERS[name]
+    );
+  }
+
+  #update(filters) {
+    this.filters = filters;
+    this.shown = PAGE_SIZE;
+    this.#settling = discourseDebounce(this, this.settle, INPUT_DELAY);
+  }
+
   <template>
     <section class="apim-customers">
       <h2>{{t "dashboard.customers"}}</h2>
 
-      <div class="apim-customers__controls">
-        <DFilterInput
-          aria-label={{t "dashboard.search"}}
-          placeholder={{t "dashboard.search"}}
-          @filterAction={{this.type}}
-          @icons={{hash left="magnifying-glass"}}
-          @value={{this.search}}
-        />
-        <DNativeSelect
-          aria-label={{t "dashboard.details.plan"}}
-          @nonePlaceholder={{t "dashboard.plan_all"}}
-          @onChange={{this.choosePlan}}
-          @value={{this.plan}}
-          as |select|
+      {{#if @keys}}
+        <DFilterControls
+          @additionalFiltersActive={{this.otherFiltersUsed}}
+          @array={{this.matches}}
+          @dropdownOptions={{this.dropdowns}}
+          @dropdownValue={{this.filters}}
+          @filterDropdownsExpanded={{this.dropdownsStartOpen}}
+          @initialTextFilter={{this.linkedSearch}}
+          @inputPlaceholder={{t "dashboard.search"}}
+          @noResultsMessage={{t "dashboard.no_matches"}}
+          @onDropdownFilterChange={{this.change}}
+          @onResetFilters={{this.reset}}
+          @onTextFilterChange={{withEventValue (fn this.change "q")}}
         >
-          {{#each @plans as |plan|}}
-            <select.Option @value={{plan.id}}>{{plan.name}}</select.Option>
-          {{/each}}
-          {{#if this.hasKeysWithoutPlan}}
-            <select.Option @value="none">
-              {{t "dashboard.plan_none"}}
-            </select.Option>
-          {{/if}}
-        </DNativeSelect>
-        <DNativeSelect
-          aria-label={{t "agreed.label"}}
-          class="apim-customers__agreed"
-          @nonePlaceholder={{t "agreed.all"}}
-          @onChange={{this.chooseAgreed}}
-          @value={{this.agreed}}
-          as |select|
-        >
-          {{#each AGREED as |agreed|}}
-            <select.Option @value={{agreed}}>
-              {{agreedLabel agreed}}
-            </select.Option>
-          {{/each}}
-        </DNativeSelect>
-      </div>
+          <:additionalFilters>
+            {{#if @usageKnown}}
+              <div
+                aria-labelledby="apim-customers-calls"
+                class="apim-customers__calls"
+                role="group"
+              >
+                <span id="apim-customers-calls">
+                  {{t "dashboard.columns.calls"}}
+                </span>
+                <input
+                  aria-label={{t "dashboard.min_calls"}}
+                  min="0"
+                  placeholder={{t "dashboard.min_calls"}}
+                  type="number"
+                  value={{this.filters.min_calls}}
+                  {{on "input" (withEventValue (fn this.change "min_calls"))}}
+                />
+                <span aria-hidden="true">{{t "dashboard.calls_to"}}</span>
+                <input
+                  aria-label={{t "dashboard.max_calls"}}
+                  min="0"
+                  placeholder={{t "dashboard.max_calls"}}
+                  type="number"
+                  value={{this.filters.max_calls}}
+                  {{on "input" (withEventValue (fn this.change "max_calls"))}}
+                />
+              </div>
+            {{/if}}
+          </:additionalFilters>
 
-      <ApimFilters @filters={{this.filters}} @onChoose={{this.chooseFilter}} />
+          <:aboveContent>
+            <ApimFilters
+              @filters={{this.choices}}
+              @onChoose={{fn this.change "show"}}
+            />
+            <div class="apim-customers__found">
+              <span class="apim-note">{{this.showing}}</span>
+              {{#if this.matches}}
+                <a
+                  class="btn btn-default btn-icon-text"
+                  data-auto-route="true"
+                  href={{this.downloadUrl}}
+                >
+                  {{dIcon "download"}}
+                  <span class="d-button-label">{{t "dashboard.export"}}</span>
+                </a>
+              {{/if}}
+            </div>
+          </:aboveContent>
 
-      {{#if this.rows}}
-        <div class="apim-table-container">
-          <table class="apim-table --customers">
-            <thead>
-              <tr>
-                {{#each this.columns as |column|}}
-                  <th
-                    aria-sort={{this.ariaSort column}}
-                    class="--{{column}}"
-                    scope="col"
-                  >
-                    <button
-                      class="apim-table__sort"
-                      type="button"
-                      {{on "click" (fn this.sortBy column)}}
-                    >
-                      {{columnLabel column}}
-                      {{#let (this.sortIcon column) as |icon|}}
-                        {{#if icon}}{{dIcon icon}}{{/if}}
-                      {{/let}}
-                    </button>
-                  </th>
-                {{/each}}
-              </tr>
-            </thead>
-            <tbody>
-              {{#each this.rows key="id" as |key|}}
-                <tr data-key-id={{key.id}}>
-                  <td class="--customer">
-                    <button
-                      class="apim-link"
-                      type="button"
-                      {{on "click" (fn @onOpen key)}}
-                    >{{key.customer}}</button>
-                    <span class="apim-table__about">
-                      {{whoAndWhat key}}
-                      {{#let (agreedTag key) as |tag|}}
-                        {{#if tag}}
-                          <span class="apim-table__tag">{{tag}}</span>
-                        {{/if}}
-                      {{/let}}
-                      {{#if (needsOwner key)}}
-                        <span class="apim-table__tag">
-                          {{t "dashboard.filters.needs_owner"}}
-                        </span>
-                      {{else if key.invited}}
-                        <span class="apim-table__tag">
-                          {{t "dashboard.filters.invited"}}
-                        </span>
-                      {{/if}}
-                    </span>
-                    {{#if key.purpose}}
-                      <span class="apim-table__purpose">{{key.purpose}}</span>
-                    {{/if}}
-                  </td>
-                  <td class="--status"><ApimStatus
-                      @status={{key.status}}
-                    /></td>
-                  {{#if @usageKnown}}
-                    <td class="--calls">
-                      <span class="apim-table__wide">
-                        {{formatNumber key.calls}}
-                      </span>
-                      <span class="apim-table__narrow">{{calls key}}</span>
-                      <span class="apim-table__about">{{change key}}</span>
-                    </td>
-                    <td
-                      class="--rejected {{if (highRejected key) '--high'}}"
-                    >{{rejected key}}</td>
-                    <td class="--limit">
-                      {{#if key.allowance}}
-                        <ApimMeter
-                          @allowance={{key.allowance}}
-                          @text={{limit key}}
-                        />
-                        <span class="apim-table__about">{{limit key}}</span>
-                      {{else}}
-                        <span class="apim-table__wide">–</span>
-                      {{/if}}
-                    </td>
-                    <td class="--last_call">{{describeLastCall key}}</td>
-                  {{/if}}
-                </tr>
-              {{/each}}
-            </tbody>
-          </table>
-        </div>
+          <:content>
+            <div class="apim-table-container">
+              <table class="apim-table --customers">
+                <thead>
+                  <tr>
+                    {{#each this.columns as |column|}}
+                      <th
+                        aria-sort={{this.ariaSort column}}
+                        class="--{{column}}"
+                        scope="col"
+                      >
+                        <button
+                          class="apim-table__sort"
+                          type="button"
+                          {{on "click" (fn this.sortBy column)}}
+                        >
+                          {{columnLabel column}}
+                          {{#let (this.sortIcon column) as |icon|}}
+                            {{#if icon}}{{dIcon icon}}{{/if}}
+                          {{/let}}
+                        </button>
+                      </th>
+                    {{/each}}
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each this.rows key="id" as |key|}}
+                    <ApimCustomerRow
+                      @apiKey={{key}}
+                      @onOpen={{@onOpen}}
+                      @usageKnown={{@usageKnown}}
+                    />
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
 
-        {{#if this.moreLabel}}
-          <DButton
-            class="btn-default"
-            @action={{this.showMore}}
-            @translatedLabel={{this.moreLabel}}
-          />
-        {{/if}}
+            {{#if this.moreLabel}}
+              <DButton
+                class="btn-default"
+                @action={{this.showMore}}
+                @translatedLabel={{this.moreLabel}}
+              />
+            {{/if}}
+          </:content>
+        </DFilterControls>
       {{else}}
-        <p class="apim-note">{{t "dashboard.no_matches"}}</p>
+        <p class="apim-note">{{t "dashboard.no_keys"}}</p>
       {{/if}}
     </section>
   </template>

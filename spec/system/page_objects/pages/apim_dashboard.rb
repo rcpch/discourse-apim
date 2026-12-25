@@ -3,6 +3,9 @@
 module PageObjects
   module Pages
     class ApimDashboard < PageObjects::Pages::Base
+      CUSTOMER = ".apim-customers tr[data-key-id]"
+      DOWNLOAD = "/apim/dashboard/customers.csv"
+
       def open
         visit("/apim")
         self
@@ -10,6 +13,39 @@ module PageObjects
 
       def filter_by(name)
         find("[data-filter='#{name}']").click
+        self
+      end
+
+      def search_for(text)
+        find(".apim-customers .filter-input").fill_in(with: text)
+        self
+      end
+
+      def choose_plan(name)
+        choose_from("plan", name)
+      end
+
+      def choose_agreed(name)
+        choose_from("agreed", name)
+      end
+
+      def choose_api(name)
+        choose_from("api", name)
+      end
+
+      def choose_calls(from: nil, to: nil)
+        fill_in("Minimum", with: from)
+        fill_in("Maximum", with: to)
+        self
+      end
+
+      def reset_filters
+        find(".d-filter-controls__inputs .d-filter-controls__reset").click
+        self
+      end
+
+      def open_shared_filters
+        visit(page.current_url)
         self
       end
 
@@ -28,11 +64,52 @@ module PageObjects
       end
 
       def has_customer?(name, text = nil)
-        has_css?(".apim-customers tr[data-key-id]", text: /#{Regexp.escape(name)}.*#{text}/m)
+        has_css?(CUSTOMER, text: /#{Regexp.escape(name)}.*#{text}/m)
       end
 
       def has_no_customer?(name)
-        has_no_css?(".apim-customers tr[data-key-id]", text: name)
+        has_no_css?(CUSTOMER, text: name)
+      end
+
+      # Only these, in this order
+      def has_customers?(*names)
+        has_css?(CUSTOMER, count: names.size) &&
+          names
+            .each
+            .with_index(1)
+            .all? { |name, position| has_css?("#{CUSTOMER}:nth-child(#{position})", text: name) }
+      end
+
+      def has_no_customers?
+        has_css?(".apim-customers", text: "No customers match.") && has_no_css?(CUSTOMER)
+      end
+
+      def has_no_choice_of_api?
+        has_css?(dropdown("plan")) && has_no_css?(dropdown("api"))
+      end
+
+      # Only these. They're added a moment after the last change.
+      def has_filters_in_address?(*names)
+        has_current_path?(/\?#{names.map { |name| "#{name}=[^&]+" }.join("&")}\z/)
+      end
+
+      def has_download_of_everyone?
+        has_css?("a[href$='#{DOWNLOAD}']")
+      end
+
+      def has_download_of?(*keys)
+        has_css?("a[href$='#{DOWNLOAD}?ids=#{keys.map(&:id).join(",")}']")
+      end
+
+      private
+
+      def dropdown(name)
+        ".apim-customers [data-dropdown-key='#{name}']"
+      end
+
+      def choose_from(name, option)
+        find(dropdown(name)).select(option)
+        self
       end
     end
   end

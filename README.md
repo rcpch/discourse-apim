@@ -42,7 +42,7 @@ People who use your APIs get their keys, see their usage and hear about problems
 - Approve or turn down requests for a different plan in Discourse's review queue. Approving one moves the key in Azure.
 - See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
-- Search, sort, filter and download every customer, with their plan, usage, trend and last call.
+- Find customers by plan, API, how many calls they make or whether they pay. Then download the ones you've found, or share a link to them.
 - Give each key to the person or group it's for, including keys made in Azure before you installed this. If they haven't joined your forum yet, invite them by email, and it's theirs when they do.
 - Set guide limits, for plans where you want people to know what's expected but never want to cut them off.
 - Hear when a key is created, replaced, suspended or moved to another plan.

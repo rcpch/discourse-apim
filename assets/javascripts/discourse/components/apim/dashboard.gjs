@@ -11,7 +11,6 @@ import getURL from "discourse/lib/get-url";
 import DButton from "discourse/ui-kit/d-button";
 import DEmptyState from "discourse/ui-kit/d-empty-state";
 import DFlashMessage from "discourse/ui-kit/d-flash-message";
-import dIcon from "discourse/ui-kit/helpers/d-icon";
 import {
   ago,
   describeChange,
@@ -40,7 +39,6 @@ export default class ApimDashboard extends Component {
   @tracked newData = null;
   @tracked refreshing = false;
 
-  exportUrl = getURL("/apim/dashboard/customers.csv");
   settingsUrl = getURL("/admin/plugins/discourse-apim/settings");
 
   constructor() {
@@ -223,14 +221,6 @@ export default class ApimDashboard extends Component {
               @isLoading={{this.refreshing}}
               @label="discourse_apim.dashboard.refresh"
             />
-            <a
-              class="btn btn-default btn-icon-text"
-              data-auto-route="true"
-              href={{this.exportUrl}}
-            >
-              {{dIcon "download"}}
-              <span class="d-button-label">{{t "dashboard.export"}}</span>
-            </a>
             {{#if this.data.can_change_settings}}
               <DButton
                 class="btn-default"
@@ -304,6 +294,7 @@ export default class ApimDashboard extends Component {
         {{/if}}
 
         <ApimCustomerTable
+          @apis={{this.data.apis}}
           @keys={{this.data.keys}}
           @onOpen={{this.openCustomer}}
           @plans={{this.data.plans}}

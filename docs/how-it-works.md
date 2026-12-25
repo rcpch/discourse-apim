@@ -342,6 +342,20 @@ Azure doesn't record what you've agreed with each customer, so your team says so
 
 Plans that anyone can join count as free unless you say otherwise.
 
+## Finding customers
+
+The dashboard's first tab lists every key, including suspended ones. You can search the list, and narrow it down with any of these together:
+
+| Filter | Which keys it lists |
+| --- | --- |
+| Plan | Ones on that plan now. **No plan** is for keys that were made in Azure for one API, or for all of them |
+| Paying or not | Ones your team has [agreed that with](#whos-paying) |
+| API | Ones that can use it, whether or not they have. It's only there if customers can use more than one |
+| Calls, 30 days | Ones that made that many calls in the last 30 days, including rejected calls |
+| The buttons above the list | Ones with a certain [status](#statuses), or that your team still has something to do about |
+
+The filters are kept in the page's address, unless you've pasted in something that looks like a key. So you can bookmark a list you use often, or send the link to anyone else who can see the dashboard. **Download CSV** only has the keys that are listed, so clear the filters first if you want them all.
+
 ## Who to contact
 
 The dashboard's second tab lists customers your team might want to talk to, each with the reason, a plan that would suit them, and an email or message to start from. Nothing is sent until one of you sends it. Apart from people who've asked for something, it's worked out from usage, so check before you get in touch.

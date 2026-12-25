@@ -555,9 +555,20 @@ en:
         customers: "Customers"
         search: "Search by customer, email or key"
         no_matches: "No customers match."
+        no_keys: "There aren't any keys in Azure yet."
+        showing:
+          one: "Showing %{shown} of %{number} key."
+          other: "Showing %{shown} of %{number} keys."
+        showing_all:
+          one: "Showing %{number} key."
+          other: "Showing all %{number} keys."
         show_more: "Show %{count} more"
         plan_all: "All plans"
         plan_none: "No plan"
+        api_all: "All APIs"
+        min_calls: "Minimum"
+        max_calls: "Maximum"
+        calls_to: "to"
         filters:
           label: "Show"
           all: "All"

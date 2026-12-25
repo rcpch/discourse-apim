@@ -10,6 +10,7 @@ RSpec.describe "API dashboard" do
 
   let(:azure) { FakeAzure.new }
   let(:modal) { PageObjects::Modals::Base.new }
+  let(:dashboard) { PageObjects::Pages::ApimDashboard.new }
 
   before do
     set_up_apim
@@ -166,8 +167,8 @@ RSpec.describe "API dashboard" do
     find(".apim-plan-modal .btn-primary").click
 
     expect(page).to have_css(row, text: "Paying")
-    find(".apim-customers__agreed").select("Paying")
-    expect(page).to have_css(".--customers tbody tr", count: 1, text: "it@northshire.example")
+    dashboard.choose_agreed("Paying")
+    expect(dashboard).to have_customers("it@northshire.example")
   end
 
   it "lets admins say who a key belongs to and set a guide limit" do

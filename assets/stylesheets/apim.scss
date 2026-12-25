@@ -964,25 +964,45 @@
 }
 
 .apim-customers {
-  &__controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+  .d-filter-controls {
+    margin: 0;
 
-    .filter-input-container {
-      flex: 1 1 18em;
+    &__dropdowns {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2) var(--space-4);
     }
 
     // Plan names can be long
-    select {
-      flex: 0 1 18em;
-      width: auto;
+    &__dropdown {
+      flex: 1 1 10em;
       min-width: 0;
+      margin: 0;
 
-      @include viewport.until(sm) {
-        flex-grow: 1;
+      @include viewport.from(sm) {
+        max-width: 16em;
       }
     }
+  }
+
+  &__calls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+
+    input {
+      width: 7em;
+      margin: 0;
+    }
+  }
+
+  &__found {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 }
 

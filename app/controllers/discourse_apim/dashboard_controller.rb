@@ -16,7 +16,8 @@ module DiscourseApim
 
     def export
       StaffActionLogger.new(current_user).log_custom("apim_customers_exported")
-      send_csv("api-customers", Dashboard.new(guardian).csv_rows)
+      ids = params[:ids].to_s.split(",") if params.key?(:ids)
+      send_csv("api-customers", Dashboard.new(guardian).csv_rows(ids))
     end
 
     def refresh

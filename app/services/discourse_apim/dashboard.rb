@@ -32,6 +32,7 @@ module DiscourseApim
         problems: ErrorSummary.new(@guardian, from).all,
         keys: rows,
         plans: plans,
+        apis: apis,
         to_contact: FollowUps.new(@guardian).to_contact.size,
         report: report,
       }
@@ -55,7 +56,8 @@ module DiscourseApim
       keys.map { |key| row(key, stats[key.id]) }
     end
 
-    def csv_rows
+    # For the keys with these IDs, or else for all of them
+    def csv_rows(ids = nil)
       header = %w[
         customer
         organisation
@@ -75,7 +77,8 @@ module DiscourseApim
         created
         reference
       ]
-      rows
+      (ids ? rows_for(ids) : rows)
+        .sort_by { |row| -row[:calls] }
         .map do |row|
           [
             row[:customer],
@@ -231,6 +234,22 @@ module DiscourseApim
           }
         end
         .sort_by { |plan| -plan[:calls] }
+    end
+
+    # Which keys can call each API. Ones on a plan can call whatever's in it. Leaves out any that
+    # nobody can call.
+    def apis
+      plans = keys.filter_map(&:plan).uniq
+      without_plan = keys.reject(&:plan_azure_id)
+
+      Api
+        .order(:name)
+        .pluck(:azure_id, :name)
+        .filter_map do |id, name|
+          plan_ids = plans.select { |plan| plan.api_ids.include?(id) }.map(&:id)
+          key_ids = without_plan.select { |key| [nil, id].include?(key.api_azure_id) }.map(&:id)
+          { id:, name:, plan_ids:, key_ids: } if plan_ids.any? || key_ids.any?
+        end
     end
   end
 end

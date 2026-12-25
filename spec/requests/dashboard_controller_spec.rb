@@ -58,6 +58,64 @@ RSpec.describe DiscourseApim::DashboardController do
     end
   end
 
+  describe "#index" do
+    before { sign_in(staff) }
+
+    def apis
+      get "/apim/dashboard.json"
+      response.parsed_body["apis"].index_by { |api| api["id"] }
+    end
+
+    it "says which keys can call each API, leaving out ones that nobody can" do
+      azure.add_api("tides", path: "tides/v1")
+      azure.add_api("internal", path: "internal/v1")
+      DiscourseApim::Sync.new.catalogue
+      azure.add_account("council", email: "it@council.example", scope: "/apis/tides")
+      sync
+      free = DiscourseApim::Plan.find_by!(azure_id: "free")
+
+      expect(apis).to match(
+        "growth" => include("name" => "Growth API", "plan_ids" => [free.id], "key_ids" => []),
+        "tides" => include("plan_ids" => [], "key_ids" => [key("free-council").id]),
+      )
+    end
+
+    it "counts keys for every API" do
+      azure.add_account("council", email: "it@council.example", scope: "/apis")
+      sync
+
+      expect(apis["growth"]["key_ids"]).to eq([key("free-council").id])
+    end
+  end
+
+  describe "#export" do
+    before do
+      azure.add_account("council", email: "it@council.example")
+      azure.record("free-council", 1.hour.ago, success: 200)
+      sync
+      sign_in(staff)
+    end
+
+    def exported
+      rows = CSV.parse(response.body.delete_prefix("\uFEFF"), headers: true)
+      rows.map { |row| row["Calls, last 30 days"] }
+    end
+
+    it "has every customer, with the most calls first" do
+      get "/apim/dashboard/customers.csv"
+
+      expect(response.status).to eq(200)
+      expect(exported).to eq(%w[200 100])
+    end
+
+    it "only has the keys it's given, if there are some" do
+      get "/apim/dashboard/customers.csv", params: { ids: "#{key_id},0,nonsense" }
+
+      expect(response.status).to eq(200)
+      expect(exported).to eq(%w[100])
+    end
+  end
+
   it "says when a key has been posted, until it's replaced" do
     leaked = -> do
       get "/apim/dashboard.json"
