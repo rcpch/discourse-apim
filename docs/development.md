@@ -48,6 +48,7 @@ d/rails runner plugins/discourse-apim/s/azure-smoke-test.rb
 | Path | What's there |
 | --- | --- |
 | `services/azure_apim.rb` | Every call to Azure |
+| `app/services/discourse_apim/outside_request.rb` | Checks where a request is going before it's sent, for the calls above and `try_it.rb` |
 | `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |

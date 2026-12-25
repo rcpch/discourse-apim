@@ -54,6 +54,16 @@ RSpec.describe AzureAPIM do
       expect(apim).not_to have_received(:access_token_from_cli)
     end
 
+    it "says exactly which private address that is, as Discourse won't connect to any otherwise" do
+      FinalDestination::HTTP.expects(:start).with(
+        "169.254.169.254",
+        80,
+        has_entry(ipaddr: "169.254.169.254"),
+      )
+
+      apim.access_token_from_managed_identity
+    end
+
     it "falls back to the Azure CLI when there is no metadata service (eg. local dev)" do
       stub_request(:get, metadata_url).to_raise(Errno::EHOSTUNREACH)
 

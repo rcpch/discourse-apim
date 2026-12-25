@@ -152,6 +152,7 @@ The dashboard shows the last problem it had with Azure.
 | Azure didn't accept the tenant ID, client ID and client secret | Check all three. The secret might have expired. |
 | ... does not have authorization to perform action ... | Give it the API Management Service Contributor role. If you just did, it can take a few hours. |
 | Nobody has made a call for a few days | The logs might have stopped. Reports wait until there are calls again. |
+| ... all resolved IPs were disallowed | Your network gives Azure a private address, which Discourse won't connect to. Add `management.azure.com` to the `allowed_internal_hosts` setting, and `api.loganalytics.azure.com` too if it says that about the logs. |
 
 ## Limits
 

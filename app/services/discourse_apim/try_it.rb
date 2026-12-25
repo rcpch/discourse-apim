@@ -7,22 +7,10 @@ module DiscourseApim
     class Invalid < StandardError
     end
 
-    OPEN_TIMEOUT = 5
     TIMEOUT = 20
     MAX_REQUEST = 100.kilobytes
     MAX_RESPONSE = 200.kilobytes
     TEXT = /json|text|xml|javascript|yaml|csv|urlencoded/i
-
-    NO_ANSWER = [
-      Timeout::Error,
-      SystemCallError,
-      SocketError,
-      IOError,
-      OpenSSL::SSL::SSLError,
-      Net::HTTPBadResponse,
-      Net::HTTPHeaderSyntaxError,
-      Net::ProtocolError,
-    ]
 
     def initialize(key, operation, parameters: nil, body: nil)
       @key = key
@@ -110,15 +98,8 @@ module DiscourseApim
 
       # Leaves as soon as there's enough to show
       catch(:enough) do
-        Net::HTTP.start(
-          uri.host,
-          uri.port,
-          use_ssl: uri.scheme == "https",
-          open_timeout: OPEN_TIMEOUT,
-          read_timeout: TIMEOUT,
-          # Trying again by itself would use up two of their calls
-          max_retries: 0,
-        ) do |http|
+        # A little longer than we wait, so that we can show what's arrived by then
+        OutsideRequest.start(uri, timeout: TIMEOUT + 5) do |http|
           http.request(request) do |response|
             result.merge!(status: response.code.to_i, content_type: response.content_type)
             read(response, result, deadline)
@@ -127,7 +108,9 @@ module DiscourseApim
       end
 
       present(result)
-    rescue *NO_ANSWER => e
+    rescue FinalDestination::SSRFDetector::DisallowedIpError
+      raise Invalid, I18n.t("discourse_apim.try_it.private_address", host: uri.host)
+    rescue *OutsideRequest::ERRORS => e
       raise Invalid, I18n.t("discourse_apim.try_it.no_answer", error: e.class.name.demodulize)
     end
 

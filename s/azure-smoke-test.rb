@@ -31,7 +31,7 @@ def signed_in_with(apim)
   return "app registration (client secret)" if SiteSetting.discourse_apim_azure_client_secret.present?
 
   apim.access_token_from_managed_identity ? "managed identity" : "Azure CLI (az login)"
-rescue *AzureAPIM::CONNECTION_ERRORS
+rescue *DiscourseApim::OutsideRequest::ERRORS
   "Azure CLI (az login)"
 end
 

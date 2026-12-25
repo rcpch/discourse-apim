@@ -326,6 +326,7 @@ en:
       bad_value: "%{name} can't have that value."
       bad_header: "One of the values has a character that isn't allowed there, such as a line break."
       no_answer: "The API didn't answer (%{error}). Try again in a minute, and contact us if it carries on."
+      private_address: "This site can't connect to %{host}, because it's on a private network. An admin can change that with the 'allowed internal hosts' site setting."
     frequency:
       weekly: "Weekly"
       monthly: "Monthly"

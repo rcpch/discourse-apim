@@ -374,6 +374,8 @@ Admins can allow this for one endpoint at a time. It's off to begin with, as som
 
 It's a real call with the person's own key, so it counts towards their limit. The page says that, and asks them never to enter details about a real person. Nothing they send or get back is stored or logged by the plugin, though Azure logs it like any other call. Each person can send up to 20 a minute.
 
+Your site has to be able to reach the address people call your APIs on. Discourse won't connect to a private one, so if yours is only on your own network, add its host name to the `allowed_internal_hosts` setting.
+
 ### Discussions
 
 Each endpoint's page lists the latest topics that mention its address, up to the first parameter. **Ask a question** starts a topic with the address already in it, so it's listed there too. `discourse_apim_questions_category` sets which category it suggests.

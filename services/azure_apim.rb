@@ -1,8 +1,5 @@
 # frozen_string_literal: true
 
-require "net/http"
-require "json"
-
 class AzureAPIMError < StandardError
   attr_reader :code, :retry_after
 
@@ -28,12 +25,12 @@ class AzureAPIM
   LOGS_URL = "https://api.loganalytics.azure.com/v1"
   LOGS_AUDIENCE = "https://api.loganalytics.io"
 
-  # The ARM APIs we call are normally quick, but adding up a busy service's calls can
-  # be slow. Net::HTTP's defaults are 60s for both, and we'd rather fail faster than
-  # that for everything except usage.
-  DEFAULT_OPEN_TIMEOUT = 10
-  DEFAULT_READ_TIMEOUT = 30
-  USAGE_READ_TIMEOUT = 180
+  # In seconds. Azure is normally quick, but adding up a busy service's calls can be slow.
+  TIMEOUT = 30
+  USAGE_TIMEOUT = 180
+
+  # Azure won't send more than this for one query. Discourse stops at 5 MB unless it's told.
+  MOST_DATA = 100.megabytes
 
   # Azure only allows about 100 reports a minute, then says how long to wait
   MOST_WAITS = 5
@@ -47,15 +44,6 @@ class AzureAPIM
 
   # Azure and the CLI both hand out tokens with at least 5 minutes left
   TOKEN_CACHE_TIME = 4.minutes
-
-  CONNECTION_ERRORS = [
-    SystemCallError,
-    SocketError,
-    IOError,
-    Timeout::Error,
-    OpenSSL::SSL::SSLError,
-    Net::HTTPBadResponse,
-  ]
 
   def initialize(
     service_name:,
@@ -108,7 +96,7 @@ class AzureAPIM
     token =
       begin
         access_token_from_managed_identity(audience)
-      rescue *CONNECTION_ERRORS
+      rescue *DiscourseApim::OutsideRequest::ERRORS
         # There's no metadata service to talk to outside of an Azure VM (eg. local dev).
         nil
       end
@@ -141,7 +129,7 @@ class AzureAPIM
         "https://login.microsoftonline.com/#{@tenant_id}/oauth2/v2.0/token",
       )
 
-    request = Net::HTTP::Post.new(url)
+    request = FinalDestination::HTTP::Post.new(url)
     request.set_form_data(
       "grant_type" => "client_credentials",
       "client_id" => @client_id,
@@ -149,7 +137,7 @@ class AzureAPIM
       "scope" => "#{audience.chomp("/")}/.default",
     )
 
-    response = send_to_azure(url, request, DEFAULT_READ_TIMEOUT)
+    response = send_to_azure(url, request, TIMEOUT)
 
     json =
       begin
@@ -175,13 +163,18 @@ class AzureAPIM
         "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=#{audience}",
       )
 
-    request = Net::HTTP::Get.new(url)
+    request = FinalDestination::HTTP::Get.new(url)
     request["Metadata"] = "true"
 
+    # It's a private address, which Discourse won't connect to unless we say exactly which one
     response =
-      Net::HTTP.start(url.host, url.port, open_timeout: 1, read_timeout: 5) do |http|
-        http.request(request)
-      end
+      FinalDestination::HTTP.start(
+        url.host,
+        url.port,
+        ipaddr: url.host,
+        open_timeout: 1,
+        read_timeout: 5,
+      ) { |http| http.request(request) }
 
     return nil unless response.is_a?(Net::HTTPSuccess)
 
@@ -227,7 +220,7 @@ class AzureAPIM
     body: nil,
     headers: {},
     follow_pages: false,
-    read_timeout: DEFAULT_READ_TIMEOUT
+    timeout: TIMEOUT
   )
     params["api-version"] = "2022-08-01"
 
@@ -237,7 +230,7 @@ class AzureAPIM
     results = []
 
     loop do
-      json = perform(method, url, endpoint, body, read_timeout, headers: headers)
+      json = perform(method, url, endpoint, body, timeout, headers: headers)
 
       # Azure sends an empty nextLink, rather than none, on the last page of some endpoints
       next_link = json["nextLink"].presence
@@ -266,8 +259,8 @@ class AzureAPIM
     end
   end
 
-  def perform(method, url, endpoint, body, read_timeout, audience: MANAGEMENT_AUDIENCE, headers: {})
-    request = method.new(url, headers)
+  def perform(method, url, endpoint, body, timeout, audience: MANAGEMENT_AUDIENCE, headers: {})
+    request = FinalDestination::HTTP.const_get(method.capitalize).new(url, headers)
     request["Authorization"] = "Bearer #{cached_access_token(audience)}"
     # Without this, policies come back as bare XML
     request["Accept"] = "application/json"
@@ -277,7 +270,7 @@ class AzureAPIM
       request.body = body
     end
 
-    response = send_to_azure(url, request, read_timeout)
+    response = send_to_azure(url, request, timeout)
 
     json =
       begin
@@ -292,7 +285,7 @@ class AzureAPIM
       error = json["error"] || {}
       if EXPECTED_ERRORS.exclude?(error["code"])
         Rails.logger.error(
-          "AzureAPIM #{method::METHOD} #{endpoint} failed: #{response.code} #{response.body}",
+          "AzureAPIM #{method.upcase} #{endpoint} failed: #{response.code} #{response.body}",
         )
       end
 
@@ -317,40 +310,36 @@ class AzureAPIM
     json
   end
 
-  def send_to_azure(url, request, read_timeout)
-    Net::HTTP.start(
-      url.host,
-      url.port,
-      use_ssl: true,
-      open_timeout: DEFAULT_OPEN_TIMEOUT,
-      read_timeout: read_timeout,
-    ) { |http| http.request(request) }
-  rescue *CONNECTION_ERRORS => e
+  def send_to_azure(url, request, timeout)
+    DiscourseApim::OutsideRequest.start(url, timeout:, max_body_bytes: MOST_DATA) do |http|
+      http.request(request)
+    end
+  rescue *DiscourseApim::OutsideRequest::ERRORS => e
     raise AzureAPIMError.new "Could not connect to Azure: #{e.message}"
   end
 
   def list_products
-    request(Net::HTTP::Get, "products", follow_pages: true)
+    request(:get, "products", follow_pages: true)
   end
 
   def list_apis
     # Without this we'd know an API's version, but not where it goes in a call
-    request(Net::HTTP::Get, "apis", params: { expandApiVersionSet: true }, follow_pages: true)
+    request(:get, "apis", params: { expandApiVersionSet: true }, follow_pages: true)
   end
 
   # The API's OpenAPI document. Azure can only make one for REST APIs.
   def api_definition(api:)
     params = { export: true, format: "openapi+json" }
-    request(Net::HTTP::Get, "apis/#{api}", params: params).dig("properties", "value")
+    request(:get, "apis/#{api}", params: params).dig("properties", "value")
   end
 
   def list_apis_for_product(product:)
-    request(Net::HTTP::Get, "products/#{product}/apis", follow_pages: true)
+    request(:get, "products/#{product}/apis", follow_pages: true)
   end
 
   # The XML of the product's policy, or nil if it doesn't have one
   def product_policy(product:)
-    request(Net::HTTP::Get, "products/#{product}/policies/policy", params: { format: "xml" }).dig(
+    request(:get, "products/#{product}/policies/policy", params: { format: "xml" }).dig(
       "properties",
       "value",
     )
@@ -359,16 +348,16 @@ class AzureAPIM
   end
 
   def list_users
-    request(Net::HTTP::Get, "users", follow_pages: true)
+    request(:get, "users", follow_pages: true)
   end
 
   def list_subscriptions
-    request(Net::HTTP::Get, "subscriptions", follow_pages: true)
+    request(:get, "subscriptions", follow_pages: true)
   end
 
   # nil if there's no such user
   def find_user(user:)
-    request(Net::HTTP::Get, "users/#{user}")
+    request(:get, "users/#{user}")
   rescue AzureAPIMError => e
     raise if e.code != "ResourceNotFound"
   end
@@ -377,24 +366,24 @@ class AzureAPIM
   def find_user_by_email(email:)
     quoted = email.gsub("'", "''")
 
-    request(Net::HTTP::Get, "users", params: { "$filter": "email eq '#{quoted}'" }).find do |user|
+    request(:get, "users", params: { "$filter": "email eq '#{quoted}'" }).find do |user|
       user.dig("properties", "email").to_s.casecmp?(email)
     end
   end
 
   def list_subscriptions_for_user(user:)
-    request(Net::HTTP::Get, "users/#{user}/subscriptions")
+    request(:get, "users/#{user}/subscriptions")
   end
 
   def create_or_update_user(user:, email:, first_name:, last_name:)
     body = { properties: { email: email, firstName: first_name, lastName: last_name } }
 
-    request(Net::HTTP::Put, "users/#{user}", body: JSON.generate(body))
+    request(:put, "users/#{user}", body: JSON.generate(body))
   end
 
   # nil if there's no such subscription
   def find_subscription(sid:)
-    request(Net::HTTP::Get, "subscriptions/#{sid}")
+    request(:get, "subscriptions/#{sid}")
   rescue AzureAPIMError => e
     raise if e.code != "ResourceNotFound"
   end
@@ -416,7 +405,7 @@ class AzureAPIM
       },
     }
 
-    request(Net::HTTP::Put, "subscriptions/#{sid}", body: JSON.generate(body))
+    request(:put, "subscriptions/#{sid}", body: JSON.generate(body))
   end
 
   # Its keys stay the same, so nothing that uses them has to change
@@ -431,11 +420,11 @@ class AzureAPIM
   end
 
   def show_api_keys(sid:)
-    request(Net::HTTP::Post, "subscriptions/#{sid}/listSecrets")
+    request(:post, "subscriptions/#{sid}/listSecrets")
   end
 
   def replace_key(sid:, slot:)
-    request(Net::HTTP::Post, "subscriptions/#{sid}/regenerate#{slot.capitalize}Key")
+    request(:post, "subscriptions/#{sid}/regenerate#{slot.capitalize}Key")
   end
 
   # When the first call in the logs was made. Azure says there are none, rather than that
@@ -547,7 +536,7 @@ class AzureAPIM
   def query_logs(query)
     url = URI.parse("#{LOGS_URL}#{@resource_id}/query")
     body = JSON.generate(query: query)
-    json = perform(Net::HTTP::Post, url, "logs", body, USAGE_READ_TIMEOUT, audience: LOGS_AUDIENCE)
+    json = perform(:post, url, "logs", body, USAGE_TIMEOUT, audience: LOGS_AUDIENCE)
 
     # A workspace that's never had any logs has nothing to send back
     table =
@@ -603,7 +592,7 @@ class AzureAPIM
     # Azure won't change one without this, which means whatever state it's in
     headers = { "If-Match" => "*" }
 
-    request(Net::HTTP::Patch, "subscriptions/#{sid}", body: body, headers: headers)
+    request(:patch, "subscriptions/#{sid}", body: body, headers: headers)
   end
 
   def report(name, from, to, only: {}, **params)
@@ -618,14 +607,14 @@ class AzureAPIM
 
     begin
       request(
-        Net::HTTP::Get,
+        :get,
         "reports/#{name}",
         params: {
           "$filter": filter,
           **params,
         },
         follow_pages: true,
-        read_timeout: USAGE_READ_TIMEOUT,
+        timeout: USAGE_TIMEOUT,
       ).select { |row| row["callCountTotal"].to_i > 0 }
     rescue AzureAPIMError => e
       raise if !e.retry_after || (waits += 1) > MOST_WAITS

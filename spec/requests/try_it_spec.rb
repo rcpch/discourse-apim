@@ -131,6 +131,25 @@ RSpec.describe "Trying an endpoint" do
     expect(response.parsed_body["errors"].first).to include("didn't answer")
   end
 
+  it "doesn't connect to private addresses, and says what an admin can do about it" do
+    FinalDestination::TestHelper.stub_to_fail { try }
+
+    expect(response.status).to eq(422)
+    expect(response.parsed_body["errors"].first).to include(
+      "example.azure-api.net",
+      "allowed internal hosts",
+    )
+  end
+
+  it "doesn't call an address that isn't a normal web one" do
+    call = stub_request(:post, /10\.0\.0\.5/)
+    DiscourseApim::Api.find_by(azure_id: "growth").update!(base_url: "https://10.0.0.5/growth/v1")
+
+    try
+    expect(response.status).to eq(422)
+    expect(call).not_to have_been_requested
+  end
+
   it "doesn't call anything if a value is missing, or would lead somewhere else" do
     expect(try(parameters: { postcode: "SW1A 1AA" })["errors"]).to eq(["Fill in year first."])
     expect(try(parameters: { postcode: "..", year: 1 })["errors"].first).to include("postcode")
