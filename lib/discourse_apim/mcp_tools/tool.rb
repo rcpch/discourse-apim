@@ -28,6 +28,10 @@ module DiscourseApim
         raise DiscourseMcp::ToolError, I18n.t("discourse_apim.mcp.#{name}", **facts)
       end
 
+      def serialize(object, serializer)
+        serializer.new(object, scope: guardian, root: false).as_json
+      end
+
       def url(path)
         "#{Discourse.base_url}#{path}" if path
       end
@@ -39,7 +43,7 @@ module DiscourseApim
 
       # Takes anything that has these, such as Health::Stats
       def last_30_days(figures)
-        calls, rejected, average_ms = %i[calls rejected average_ms].map { |name| figures[name] }
+        calls, rejected, average_ms = figures.calls, figures.rejected, figures.average_ms
         { successful_calls: calls - rejected, rejected_calls: rejected, average_ms: }
       end
 

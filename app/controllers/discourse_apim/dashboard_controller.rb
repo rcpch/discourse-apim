@@ -12,7 +12,7 @@ module DiscourseApim
     end
 
     def index
-      render json: Dashboard.new(guardian)
+      render_serialized(Dashboard.new(guardian), DashboardSerializer, root: false)
     end
 
     def export
@@ -29,7 +29,13 @@ module DiscourseApim
 
     def update_key
       Key::Update.call(service_params) do
-        on_success { |key:| render json: Dashboard.new(guardian).rows_for([key]).sole }
+        on_success do |key:|
+          render_serialized(
+            CustomerKey.for([key], guardian).sole,
+            CustomerKeySerializer,
+            root: false,
+          )
+        end
         on_failed_contract { |contract| render_problem(contract) }
         on_failed_policy(:can_manage_keys) { raise Discourse::InvalidAccess }
         on_model_not_found(:key) { raise Discourse::NotFound }
@@ -41,7 +47,7 @@ module DiscourseApim
 
     def update_plan
       Plan::Update.call(service_params) do
-        on_success { render json: Dashboard.new(guardian) }
+        on_success { render_serialized(Dashboard.new(guardian), DashboardSerializer, root: false) }
         on_failed_contract { |contract| render_problem(contract) }
         on_failed_policy(:can_manage_plans) { raise Discourse::InvalidAccess }
         on_model_not_found(:plan) { raise Discourse::NotFound }
@@ -54,7 +60,10 @@ module DiscourseApim
     def update_report
       recipient = Recipient.for_team(current_user)
       recipient.update!(frequency: params.require(:frequency))
-      render json: { report: Dashboard.new(guardian).report }
+      render json: {
+               report:
+                 serialize_data(Dashboard.new(guardian).report, RecipientSerializer, root: false),
+             }
     end
 
     def example_report

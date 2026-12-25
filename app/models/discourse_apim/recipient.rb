@@ -169,6 +169,10 @@ module DiscourseApim
       return false if owner.blank?
       return confirmed_at.present? if mailbox?
       return false if user.blank? || user.suspended?
+      member?
+    end
+
+    def member?
       owner_user_id == user_id || GroupUser.exists?(group_id: owner_group_id, user_id: user_id)
     end
 

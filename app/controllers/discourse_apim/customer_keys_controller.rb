@@ -40,7 +40,13 @@ module DiscourseApim
     # Somebody else could have done something about it since they opened it
     def change(service, **options)
       service.call(**service_params, **options) do
-        on_success { |key:| render json: Dashboard.new(guardian).rows_for([key]).sole }
+        on_success do |key:|
+          render_serialized(
+            CustomerKey.for([key], guardian).sole,
+            CustomerKeySerializer,
+            root: false,
+          )
+        end
         on_failed_contract { |contract| render_problem(contract) }
         on_failed_policy(:can_manage_keys) { raise Discourse::InvalidAccess }
         on_failed_policy(:can_answer) { raise Discourse::InvalidAccess }

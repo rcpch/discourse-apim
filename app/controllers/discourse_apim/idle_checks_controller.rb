@@ -8,8 +8,8 @@ module DiscourseApim
     def create
       Key::AskIfNeeded.call(service_params) do
         on_success do |idle_checks:|
-          keys = Dashboard.new(guardian).rows_for(idle_checks.map(&:key_id))
-          render json: { keys: }, status: :created
+          keys = CustomerKey.for(idle_checks.map(&:key_id), guardian)
+          render json: { keys: serialize_data(keys, CustomerKeySerializer) }, status: :created
         end
         on_failed_contract { |contract| render_problem(contract) }
         on_failed_policy(:can_message_customers) { raise Discourse::InvalidAccess }

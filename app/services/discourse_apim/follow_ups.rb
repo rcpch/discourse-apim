@@ -21,24 +21,28 @@ module DiscourseApim
     # month would suit them, if we can tell. others are any more keys it's about.
     Reason = Struct.new(:kind, :key, :others, :size, :needs, :sentences, :facts, keyword_init: true)
 
+    # What the list says about one of them. draft is a message to start from.
+    FollowUp =
+      Struct.new(
+        :key,
+        :others,
+        :kind,
+        :reasons,
+        :suggestion,
+        :draft,
+        :can_message,
+        :email,
+        :hidden_until,
+        :note,
+        :message,
+        keyword_init: true,
+      ) { alias_method :read_attribute_for_serialization, :public_send }
+
+    alias read_attribute_for_serialization public_send
+
     def initialize(guardian, now: Time.now.utc)
       @guardian = guardian
       @now = now.utc
-    end
-
-    def as_json(*)
-      {
-        ready: Sync.last_synced_at.present?,
-        synced_at: Sync.last_synced_at,
-        can_manage: @guardian.can_manage_apim?,
-        api_problems: ApiHealth.problem_count,
-        agreed: calls_by_agreement,
-        # We can't suggest these, as we don't know how much they allow
-        plans_without_limits: Plan.for_customers.count { |plan| !plan.monthly_calls },
-        customers: present(to_contact),
-        unrecorded: present(unrecorded),
-        hidden: present(hidden),
-      }
     end
 
     # [[key, reasons]], with whoever matters most first
@@ -54,6 +58,31 @@ module DiscourseApim
     # The ones your team has taken off the list for now
     def hidden
       lists[:hidden] || []
+    end
+
+    # Any of those lists, with everything your team needs to know to get in touch
+    def details_of(entries)
+      found = entries.map(&:first)
+      others = entries.to_h { |key, reasons| [key, reasons.flat_map { |r| r.others || [] }] }
+      keys = CustomerKey.for(found + others.values.flatten, @guardian).index_by(&:id)
+      notes = Note.written.latest_for(found)
+      messages = Note.of_messages.latest_for(found)
+
+      entries.map do |key, reasons|
+        FollowUp.new(
+          key: keys[key.id],
+          others: keys.values_at(*others[key].map(&:id)),
+          kind: reasons.first.kind,
+          reasons: reasons.map { |reason| describe(reason) },
+          suggestion: suggestion(key, reasons),
+          draft: draft(key, reasons.first, most_needed(reasons)),
+          can_message: key.owner.present? && @guardian.can_send_private_message?(key.owner),
+          email: domains.contact_for(key),
+          hidden_until: (key.follow_up_after if hidden?(key)),
+          note: notes[key.id],
+          message: messages[key.id],
+        )
+      end
     end
 
     # Successful calls in the last 30 days, by what's been agreed about paying
@@ -89,35 +118,6 @@ module DiscourseApim
           next :hidden if hidden?(key)
           reasons.first.kind == "unrecorded" ? :unrecorded : :to_contact
         end
-    end
-
-    def present(entries)
-      found = entries.map(&:first)
-      others = entries.to_h { |key, reasons| [key, reasons.flat_map { |r| r.others || [] }] }
-      rows =
-        Dashboard.new(@guardian).rows_for(found + others.values.flatten).index_by { |r| r[:id] }
-      notes = Note.written.latest_for(found)
-      messages = Note.of_messages.latest_for(found)
-
-      entries.map do |key, reasons|
-        {
-          key: rows[key.id],
-          others: others[key].map { |other| rows[other.id] },
-          kind: reasons.first.kind,
-          reasons: reasons.map { |reason| describe(reason) },
-          suggestion: suggestion(key, reasons),
-          draft: draft(key, reasons.first, most_needed(reasons)),
-          can_message: key.owner.present? && @guardian.can_send_private_message?(key.owner),
-          email: domains.contact_for(key),
-          hidden_until: (key.follow_up_after if hidden?(key)),
-          note: present_note(notes[key.id]),
-          message: present_note(messages[key.id]),
-        }
-      end
-    end
-
-    def present_note(note)
-      NoteSerializer.new(note, scope: @guardian, root: false).as_json if note
     end
 
     def most_needed(reasons)

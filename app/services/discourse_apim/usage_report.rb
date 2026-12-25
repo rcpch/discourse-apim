@@ -103,7 +103,7 @@ module DiscourseApim
         line.name,
         line.contact,
         I18n.t("discourse_apim.agreed.#{line.agreed}"),
-        line.keys.pluck(:name).uniq.join("\n"),
+        line.keys.map(&:name).uniq.join("\n"),
         *line.months.compact,
         *(line.calls if period.year?),
         line.previous_calls,
@@ -133,7 +133,7 @@ module DiscourseApim
         name: name,
         contact: organisation.contact,
         agreed: organisation.agreed_key.agreed || "unknown",
-        keys: used.map { |key| rows[key.id].merge(title: titles[key.id]) },
+        keys: used.map { |key| rows[key.id].with_title(titles[key.id]) },
         months: monthly(used),
         calls: used.sum { |key| calls[key.id] },
         previous_calls: previous,
@@ -217,10 +217,7 @@ module DiscourseApim
     # What the dashboard knows about each key, for the window that opens from it
     def rows
       @rows ||=
-        Dashboard
-          .new(@guardian)
-          .rows_for(customers.select { |key| calls[key.id] > 0 })
-          .index_by { |row| row[:id] }
+        CustomerKey.for(customers.select { |key| calls[key.id] > 0 }, @guardian).index_by(&:id)
     end
 
     # { key id => successful calls }

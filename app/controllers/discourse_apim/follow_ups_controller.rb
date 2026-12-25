@@ -13,13 +13,13 @@ module DiscourseApim
     end
 
     def index
-      render json: FollowUps.new(guardian)
+      render_serialized(FollowUps.new(guardian), FollowUpsSerializer, root: false)
     end
 
     # Puts someone back on the list
     def restore
       @key.update!(follow_up_after: nil)
-      render json: FollowUps.new(guardian)
+      render_serialized(FollowUps.new(guardian), FollowUpsSerializer, root: false)
     end
 
     def add_note

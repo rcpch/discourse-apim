@@ -64,7 +64,7 @@ module DiscourseApim
         {
           name: line.name,
           agreed: line.agreed,
-          plans: line.keys.pluck(:name).uniq,
+          plans: line.keys.map(&:name).uniq,
           successful_calls: line.calls,
           successful_calls_year_before: line.previous_calls,
           successful_calls_by_month: report.months.map(&:id).zip(line.months).to_h.compact,

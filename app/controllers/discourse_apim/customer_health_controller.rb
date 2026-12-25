@@ -11,7 +11,7 @@ module DiscourseApim
     end
 
     def index
-      render json: CustomerHealth.new(guardian)
+      render_serialized(CustomerHealth.new(guardian), CustomerHealthSerializer, root: false)
     end
 
     def export

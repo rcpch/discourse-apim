@@ -13,7 +13,8 @@ module DiscourseApim
       OUTPUT_SCHEMA = Schema.object(apis: Schema::OBJECT_ARRAY)
 
       def result
-        { apis: reference.index[:apis].map { |api| with_url(api.except(:restricted)) } }
+        apis = serialize(reference, ReferenceSerializer)[:apis]
+        { apis: apis.map { |api| with_url(api.except(:restricted)) } }
       end
     end
   end

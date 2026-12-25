@@ -20,7 +20,7 @@ module DiscourseApim
         )
 
       def result
-        api = reference.api(arguments["api_id"])
+        api = serialize(reference.api(arguments["api_id"]), ApiPageSerializer)
 
         {
           api: with_url(CONNECTION.index_with { |detail| api[detail] }),

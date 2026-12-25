@@ -27,7 +27,11 @@ RSpec.describe DiscourseApim::CustomerHealth do
   end
 
   def report
-    described_class.new(admin.guardian).as_json
+    DiscourseApim::CustomerHealthSerializer.new(
+      described_class.new(admin.guardian),
+      scope: admin.guardian,
+      root: false,
+    ).as_json
   end
 
   def organisations

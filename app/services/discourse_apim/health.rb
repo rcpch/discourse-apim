@@ -40,6 +40,10 @@ module DiscourseApim
           "working"
         end
 
+        def needs_attention?
+          NEEDS_ATTENTION.include?(status)
+        end
+
         # What made it "gone_quiet" or "failing"
         def problem
           case status

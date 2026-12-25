@@ -25,7 +25,11 @@ RSpec.describe DiscourseApim::FollowUps do
   end
 
   def list
-    described_class.new(admin.guardian).as_json
+    DiscourseApim::FollowUpsSerializer.new(
+      described_class.new(admin.guardian),
+      scope: admin.guardian,
+      root: false,
+    ).as_json
   end
 
   def found(name = :customers)

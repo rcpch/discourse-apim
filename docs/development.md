@@ -73,7 +73,7 @@ Sites on the newest Discourse get whatever's on `live`. When a version such as 2
 | `app/services/discourse_apim/alert_check.rb`, `quiet_spell.rb` | When to send an alert |
 | `app/services/discourse_apim/report.rb`, `team_report.rb`, `mailer.rb` | What's in the emails |
 | `app/services/discourse_apim/error_summary.rb` | Why calls went wrong |
-| `app/services/discourse_apim/definition_parser.rb`, `reference.rb` | Turns Azure's definitions into the API reference |
+| `app/services/discourse_apim/definition_parser.rb`, `reference.rb`, `reference_page.rb` | Turns Azure's definitions into the API reference |
 | `app/services/discourse_apim/try_it.rb` | Sends a request from a reference page |
 | `app/services/discourse_apim/fingerprints.rb`, `built_in_key.rb` | How keys are recognised without storing them |
 | `app/services/discourse_apim/key_guard.rb` | Takes keys out of what people post |
@@ -90,7 +90,10 @@ Sites on the newest Discourse get whatever's on `live`. When a version such as 2
 | `app/services/discourse_apim/api_health.rb`, `api_problem.rb` | How each API is doing, and what counts as a problem |
 | `app/services/discourse_apim/usage_report.rb`, `yearly_usage.rb` | Calls by month and year, for the team and for each key |
 | `app/models/discourse_apim/usage_period.rb` | Which months and years there are figures for |
-| `app/services/discourse_apim/dashboard.rb`, `owner_page.rb` | What each page is sent |
+| `app/services/discourse_apim/dashboard.rb`, `owner_page.rb` | What's on each page |
+| `app/services/discourse_apim/customer_key.rb`, `key_details.rb` | A key as your team sees it, in every list and in the window that opens from them |
+| `app/services/discourse_apim/plan/`, `api/`, `operation/`, `recipient/` | Changes to plans, the API reference and shared mailboxes |
+| `app/serializers/discourse_apim/` | Turns all of that into what's sent to the pages |
 | `lib/discourse_apim/guardian_extension.rb` | Who can do what |
 | `lib/discourse_apim/mcp_tools.rb`, `mcp_tools/` | What people can have an AI assistant look up |
 | `assets/javascripts/discourse/` | The pages, with the code samples in `lib/samples.js` |

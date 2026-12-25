@@ -30,7 +30,8 @@ module DiscourseApim
         )
 
       def result
-        endpoint = reference.endpoint(arguments["api_id"], arguments["endpoint_id"])
+        page = reference.endpoint(arguments["api_id"], arguments["endpoint_id"])
+        endpoint = serialize(page, EndpointPageSerializer)
         about = %i[id name http_method url_path tag deprecated path]
 
         {

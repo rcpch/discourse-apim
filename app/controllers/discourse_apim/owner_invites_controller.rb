@@ -9,7 +9,7 @@ module DiscourseApim
 
     def create
       Key::InviteOwner.call(service_params) do
-        on_success { |key:| render json: row(key), status: :created }
+        on_success { |key:| render_key(key, status: :created) }
         on_failed_contract { |contract| render_problem(contract) }
         on_failed_policy(:can_invite_owner) { raise Discourse::InvalidAccess }
         on_model_not_found(:key) { raise Discourse::NotFound }
@@ -28,8 +28,8 @@ module DiscourseApim
       hijack do
         Key::BulkInviteOwners.call(service_arg) do
           on_success do |invitees:|
-            keys = Dashboard.new(guardian).rows_for(invitees.flat_map(&:keys))
-            render json: { keys: }, status: :created
+            keys = CustomerKey.for(invitees.flat_map(&:keys), guardian)
+            render json: { keys: serialize_data(keys, CustomerKeySerializer) }, status: :created
           end
           on_failed_contract { |contract| render_problem(contract) }
           on_failed_policy(:can_invite_owners) { render json: failed_json, status: :forbidden }
@@ -47,7 +47,7 @@ module DiscourseApim
 
     def destroy
       Key::CancelInvite.call(service_params) do
-        on_success { |key:| render json: row(key) }
+        on_success { |key:| render_key(key) }
         on_failed_contract { |contract| render_problem(contract) }
         on_failed_policy(:can_manage_keys) { raise Discourse::InvalidAccess }
         on_model_not_found(:key) { raise Discourse::NotFound }
@@ -56,8 +56,9 @@ module DiscourseApim
 
     private
 
-    def row(key)
-      Dashboard.new(guardian).rows_for([key]).sole
+    def render_key(key, status: :ok)
+      key = CustomerKey.for([key], guardian).sole
+      render_serialized(key, CustomerKeySerializer, root: false, status:)
     end
   end
 end

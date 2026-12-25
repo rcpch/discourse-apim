@@ -19,7 +19,11 @@ RSpec.describe DiscourseApim::CustomerSummary do
   end
 
   def summary(topic)
-    described_class.for_topic(admin.guardian, topic).as_json
+    DiscourseApim::CustomerSummarySerializer.new(
+      described_class.for_topic(admin.guardian, topic).presence,
+      scope: admin.guardian,
+      root: false,
+    ).as_json
   end
 
   def references(topic)

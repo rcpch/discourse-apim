@@ -14,14 +14,14 @@ module DiscourseApim
     def show
       reference = Reference.new(guardian)
 
-      render json:
-               if params[:endpoint].present?
-                 reference.endpoint(params[:api], params[:endpoint])
-               elsif params[:api].present?
-                 reference.api(params[:api])
-               else
-                 reference.index
-               end
+      if params[:endpoint].present?
+        page = reference.endpoint(params[:api], params[:endpoint])
+        render_serialized(page, EndpointPageSerializer, root: false)
+      elsif params[:api].present?
+        render_serialized(reference.api(params[:api]), ApiPageSerializer, root: false)
+      else
+        render_serialized(reference, ReferenceSerializer, root: false)
+      end
     end
 
     def document

@@ -47,7 +47,7 @@ RSpec.describe DiscourseApim::UsageReport do
         calls: 180,
         months: [*[0] * 7, 50, 130, nil, nil, nil],
       )
-      expect(council.keys.map { |key| key.values_at(:reference, :title) }).to eq(
+      expect(council.keys.map { |key| [key.key.azure_id, key.title] }).to eq(
         [%w[paid-council it@council.example], %w[paid-ward ward@council.example]],
       )
       expect(clinic).to have_attributes(calls: 100, months: [100, *[0] * 8, nil, nil, nil])

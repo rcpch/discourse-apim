@@ -5,6 +5,8 @@ module DiscourseApim
   class CustomerSummary
     SHOWN = 3
 
+    alias read_attribute_for_serialization public_send
+
     class << self
       # Whoever started it. In a message, that could be your team writing to a customer.
       def for_topic(guardian, topic)
@@ -24,27 +26,33 @@ module DiscourseApim
       @groups = groups.reject { |group| domains.team_group?(group) }
     end
 
-    # nil if they don't have any
-    def as_json(*)
-      keys = own_keys.presence || likely_keys
-      return if keys.empty?
+    def empty?
+      all.empty?
+    end
 
-      rows =
-        Dashboard
-          .new(@guardian)
-          .rows_for(keys)
-          .sort_by { |row| [row[:needs_attention] ? 0 : 1, -row[:calls]] }
+    # The ones that matter most
+    def keys
+      all.first(SHOWN)
+    end
 
-      {
-        keys: rows.first(SHOWN),
-        others: [rows.size - SHOWN, 0].max,
-        likely: own_keys.empty?,
-        can_manage: @guardian.can_manage_apim?,
-        usage_known: Sync.last_synced_at.present?,
-      }
+    # How many more there are
+    def others
+      [all.size - SHOWN, 0].max
+    end
+
+    # Whether it's only going by where they work
+    def likely?
+      own_keys.empty?
     end
 
     private
+
+    def all
+      @all ||=
+        CustomerKey
+          .for(own_keys.presence || likely_keys, @guardian)
+          .sort_by { |key| [key.stats.needs_attention? ? 0 : 1, -key.calls] }
+    end
 
     def own_keys
       @own_keys ||=

@@ -155,12 +155,18 @@ after_initialize do
     :topic_view,
     :apim_customer,
     include_condition: -> { scope.can_see_apim_dashboard? },
-  ) { DiscourseApim::CustomerSummary.for_topic(scope, object.topic).as_json }
+  ) do
+    summary = DiscourseApim::CustomerSummary.for_topic(scope, object.topic)
+    DiscourseApim::CustomerSummarySerializer.new(summary.presence, scope:, root: false).as_json
+  end
   add_to_serializer(
     :user_card,
     :apim_customer,
     include_condition: -> { scope.can_see_apim_dashboard? },
-  ) { DiscourseApim::CustomerSummary.for_user(scope, object).as_json }
+  ) do
+    summary = DiscourseApim::CustomerSummary.for_user(scope, object)
+    DiscourseApim::CustomerSummarySerializer.new(summary.presence, scope:, root: false).as_json
+  end
 
   # Most groups have nothing to do with the API, so only show its tab where it's useful
   add_to_serializer(:group_show, :show_apim_keys) do

@@ -7,6 +7,8 @@ module DiscourseApim
   class Allowance
     NEARLY = 0.75
 
+    alias read_attribute_for_serialization public_send
+
     attr_reader :limit, :starts_at, :ends_at, :counts_from, :enforced, :used
     attr_accessor :daily_rate
 
@@ -133,21 +135,6 @@ module DiscourseApim
 
       time = @now + (remaining / daily_rate).days
       time if time < ends_at
-    end
-
-    def as_json(*)
-      {
-        limit: limit,
-        used: used,
-        remaining: remaining,
-        percent: (share * 100).floor,
-        enforced: enforced,
-        starts_at: starts_at,
-        counts_from: counts_from,
-        ends_at: ends_at,
-        resets_often: resets_often?,
-        runs_out_at: runs_out_at,
-      }
     end
   end
 end

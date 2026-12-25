@@ -36,48 +36,52 @@ module DiscourseApim
         )
 
       def result
-        { updated_at: report[:synced_at], known_from: report[:known_from], **page_of(customers) }
+        { updated_at: Sync.last_synced_at, known_from: report.known_from, **page_of(customers) }
       end
 
       private
 
       def report
-        @report ||= CustomerHealth.new(guardian).as_json
+        @report ||= CustomerHealth.new(guardian)
       end
 
       def customers
         search = arguments["search"].to_s.squish.downcase
         found =
-          report[:organisations].select do |customer|
-            [customer[:name], *customer[:purposes]].any? { |text| text.downcase.include?(search) }
+          report.organisations.select do |customer|
+            [customer.name, *customer.purposes].any? { |text| text.downcase.include?(search) }
           end
         return found if !arguments["needs_action"]
 
         # Keeps the busiest first where the same thing needs doing
         found
-          .group_by { |customer| customer[:steps].first&.fetch(:kind) }
+          .group_by { |customer| customer.steps.first&.fetch(:kind) }
           .values_at(*NextSteps::KINDS)
           .compact
           .flatten
       end
 
       def describe(customer)
-        months = report[:months].map { |month| month.strftime("%Y-%m") }
+        months = report.months.map { |month| month.strftime("%Y-%m") }
 
         {
-          name: customer[:name],
-          purposes: customer[:purposes],
-          agreed: customer[:arrangement] || customer[:plan_agreed] || "unknown",
-          successful_calls_last_12_months: customer[:calls],
-          successful_calls_12_months_before: customer[:previous_calls],
-          successful_calls_by_month: months.zip(customer[:months]).to_h.compact,
-          limit: limit(customer[:limit]),
-          next_steps: customer[:steps].map { |step| step.slice(:title, :reasons) },
-          off_contact_list_until: customer[:hidden_until],
-          note: customer[:note]&.slice(:text, :username, :created_at),
-          keys: customer[:keys].map { |key| describe_key(key, customer[:name]) },
-          url: customer_url(customer[:id]),
+          name: customer.name,
+          purposes: customer.purposes,
+          agreed: customer.agreed,
+          successful_calls_last_12_months: customer.calls,
+          successful_calls_12_months_before: customer.previous_calls,
+          successful_calls_by_month: months.zip(customer.months).to_h.compact,
+          limit: limit(customer.limit),
+          next_steps: customer.steps.map { |step| step.slice(:title, :reasons) },
+          off_contact_list_until: customer.hidden_until,
+          note: note(customer.note),
+          keys: customer.keys.map { |key| describe_key(key, customer.name) },
+          url: customer_url(customer.id),
         }
+      end
+
+      def note(note)
+        serialize(note, NoteSerializer).slice(:text, :username, :created_at) if note
       end
 
       def limit(peak)
@@ -86,10 +90,10 @@ module DiscourseApim
 
       def describe_key(key, name)
         {
-          id: key[:id],
-          customer: key[:title] || name,
-          plan: key[:name],
-          status: key[:status],
+          id: key.id,
+          customer: key.title || name,
+          plan: key.name,
+          status: key.status,
           last_30_days: last_30_days(key),
         }
       end

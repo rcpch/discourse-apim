@@ -23,7 +23,7 @@ module DiscourseApim
       return [] if current.empty?
 
       found = about_each(current, titles) { |key| contact(key) }
-      if keys.any? { |key| @rows[key.id][:calls] > 0 }
+      if keys.any? { |key| @rows[key.id].calls > 0 }
         found << unrecorded(keys) if found.empty? && !agreed
         found.concat(about_each(current, titles) { |key| quiet(key) })
       elsif agreed != "free"
@@ -72,9 +72,9 @@ module DiscourseApim
 
     def quiet(key)
       row = @rows[key.id]
-      return if row[:status] != "gone_quiet"
+      return if row.status != "gone_quiet"
 
-      ["quiet", t("quiet.reason", date: date_of(Time.zone.parse(row[:problem]["since"])))]
+      ["quiet", t("quiet.reason", date: date_of(Time.zone.parse(row.problem["since"])))]
     end
 
     # Your team's asked whether they still need it, and it's for your team to decide now

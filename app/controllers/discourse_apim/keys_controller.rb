@@ -14,14 +14,17 @@ module DiscourseApim
     before_action :confirm_session, only: %i[reveal start_replacement finish_replacement]
 
     def index
-      render json: OwnerPage.new(find_owner, guardian)
+      render_serialized(OwnerPage.new(find_owner, guardian), OwnerPageSerializer, root: false)
     end
 
     def create
       owner = find_owner
 
       Key::Create.call(service_params.deep_merge(owner:)) do
-        on_success { render json: OwnerPage.new(owner, guardian), status: :created }
+        on_success do
+          page = OwnerPage.new(owner, guardian)
+          render_serialized(page, OwnerPageSerializer, root: false, status: :created)
+        end
         on_failed_contract { |contract| render_problem(contract) }
         on_model_not_found(:plan) { raise Discourse::NotFound }
         on_failed_policy(:can_have_key) { raise Discourse::NotFound }
@@ -39,25 +42,8 @@ module DiscourseApim
         raise Discourse::NotFound
       end
 
-      from = (params[:days].to_i.clamp(7, 366) - 1).days.ago
-      problems = ErrorSummary.new(guardian, from)
-      details = {
-        days: DailyUsage.new(@key).since(from),
-        years:
-          serialize_data(YearlyUsage.new([@key]).for(@key), YearlyUsageSerializer, root: false),
-        endpoints: EndpointSummary.new(guardian, from).by_key([@key])[@key.id] || [],
-        problems: problems.by_key([@key])[@key.id] || [],
-        problems_known_from: problems.known_from,
-      }
-
-      if guardian.can_see_apim_dashboard?
-        details[:notes] = serialize_data(@key.notes.latest_first, NoteSerializer)
-        details[:can_message] = @key.owner.present? &&
-          guardian.can_send_private_message?(@key.owner)
-        details[:write_to] = EmailDomains.new.contact_for(@key)
-        details[:invitation] = invitation if guardian.can_invite_apim_owner?
-      end
-      render json: details
+      details = KeyDetails.new(@key, params[:days].to_i.clamp(7, 366), guardian)
+      render_serialized(details, KeyDetailsSerializer, root: false)
     end
 
     # What it's for, which customers can say for themselves
@@ -138,15 +124,6 @@ module DiscourseApim
 
     def find_key
       @key = Key.find(params[:id])
-    end
-
-    # For your team to start from, in the language the rest of the email will be in
-    def invitation
-      {
-        email: @key.invited_email || EmailDomains.new.contact_for(@key),
-        message:
-          I18n.t("discourse_apim.invitation", locale: SiteSetting.default_locale, name: @key.name),
-      }
     end
 
     def details_from_params
