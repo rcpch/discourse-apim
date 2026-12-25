@@ -37,42 +37,56 @@ export default <template>
   <section class="apim-plan-table">
     <h2>{{t "dashboard.plans.title"}}</h2>
     <div class="apim-table-container">
-      <table class="apim-table --plans">
-        <thead>
-          <tr>
-            <th scope="col">{{t "dashboard.plans.name"}}</th>
-            <th class="--calls" scope="col">{{t "dashboard.plans.keys"}}</th>
+      <table class="d-table apim-table">
+        <thead class="d-table__header">
+          <tr class="d-table__row">
+            <th class="d-table__header-cell" scope="col">{{t
+                "dashboard.plans.name"
+              }}</th>
+            <th class="d-table__header-cell --number" scope="col">{{t
+                "dashboard.plans.keys"
+              }}</th>
             {{#if @usageKnown}}
-              <th class="--calls" scope="col">{{t "dashboard.plans.calls"}}</th>
+              <th class="d-table__header-cell --number" scope="col">{{t
+                  "dashboard.plans.calls"
+                }}</th>
             {{/if}}
-            <th scope="col">{{t "dashboard.plans.limit"}}</th>
-            <th scope="col">{{t "agreed.label"}}</th>
-            <th scope="col">{{t "dashboard.plans.sign_up"}}</th>
+            <th class="d-table__header-cell" scope="col">{{t
+                "dashboard.plans.limit"
+              }}</th>
+            <th class="d-table__header-cell" scope="col">{{t
+                "agreed.label"
+              }}</th>
+            <th class="d-table__header-cell" scope="col">{{t
+                "dashboard.plans.sign_up"
+              }}</th>
             {{#if @canManage}}
-              <td></td>
+              <td class="d-table__header-cell"></td>
             {{/if}}
           </tr>
         </thead>
-        <tbody>
+        <tbody class="d-table__body">
           {{#each @plans key="id" as |plan|}}
-            <tr data-plan-id={{plan.id}}>
-              <td class="--name">{{plan.name}}</td>
-              <td class="--calls">
-                <span class="apim-table__label">
+            <tr class="d-table__row" data-plan-id={{plan.id}}>
+              <td class="d-table__cell --overview">
+                <span class="d-table__overview-name">{{plan.name}}</span>
+              </td>
+              <td class="d-table__cell --detail --number">
+                <span class="d-table__mobile-label">
                   {{t "dashboard.plans.keys"}}
                 </span>
                 {{formatNumber plan.keys}}
               </td>
               {{#if @usageKnown}}
-                <td class="--calls">
-                  <span class="apim-table__label">
+                <td class="d-table__cell --detail --number">
+                  <span class="d-table__mobile-label">
                     {{t "dashboard.plans.calls"}}
                   </span>
                   {{formatNumber plan.calls}}
                 </td>
               {{/if}}
-              <td>
-                <span class="apim-table__label">
+              <td class="d-table__cell --detail">
+                <span class="d-table__mobile-label">
                   {{t "dashboard.plans.limit"}}
                 </span>
                 <span>
@@ -88,12 +102,12 @@ export default <template>
                   {{/let}}
                 </span>
               </td>
-              <td>
-                <span class="apim-table__label">{{t "agreed.label"}}</span>
+              <td class="d-table__cell --detail">
+                <span class="d-table__mobile-label">{{t "agreed.label"}}</span>
                 {{agreed plan}}
               </td>
-              <td>
-                <span class="apim-table__label">
+              <td class="d-table__cell --detail">
+                <span class="d-table__mobile-label">
                   {{t "dashboard.plans.sign_up"}}
                 </span>
                 <span>
@@ -106,7 +120,7 @@ export default <template>
                 </span>
               </td>
               {{#if @canManage}}
-                <td class="--edit">
+                <td class="d-table__cell --controls">
                   <DButton
                     class="btn-default btn-small"
                     @action={{fn @onEdit plan}}

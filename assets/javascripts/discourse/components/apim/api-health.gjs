@@ -144,7 +144,7 @@ export default class ApimApiHealth extends Component {
             </p>
           </div>
 
-          <table class="d-table">
+          <table class="d-table apim-table">
             <thead class="d-table__header">
               <tr class="d-table__row">
                 <th class="d-table__header-cell" scope="col">
@@ -243,7 +243,7 @@ export default class ApimApiHealth extends Component {
             <p class="apim-note">{{t "api_health.problems_about"}}</p>
           </div>
           {{#if this.problems}}
-            <table class="d-table">
+            <table class="d-table apim-table">
               <thead class="d-table__header">
                 <tr class="d-table__row">
                   <th class="d-table__header-cell" scope="col">

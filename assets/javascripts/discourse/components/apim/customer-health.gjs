@@ -45,8 +45,6 @@ const customerHere = ({ keys }) =>
 const groupUrl = ({ name }) => getURL(`/g/${encodeURIComponent(name)}`);
 const profileUrl = ({ name }) =>
   getURL(`/u/${encodeURIComponent(name.toLowerCase())}`);
-const calls = (organisation) =>
-  t("dashboard.calls", { calls: formatNumber(organisation.calls) });
 const change = (organisation) =>
   describeChange(organisation.calls, organisation.previous_calls, "dashboard");
 const limit = ({ limit: { used, limit: most, enforced } }) =>
@@ -257,14 +255,23 @@ export default class ApimCustomerHealth extends Component {
             as |organisations|
           >
             <div class="apim-table-container">
-              <table class="apim-table --health">
-                <thead>
-                  <tr>
-                    <th class="--customer" scope="col">
+              <table class="d-table apim-table">
+                <thead class="d-table__header">
+                  <tr class="d-table__row">
+                    <th
+                      class="d-table__header-cell apim-health__customer"
+                      scope="col"
+                    >
                       {{t "organisations.name"}}
                     </th>
-                    <th class="--agreed" scope="col">{{t "agreed.label"}}</th>
-                    <th class="--calls" scope="col">
+                    <th
+                      class="d-table__header-cell apim-health__agreed"
+                      scope="col"
+                    >{{t "agreed.label"}}</th>
+                    <th
+                      class="d-table__header-cell --number apim-health__calls"
+                      scope="col"
+                    >
                       {{t "health.columns.calls"}}
                       {{#if this.compared}}
                         <span class="apim-table__about">
@@ -272,21 +279,26 @@ export default class ApimCustomerHealth extends Component {
                         </span>
                       {{/if}}
                     </th>
-                    <th class="--limit" scope="col">
+                    <th
+                      class="d-table__header-cell apim-health__limit"
+                      scope="col"
+                    >
                       {{t "health.columns.limit"}}
                       <span class="apim-table__about">
                         {{this.limitsSince}}
                       </span>
                     </th>
-                    <th class="--next" scope="col">
+                    <th class="d-table__header-cell" scope="col">
                       {{t "health.columns.next"}}
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody class="d-table__body">
                   {{#each organisations key="id" as |organisation|}}
-                    <tr data-key-id={{organisation.id}}>
-                      <td class="--customer">
+                    <tr class="d-table__row" data-key-id={{organisation.id}}>
+                      <td
+                        class="d-table__cell --overview apim-health__customer"
+                      >
                         <ApimOrganisationKeys
                           @onOpen={{this.open}}
                           @organisation={{organisation}}
@@ -322,47 +334,57 @@ export default class ApimCustomerHealth extends Component {
                           </span>
                         {{/unless}}
                       </td>
-                      <td class="--agreed">
-                        {{agreed organisation}}
-                        {{#each (plans organisation) as |plan|}}
-                          <span class="apim-table__about">{{plan}}</span>
-                        {{/each}}
+                      <td class="d-table__cell --detail apim-health__agreed">
+                        <span class="d-table__mobile-label">{{t
+                            "agreed.label"
+                          }}</span>
+                        <div>
+                          {{agreed organisation}}
+                          {{#each (plans organisation) as |plan|}}
+                            <span class="apim-table__about">{{plan}}</span>
+                          {{/each}}
+                        </div>
                       </td>
-                      <td class="--calls">
-                        <div class="apim-health__calls">
+                      <td
+                        class="d-table__cell --detail --number apim-health__calls"
+                      >
+                        <span class="d-table__mobile-label">
+                          {{t "health.columns.calls"}}
+                        </span>
+                        <div class="apim-health__year">
                           <ApimMonthBars
                             @calls={{organisation.months}}
                             @months={{this.data.months}}
                           />
                           <div>
-                            <span class="apim-table__wide">
-                              {{formatNumber organisation.calls}}
-                            </span>
-                            <span class="apim-table__narrow">
-                              {{calls organisation}}
-                            </span>
+                            {{formatNumber organisation.calls}}
                             <span class="apim-table__about">
                               {{change organisation}}
                             </span>
                           </div>
                         </div>
                       </td>
-                      <td class="--limit">
-                        {{#if organisation.limit}}
-                          <ApimMeter
-                            @allowance={{organisation.limit}}
-                            @text={{limit organisation}}
-                          />
-                          <span class="apim-table__about">
-                            {{limit organisation}}
-                          </span>
-                        {{else}}
-                          <span class="apim-table__about">
-                            {{t "health.no_limit"}}
-                          </span>
-                        {{/if}}
+                      <td class="d-table__cell --detail apim-health__limit">
+                        <span class="d-table__mobile-label">
+                          {{t "health.columns.limit"}}
+                        </span>
+                        <div>
+                          {{#if organisation.limit}}
+                            <ApimMeter
+                              @allowance={{organisation.limit}}
+                              @text={{limit organisation}}
+                            />
+                            <span class="apim-table__about">
+                              {{limit organisation}}
+                            </span>
+                          {{else}}
+                            <span class="apim-table__about">
+                              {{t "health.no_limit"}}
+                            </span>
+                          {{/if}}
+                        </div>
                       </td>
-                      <td class="--next">
+                      <td class="d-table__cell">
                         {{#each organisation.steps key="kind" as |step|}}
                           <div class="apim-health__step">
                             <strong>{{step.title}}</strong>

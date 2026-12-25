@@ -30,12 +30,12 @@ RSpec.describe "API dashboard" do
     click_link(I18n.t("js.discourse_apim.dashboard.title"))
 
     expect(page).to have_css(".apim-attention li", count: 1, text: "clinic@example.com")
-    expect(page).to have_css(".--customers tbody tr", count: 2)
+    expect(page).to have_css(".apim-customers tbody tr", count: 2)
 
     find(".filter-input").fill_in(with: "northshire")
-    expect(page).to have_css(".--customers tbody tr", count: 1, text: "900")
+    expect(page).to have_css(".apim-customers tbody tr", count: 1, text: "900")
 
-    find(".--customers .apim-link").click
+    find(".apim-customers .apim-link").click
     expect(modal).to be_open
     expect(page).to have_css(".apim-customer-modal .apim-chart canvas")
     expect(page).to have_no_css(".apim-customer-modal form")
@@ -88,7 +88,7 @@ RSpec.describe "API dashboard" do
 
     visit("/apim")
     find(".empty-state__cta .btn").click
-    expect(page).to have_css(".--customers tbody tr", count: 2)
+    expect(page).to have_css(".apim-customers tbody tr", count: 2)
   end
 
   it "shows figures from Azure's reports when it can't read the logs" do
@@ -101,7 +101,7 @@ RSpec.describe "API dashboard" do
     visit("/apim")
     expect(page).to have_css(".apim-note", text: "15 March 2027. Turn on the logs.")
     expect(page).to have_no_css(".alert-error")
-    expect(page).to have_css(".--customers tbody tr", text: "900")
+    expect(page).to have_css(".apim-customers tbody tr", text: "900")
     expect(page).to have_css(".apim-attention li", count: 1, text: "clinic@example.com")
   end
 
@@ -114,8 +114,8 @@ RSpec.describe "API dashboard" do
 
     visit("/apim")
     expect(page).to have_css(".alert-error", text: "Turn on the logs")
-    expect(page).to have_css(".--customers tbody tr", count: 2)
-    expect(page).to have_css(".--customers thead th", count: 2)
+    expect(page).to have_css(".apim-customers tbody tr", count: 2)
+    expect(page).to have_css(".apim-customers thead th", count: 2)
     expect(page).to have_no_css(".apim-figure, .apim-attention, .apim-chart")
 
     find("tr[data-key-id='#{key("free-clinic").id}'] .apim-link").click
@@ -126,11 +126,11 @@ RSpec.describe "API dashboard" do
   it "shows new figures as soon as they arrive" do
     sign_in(admin)
     visit("/apim")
-    expect(page).to have_css(".--customers tbody tr", text: "900")
+    expect(page).to have_css(".apim-customers tbody tr", text: "900")
 
     azure.record("paid-northshire", 1.minute.ago, success: 42)
     DiscourseApim::Sync.run
-    expect(page).to have_css(".--customers tbody tr", text: "942")
+    expect(page).to have_css(".apim-customers tbody tr", text: "942")
   end
 
   it "describes each plan's limits" do
@@ -179,8 +179,8 @@ RSpec.describe "API dashboard" do
     modal.fill_in(guide_calls_per_month: "1000")
     modal.save
     expect(modal).to have_flash(I18n.t("js.discourse_apim.dashboard.details.saved"))
-    expect(page).to have_css(".--customers tbody tr", text: "Northshire Hospital")
-    expect(page).to have_css(".--customers tbody tr", text: "90% of 1,000 guide")
+    expect(page).to have_css(".apim-customers tbody tr", text: "Northshire Hospital")
+    expect(page).to have_css(".apim-customers tbody tr", text: "90% of 1,000 guide")
     expect(key("paid-northshire")).to have_attributes(group: hospital, guide_calls_per_month: 1000)
   end
 end

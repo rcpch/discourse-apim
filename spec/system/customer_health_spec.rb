@@ -28,7 +28,7 @@ RSpec.describe "Customer health" do
   end
 
   def organisation(sid)
-    ".apim-table.--health [data-key-id='#{key(sid).id}']"
+    ".apim-health [data-key-id='#{key(sid).id}']"
   end
 
   it "shows the team how everyone's doing, on one page they can search" do
@@ -39,20 +39,26 @@ RSpec.describe "Customer health" do
     expect(page).to have_css(".sidebar-section-link.active", text: "API dashboard")
     expect(page).to have_css(".apim-figure", text: "Calls, last 12 months\n900\n3 organisations")
     expect(page).to have_css(".apim-figure", text: "Free\n100\n1 organisation")
-    expect(page).to have_css("#{organisation("paid-council")} .--calls", text: "500")
-    expect(page).to have_css("#{organisation("paid-council")} .--limit", text: "of 2,000 guide")
-    expect(page).to have_css("#{organisation("free-clinic")} .--next", text: "Offer a bigger plan")
+    expect(page).to have_css("#{organisation("paid-council")} .apim-health__calls", text: "500")
+    expect(page).to have_css(
+      "#{organisation("paid-council")} .apim-health__limit",
+      text: "of 2,000 guide",
+    )
+    expect(page).to have_css(
+      "#{organisation("free-clinic")} .apim-health__step",
+      text: "Offer a bigger plan",
+    )
     expect(page).to have_css("#{organisation("free-clinic")} svg[role='img']")
     # That's for whoever manages the dashboard
     expect(page).to have_no_css(".apim-health__missing")
 
     find("[data-filter='free']").click
-    expect(page).to have_css(".apim-table.--health tbody tr", count: 1)
+    expect(page).to have_css(".apim-health tbody tr", count: 1)
     expect(page).to have_content("Showing 1 of 3 organisations.")
 
     find("[data-filter='all']").click
     find(".filter-input").fill_in(with: "TEST@app")
-    expect(page).to have_css(".apim-table.--health tbody tr", count: 1, text: "app.example")
+    expect(page).to have_css(".apim-health tbody tr", count: 1, text: "app.example")
     find(".filter-input").fill_in(with: "nobody")
     expect(page).to have_content(I18n.t("js.discourse_apim.organisations.no_matches"))
   end
@@ -74,7 +80,7 @@ RSpec.describe "Customer health" do
     app = organisation("paid-app")
     expect(page).to have_css("#{app} strong", text: "Westford Apps")
     expect(page).to have_css(app, text: "An app for parents")
-    expect(page).to have_css("#{app} .--agreed", text: "Paying")
+    expect(page).to have_css("#{app} .apim-health__agreed", text: "Paying")
     expect(page).to have_css("#{app} .apim-link", count: 2)
     expect(page).to have_css("#{app} .apim-link:focus")
     expect(page).to have_css(".apim-figure", text: "Paying\n300\n1 organisation")

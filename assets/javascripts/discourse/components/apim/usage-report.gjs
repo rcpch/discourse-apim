@@ -275,7 +275,7 @@ export default class ApimUsageReport extends Component {
               @organisations={{this.data.organisations}}
               as |organisations|
             >
-              <table class="d-table">
+              <table class="d-table apim-table">
                 <thead class="d-table__header">
                   <tr class="d-table__row">
                     <th class="d-table__header-cell" scope="col">

@@ -72,6 +72,18 @@ const LIKE_A_KEY = /[a-z0-9]{32}/i;
 // The rest need usage figures, which we might not have yet
 const WITHOUT_USAGE = ["customer", "status"];
 
+const NUMBERS = ["calls", "rejected"];
+
+// There isn't always room for these, and they're in the window that opens from each row
+const LEAST_NEEDED = ["rejected", "last_call"];
+
+const columnClass = (column) =>
+  [
+    NUMBERS.includes(column) && "--number",
+    LEAST_NEEDED.includes(column) && "--least-needed",
+  ]
+    .filter(Boolean)
+    .join(" ");
 const columnLabel = (column) => t(`dashboard.columns.${column}`);
 
 const words = (key) => [
@@ -493,13 +505,13 @@ export default class ApimCustomerTable extends Component {
 
           <:content>
             <div class="apim-table-container">
-              <table class="apim-table --customers">
-                <thead>
-                  <tr>
+              <table class="d-table apim-table">
+                <thead class="d-table__header">
+                  <tr class="d-table__row">
                     {{#each this.columns as |column|}}
                       <th
                         aria-sort={{this.ariaSort column}}
-                        class="--{{column}}"
+                        class="d-table__header-cell {{columnClass column}}"
                         scope="col"
                       >
                         <button
@@ -516,7 +528,7 @@ export default class ApimCustomerTable extends Component {
                     {{/each}}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody class="d-table__body">
                   {{#each this.rows key="id" as |key|}}
                     <ApimCustomerRow
                       @apiKey={{key}}

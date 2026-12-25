@@ -31,7 +31,6 @@ const neededTag = ({ idle_check }) =>
     : idle_check?.state === "waiting"
       ? t("dashboard.filters.asked_if_needed")
       : null;
-const calls = (key) => t("dashboard.calls", { calls: formatNumber(key.calls) });
 const change = (key) =>
   describeChange(key.calls, key.previous_calls, "dashboard");
 const rejected = (key) =>
@@ -46,8 +45,8 @@ const limit = ({ allowance }) =>
 
 // One key in the dashboard's list
 export default <template>
-  <tr data-key-id={{@apiKey.id}}>
-    <td class="--customer">
+  <tr class="d-table__row" data-key-id={{@apiKey.id}}>
+    <td class="d-table__cell --overview">
       <button
         class="apim-link"
         type="button"
@@ -77,25 +76,56 @@ export default <template>
         <span class="apim-table__purpose">{{@apiKey.purpose}}</span>
       {{/if}}
     </td>
-    <td class="--status"><ApimStatus @status={{@apiKey.status}} /></td>
+    <td class="d-table__cell --detail --short">
+      <span class="d-table__mobile-label">{{t
+          "dashboard.columns.status"
+        }}</span>
+      <ApimStatus @status={{@apiKey.status}} />
+    </td>
     {{#if @usageKnown}}
-      <td class="--calls">
-        <span class="apim-table__wide">{{formatNumber @apiKey.calls}}</span>
-        <span class="apim-table__narrow">{{calls @apiKey}}</span>
-        <span class="apim-table__about">{{change @apiKey}}</span>
+      <td class="d-table__cell --detail --number">
+        <span class="d-table__mobile-label">{{t
+            "dashboard.columns.calls"
+          }}</span>
+        <div>
+          {{formatNumber @apiKey.calls}}
+          <span class="apim-table__about">{{change @apiKey}}</span>
+        </div>
       </td>
-      <td class="--rejected {{if (highRejected @apiKey) '--high'}}">
-        {{~rejected @apiKey~}}
+      <td class="d-table__cell --detail --number --least-needed">
+        <span class="d-table__mobile-label">{{t
+            "dashboard.columns.rejected"
+          }}</span>
+        <span
+          class="apim-customers__rejected
+            {{if (highRejected @apiKey) '--high'}}"
+        >{{rejected @apiKey}}</span>
       </td>
-      <td class="--limit">
+      <td
+        class="d-table__cell --short
+          {{if @apiKey.allowance '--detail' '--empty'}}"
+      >
         {{#if @apiKey.allowance}}
-          <ApimMeter @allowance={{@apiKey.allowance}} @text={{limit @apiKey}} />
-          <span class="apim-table__about">{{limit @apiKey}}</span>
+          <span class="d-table__mobile-label">{{t
+              "dashboard.columns.limit"
+            }}</span>
+          <div class="apim-customers__limit">
+            <ApimMeter
+              @allowance={{@apiKey.allowance}}
+              @text={{limit @apiKey}}
+            />
+            <span class="apim-table__about">{{limit @apiKey}}</span>
+          </div>
         {{else}}
-          <span class="apim-table__wide">–</span>
+          –
         {{/if}}
       </td>
-      <td class="--last_call">{{describeLastCall @apiKey}}</td>
+      <td class="d-table__cell --detail --short --least-needed">
+        <span class="d-table__mobile-label">{{t
+            "dashboard.columns.last_call"
+          }}</span>
+        {{describeLastCall @apiKey}}
+      </td>
     {{/if}}
   </tr>
 </template>

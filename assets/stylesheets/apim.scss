@@ -1,3 +1,4 @@
+@use "lib/container";
 @use "lib/viewport";
 
 .apim-page {
@@ -78,11 +79,11 @@
   background: none;
   color: var(--d-link-color);
   font-weight: bold;
-  text-align: left;
+  text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
 
-  &:hover {
+  .discourse-no-touch &:hover {
     text-decoration: underline;
   }
 }
@@ -248,7 +249,7 @@
   background: var(--tertiary-very-low);
 
   ol {
-    padding-left: 1.5em;
+    padding-inline-start: 1.5em;
   }
 
   // Lines the two keys up
@@ -432,7 +433,7 @@
 
   ul,
   ol {
-    padding-left: 1.5em;
+    padding-inline-start: 1.5em;
   }
 
   ul {
@@ -674,7 +675,7 @@
 
   &__calls,
   &__when {
-    text-align: right;
+    text-align: end;
   }
 
   &__calls {
@@ -793,10 +794,10 @@
     }
 
     .apim-actions {
-      margin-left: auto;
+      margin-inline-start: auto;
 
       @include viewport.until(sm) {
-        margin-left: 0;
+        margin-inline-start: 0;
       }
     }
   }
@@ -837,7 +838,7 @@
   }
 }
 
-@container apim-attention (width < 46rem) {
+@include container.until(md, apim-attention) {
   .apim-attention li {
     grid-template-columns: 1fr auto;
   }
@@ -896,7 +897,7 @@
   }
 }
 
-@container apim-follow-up (width < 46rem) {
+@include container.until(md, apim-follow-up) {
   .apim-follow-up section li,
   .apim-follow-up section .apim-who-pays__list li {
     grid-template-columns: 1fr;
@@ -906,7 +907,7 @@
 // Addresses can be long
 .apim-email {
   max-width: 100%;
-  text-align: left;
+  text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -925,8 +926,8 @@
 
 .apim-quote,
 .apim-staff-note {
-  padding-left: var(--space-3);
-  border-left: 3px solid var(--primary-low);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--primary-low);
 }
 
 .apim-customers {
@@ -965,6 +966,18 @@
     }
   }
 
+  &__rejected.--high {
+    font-weight: bold;
+  }
+
+  &__limit {
+    min-width: 8em;
+
+    .apim-meter {
+      margin-top: 0.4em;
+    }
+  }
+
   &__found {
     display: flex;
     flex-wrap: wrap;
@@ -984,59 +997,48 @@
   container: apim-table / inline-size;
 }
 
+// Added to Discourse's own tables
 .apim-table {
-  width: 100%;
-  border-collapse: collapse;
+  margin: 0;
 
-  tbody tr {
+  .d-table__row {
     border-top: 1px solid var(--content-border-color);
   }
 
-  td,
-  th {
-    padding: var(--space-2) var(--space-4) var(--space-2) 0;
-    text-align: left;
+  .d-table__cell {
     vertical-align: top;
+  }
 
-    &:last-child {
-      padding-right: 0;
+  .--number {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+
+    @include viewport.from(lg) {
+      white-space: nowrap;
     }
   }
 
-  th {
-    color: var(--primary-high);
-    font-weight: normal;
-    vertical-align: bottom;
+  .--short {
     white-space: nowrap;
   }
 
-  .--calls,
-  .--rejected {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
+  .--empty {
+    @include viewport.until(md) {
+      display: none;
+    }
   }
 
-  .--rejected.--high {
-    font-weight: bold;
+  .--least-needed {
+    @include container.until(md, apim-table) {
+      display: none;
+    }
   }
 
-  .--status,
-  .--calls,
-  .--last_call,
-  .--limit {
-    white-space: nowrap;
-  }
-
-  td.--limit {
-    min-width: 8em;
-  }
-
-  .apim-meter {
-    margin-top: 0.4em;
-  }
-
-  .--edit {
-    text-align: right;
+  // Beside what it's the label for
+  .d-table__mobile-label + * {
+    @include viewport.until(md) {
+      text-align: end;
+    }
   }
 
   &__sort {
@@ -1058,98 +1060,14 @@
   }
 
   &__purpose {
-    display: -webkit-box;
-    overflow: hidden;
+    @include line-clamp(1);
     font-size: var(--font-down-1);
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
   }
 
   &__tag {
     display: inline-block;
     padding: 0 var(--space-1);
     background: var(--primary-low);
-  }
-
-  &__label,
-  &__narrow {
-    display: none;
-  }
-
-  &__label {
-    color: var(--primary-high);
-  }
-}
-
-// Without room for columns, each row becomes a short summary. The rest is in the
-// window that opens from it.
-@container apim-table (width < 46rem) {
-  .apim-table {
-    &,
-    tbody {
-      display: block;
-    }
-
-    thead {
-      display: none;
-    }
-
-    tbody tr {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: var(--space-1) var(--space-4);
-      padding: var(--space-3) 0;
-    }
-
-    td {
-      padding: 0;
-    }
-
-    .apim-meter,
-    .apim-table__wide,
-    .--rejected,
-    .--last_call {
-      display: none;
-    }
-
-    &.--customers .--calls {
-      text-align: left;
-      white-space: normal;
-
-      .apim-table__narrow,
-      .apim-table__about {
-        display: inline;
-      }
-    }
-
-    td.--limit {
-      min-width: 0;
-      text-align: right;
-    }
-
-    &.--plans {
-      .--name {
-        font-weight: bold;
-      }
-
-      .--edit {
-        grid-row: 1;
-        grid-column: 2;
-      }
-
-      td:not(.--name, .--edit) {
-        display: flex;
-        grid-column: 1 / -1;
-        justify-content: space-between;
-        gap: var(--space-4);
-        text-align: right;
-      }
-
-      .apim-table__label {
-        display: inline;
-        text-align: left;
-      }
-    }
   }
 }
 
@@ -1212,7 +1130,7 @@
   }
 
   // Shorter, so there's room for what they've written
-  @container apim-customer-summary (width < 32em) {
+  @include container.until(sm, apim-customer-summary) {
     li {
       grid-template-columns: 1fr;
     }
@@ -1265,36 +1183,6 @@
   }
 }
 
-.apim-usage-report,
-.apim-api-health {
-  .d-table {
-    margin: 0;
-  }
-
-  .d-table__row {
-    border-top: 1px solid var(--content-border-color);
-  }
-
-  .d-table__cell {
-    vertical-align: top;
-  }
-
-  .--number {
-    text-align: end;
-    font-variant-numeric: tabular-nums;
-
-    @include viewport.from(lg) {
-      white-space: nowrap;
-    }
-  }
-
-  .--empty {
-    @include viewport.until(md) {
-      display: none;
-    }
-  }
-}
-
 .apim-api-health {
   &__bars {
     width: 12em;
@@ -1305,7 +1193,7 @@
   }
 
   // Figures stay on one line, apart from the longest if there's no room for it
-  td.--number {
+  .d-table__cell.--number {
     white-space: nowrap;
   }
 
@@ -1446,13 +1334,7 @@
     display: none;
   }
 
-  th.--calls,
-  th.--limit {
-    white-space: normal;
-  }
-
-  .--customer {
-    width: 22%;
+  &__customer {
     overflow-wrap: anywhere;
 
     // Any smaller is hard to tap
@@ -1462,19 +1344,29 @@
     }
   }
 
-  .--agreed {
-    width: 16%;
+  .d-table__header-cell {
+    &.apim-health__customer {
+      width: 22%;
+
+      @include container.until(md, apim-table) {
+        width: 27%;
+      }
+    }
+
+    &.apim-health__agreed {
+      width: 16%;
+    }
+
+    &.apim-health__calls {
+      width: 19%;
+    }
+
+    &.apim-health__limit {
+      width: 12%;
+    }
   }
 
-  .--calls {
-    width: 19%;
-  }
-
-  .--limit {
-    width: 12%;
-  }
-
-  &__calls {
+  &__year {
     display: grid;
 
     // The same width for everyone, so months line up down the page
@@ -1485,44 +1377,27 @@
     > div {
       grid-column: 2;
     }
+
+    @include viewport.until(md) {
+      grid-template-columns: 5em auto;
+    }
+
+    // The figures matter more
+    @include viewport.from(md) {
+      .apim-month-bars {
+        @include container.until(md, apim-table) {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .apim-meter {
+    margin-top: 0.4em;
   }
 
   &__step:not(:last-child) {
     margin-bottom: var(--space-3);
-  }
-}
-
-@container apim-table (width < 46rem) {
-  .apim-table.--health {
-    td {
-      width: auto;
-    }
-
-    .--agreed {
-      text-align: right;
-    }
-
-    .--calls {
-      text-align: left;
-
-      .apim-table__narrow,
-      .apim-table__about {
-        display: inline;
-      }
-    }
-
-    .apim-health__calls {
-      grid-template-columns: minmax(0, 11em);
-
-      > div {
-        grid-column: 1;
-        grid-row: 1;
-      }
-    }
-
-    .--next {
-      grid-column: 1 / -1;
-    }
   }
 }
 
@@ -1566,7 +1441,7 @@
     }
 
     .apim-link,
-    .--customer a {
+    .apim-health__customer a {
       min-height: 0;
     }
 
@@ -1581,8 +1456,30 @@
       display: block;
     }
 
-    tr {
+    // Browsers choose styles by the width of an upright page, so Discourse would
+    // print this the way it looks on a phone
+    .d-table__header {
+      display: table-header-group;
+    }
+
+    .d-table__row {
+      display: table-row;
+      border: 0;
+      border-top: 1px solid var(--content-border-color);
       break-inside: avoid;
+    }
+
+    .d-table__cell {
+      display: table-cell;
+      border: 0;
+    }
+
+    .d-table__mobile-label {
+      display: none;
+    }
+
+    .d-table__mobile-label + * {
+      text-align: inherit;
     }
 
     // Browsers leave backgrounds out unless they're asked not to

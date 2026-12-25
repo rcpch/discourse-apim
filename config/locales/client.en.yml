@@ -837,7 +837,6 @@ en:
           rejected: "Rejected"
           limit: "Limit"
           last_call: "Last call"
-        calls: "%{calls} calls"
         limit_blocks: "%{percent}% of %{limit}"
         limit_guide: "%{percent}% of %{limit} guide"
         up: "up %{percent}%"
