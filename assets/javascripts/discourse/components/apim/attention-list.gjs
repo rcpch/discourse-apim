@@ -18,12 +18,12 @@ export default class ApimAttentionList extends Component {
   }
 
   <template>
-    <section class="apim-attention">
+    <section class="apim-section apim-attention">
       <h2>{{t "dashboard.attention"}}</h2>
       {{#if this.keys}}
-        <ul>
+        <ul class="apim-list">
           {{#each this.keys key="id" as |key|}}
-            <li>
+            <li class="apim-list__row apim-attention__key">
               <div>
                 <button
                   class="apim-link"

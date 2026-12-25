@@ -127,7 +127,7 @@ export default class ApimUsage extends Component {
     <div class="apim-usage">
       <div class="apim-usage__header">
         {{#if @inWindow}}
-          <h2>{{t "usage.title"}}</h2>
+          <h2 class="apim-small-heading">{{t "usage.title"}}</h2>
         {{else}}
           <h4>{{t "usage.title"}}</h4>
         {{/if}}
@@ -189,7 +189,7 @@ export default class ApimUsage extends Component {
 
       <ApimEndpoints @endpoints={{this.endpoints}} @id={{this.endpointsId}}>
         {{#if @inWindow}}
-          <h2>{{t "endpoints.title"}}</h2>
+          <h2 class="apim-small-heading">{{t "endpoints.title"}}</h2>
         {{else}}
           <h4>{{t "endpoints.title"}}</h4>
         {{/if}}
@@ -201,7 +201,7 @@ export default class ApimUsage extends Component {
         @problems={{this.problems}}
       >
         {{#if @inWindow}}
-          <h2>{{t "problems.title"}}</h2>
+          <h2 class="apim-small-heading">{{t "problems.title"}}</h2>
         {{else}}
           <h4>{{t "problems.title"}}</h4>
         {{/if}}

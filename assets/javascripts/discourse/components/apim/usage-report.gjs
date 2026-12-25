@@ -205,14 +205,14 @@ export default class ApimUsageReport extends Component {
       </ApimStaffHeader>
 
       {{#if this.data.ready}}
-        <section>
+        <section class="apim-section">
           <div class="apim-usage-report__period">
             <h2 id="apim-usage-title" tabindex="-1">{{this.heading}}</h2>
             <div class="apim-usage-report__choices">
-              <label>
+              <label class="apim-usage-report__choice">
                 {{t "usage_report.year"}}
                 <DNativeSelect
-                  class="apim-usage-report__year"
+                  class="apim-select apim-usage-report__year"
                   @includeNone={{false}}
                   @onChange={{this.chooseYear}}
                   @value={{this.year.id}}
@@ -225,10 +225,10 @@ export default class ApimUsageReport extends Component {
                   {{/each}}
                 </DNativeSelect>
               </label>
-              <label>
+              <label class="apim-usage-report__choice">
                 {{t "usage_report.month"}}
                 <DNativeSelect
-                  class="apim-usage-report__month"
+                  class="apim-select apim-usage-report__month"
                   @nonePlaceholder={{t "usage_report.all_months"}}
                   @onChange={{this.chooseMonth}}
                   @value={{this.month}}
@@ -262,13 +262,13 @@ export default class ApimUsageReport extends Component {
 
         {{#if this.data.organisations}}
           {{#if this.data.monthly_totals}}
-            <section>
+            <section class="apim-section">
               <h2>{{t "usage_report.by_month"}}</h2>
               <ApimUsageMonths @months={{this.data.monthly_totals}} />
             </section>
           {{/if}}
 
-          <section>
+          <section class="apim-section">
             <h2>{{t "usage_report.by_organisation"}}</h2>
             <ApimOrganisationList
               @filters={{this.filters}}

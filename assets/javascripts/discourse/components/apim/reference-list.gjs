@@ -6,7 +6,7 @@ const endpoints = (api) =>
 
 export default <template>
   <div class="apim-page apim-reference">
-    <h1>{{t "reference.title"}}</h1>
+    <h1 class="apim-reference__title">{{t "reference.title"}}</h1>
     <ul class="apim-apis">
       {{#each @apis as |api|}}
         <li>

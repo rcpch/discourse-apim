@@ -300,7 +300,7 @@ export default class ApimDashboard extends Component {
             @onOpen={{this.openCustomer}}
           />
 
-          <section>
+          <section class="apim-section">
             <h2>{{t "usage.title"}}</h2>
             <dl class="apim-figures">
               {{#if this.dayCalls}}
@@ -353,7 +353,7 @@ export default class ApimDashboard extends Component {
         />
 
         {{#if this.data.problems}}
-          <section>
+          <section class="apim-section">
             <h2>{{t "problems.title_all"}}</h2>
             <ApimProblems
               @forStaff={{true}}

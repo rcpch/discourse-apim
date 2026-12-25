@@ -37,7 +37,7 @@ export default class ApimReportFrequency extends Component {
 
   <template>
     <fieldset>
-      <legend>{{@question}}</legend>
+      <legend class="apim-reports__question">{{@question}}</legend>
       {{#each @choices as |choice|}}
         <label class="checkbox-label">
           <input

@@ -63,7 +63,7 @@ export default class ApimReferenceEndpoint extends Component {
     <div class="apim-page apim-reference">
       <header class="apim-reference__header">
         <a href={{getURL this.endpoint.api.path}}>{{this.endpoint.api.name}}</a>
-        <h1>{{this.title}}</h1>
+        <h1 class="apim-reference__title">{{this.title}}</h1>
         <p class="apim-reference__address">
           <span class="apim-method">{{this.endpoint.http_method}}</span>
           <code>{{this.address}}</code>
@@ -82,7 +82,7 @@ export default class ApimReferenceEndpoint extends Component {
         {{/if}}
       </header>
 
-      <section>
+      <section class="apim-section">
         <h2>{{t "reference.request"}}</h2>
         {{#if this.endpoint.wildcard}}
           <p>{{t "reference.wildcard"}}</p>
@@ -98,17 +98,17 @@ export default class ApimReferenceEndpoint extends Component {
         {{/if}}
 
         {{#if this.endpoint.parameters}}
-          <h3>{{t "reference.parameters"}}</h3>
+          <h3 class="apim-subheading">{{t "reference.parameters"}}</h3>
           <ApimFields @fields={{this.endpoint.parameters}} />
         {{/if}}
         {{#if this.endpoint.request_body.fields}}
-          <h3>{{t "reference.body"}}</h3>
+          <h3 class="apim-subheading">{{t "reference.body"}}</h3>
           <ApimFields @fields={{this.endpoint.request_body.fields}} />
         {{/if}}
       </section>
 
       {{#if this.endpoint.responses}}
-        <section>
+        <section class="apim-section">
           <h2>{{t "reference.responses"}}</h2>
           {{#each this.endpoint.responses key="code" as |response|}}
             <div class="apim-response">
@@ -122,7 +122,9 @@ export default class ApimReferenceEndpoint extends Component {
               </div>
               {{#if response.fields}}
                 <details class="apim-more" open={{isShort response}}>
-                  <summary>{{fieldCount response}}</summary>
+                  <summary class="apim-more__summary">{{fieldCount
+                      response
+                    }}</summary>
                   <ApimFields @fields={{response.fields}} @response={{true}} />
                 </details>
               {{else if response.type}}
@@ -133,12 +135,12 @@ export default class ApimReferenceEndpoint extends Component {
         </section>
       {{/if}}
 
-      <section>
+      <section class="apim-section">
         <h2>{{t "reference.discussions"}}</h2>
         {{#if this.endpoint.topics}}
-          <ul class="apim-topics">
+          <ul class="apim-list">
             {{#each this.endpoint.topics as |topic|}}
-              <li>
+              <li class="apim-list__row apim-topic">
                 <a href={{getURL topic.path}}>{{topic.title}}</a>
                 <span class="apim-note">
                   {{replies topic}},

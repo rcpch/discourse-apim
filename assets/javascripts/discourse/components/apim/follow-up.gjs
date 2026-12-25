@@ -165,7 +165,7 @@ export default class ApimFollowUp extends Component {
         {{/if}}
       </ApimStaffHeader>
 
-      <section>
+      <section class="apim-section">
         <div>
           <h2 id="apim-to-contact" tabindex="-1">{{t "follow_up.title"}}</h2>
           {{#if this.groups}}
@@ -182,10 +182,10 @@ export default class ApimFollowUp extends Component {
 
         {{#each this.groups key="kind" as |group|}}
           <div class="apim-follow-up__group" data-kind={{group.kind}}>
-            <h3>{{group.title}}</h3>
+            <h3 class="apim-subheading">{{group.title}}</h3>
             <p class="apim-note">{{group.about}}</p>
             <ApimShowMore @customers={{group.customers}} as |customers|>
-              <ul>
+              <ul class="apim-list apim-follow-up__list">
                 {{#each customers key="key.id" as |customer|}}
                   <ApimFollowUpCustomer
                     @apiKey={{this.latest customer.key}}
@@ -203,7 +203,7 @@ export default class ApimFollowUp extends Component {
       </section>
 
       {{#if this.data.ready}}
-        <section class="apim-who-pays">
+        <section class="apim-section apim-who-pays">
           <div>
             <h2>{{t "follow_up.paying"}}</h2>
             <p class="apim-note">{{t "follow_up.paying_about"}}</p>
@@ -220,7 +220,7 @@ export default class ApimFollowUp extends Component {
 
           {{#if this.data.unrecorded}}
             <div>
-              <h3>{{t "follow_up.unrecorded"}}</h3>
+              <h3 class="apim-subheading">{{t "follow_up.unrecorded"}}</h3>
               <p class="apim-note">
                 {{t
                   (if
@@ -232,10 +232,13 @@ export default class ApimFollowUp extends Component {
               </p>
             </div>
             <ApimShowMore @customers={{this.data.unrecorded}} as |customers|>
-              <ul class="apim-who-pays__list">
+              <ul class="apim-list">
                 {{#each customers key="key.id" as |customer|}}
                   {{#let (this.latest customer.key) as |apiKey|}}
-                    <li data-key-id={{apiKey.id}}>
+                    <li
+                      class="apim-list__row apim-who-pays__customer"
+                      data-key-id={{apiKey.id}}
+                    >
                       <div>
                         <button
                           class="apim-link"
@@ -267,16 +270,16 @@ export default class ApimFollowUp extends Component {
       {{/if}}
 
       {{#if this.data.hidden}}
-        <section>
+        <section class="apim-section">
           <div>
             <h2>{{t "follow_up.hidden"}}</h2>
             <p class="apim-note">{{t "follow_up.hidden_about"}}</p>
           </div>
           <ApimShowMore @customers={{this.data.hidden}} as |customers|>
-            <ul>
+            <ul class="apim-list">
               {{#each customers key="key.id" as |customer|}}
                 <li
-                  class="apim-follow-up__customer"
+                  class="apim-list__row apim-follow-up__customer"
                   data-key-id={{customer.key.id}}
                 >
                   <div class="apim-follow-up__who">

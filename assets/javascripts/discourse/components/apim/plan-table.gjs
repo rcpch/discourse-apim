@@ -34,7 +34,7 @@ const agreed = (plan) => t(`agreed.${plan.agreed ?? "unknown"}`);
 const editLabel = (plan) => t("dashboard.plans.set", { name: plan.name });
 
 export default <template>
-  <section class="apim-plan-table">
+  <section class="apim-section apim-plan-table">
     <h2>{{t "dashboard.plans.title"}}</h2>
     <div class="apim-table-container">
       <table class="d-table apim-table">

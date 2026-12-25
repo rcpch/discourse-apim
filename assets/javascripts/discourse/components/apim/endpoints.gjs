@@ -37,9 +37,9 @@ export default class ApimEndpoints extends Component {
     {{#if @endpoints}}
       <div class="apim-problems">
         {{yield}}
-        <ul id={{@id}}>
+        <ul class="apim-list apim-problems__list" id={{@id}}>
           {{#each this.shown as |row|}}
-            <li tabindex="-1">
+            <li class="apim-list__row apim-problems__problem" tabindex="-1">
               <span class="apim-problems__where">
                 {{#if (and row.path row.endpoint)}}
                   <a href={{getURL row.path}}>{{row.endpoint}}</a>

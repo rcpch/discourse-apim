@@ -44,6 +44,7 @@ export default class ApimAgreement extends Component {
     <div class="apim-agreement">
       <ApimAgreedSelect
         aria-label={{this.label}}
+        class="apim-select"
         @onChange={{this.choose}}
         @unset={{describeUnset @apiKey.plan_agreed}}
         @value={{this.value}}

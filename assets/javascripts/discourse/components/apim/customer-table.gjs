@@ -389,7 +389,7 @@ export default class ApimCustomerTable extends Component {
   }
 
   <template>
-    <section class="apim-customers">
+    <section class="apim-section apim-customers">
       <h2>{{t "dashboard.customers"}}</h2>
 
       {{#if @keys}}

@@ -81,13 +81,13 @@ export default class ApimReferenceApi extends Component {
     <div class="apim-page apim-reference">
       <header class="apim-reference__header">
         <a href={{this.listUrl}}>{{t "reference.title"}}</a>
-        <h1>{{this.api.name}}</h1>
+        <h1 class="apim-reference__title">{{this.api.name}}</h1>
         {{#if this.api.description}}
           <div class="apim-prose">{{trustHTML this.api.description}}</div>
         {{/if}}
       </header>
 
-      <section>
+      <section class="apim-section">
         <ApimConnection @api={{this.api}} />
         <div class="apim-actions">
           {{#if this.api.sign_up_path}}
@@ -127,7 +127,7 @@ export default class ApimReferenceApi extends Component {
       </section>
 
       {{#if this.api.first}}
-        <section>
+        <section class="apim-section">
           <h2>{{t "reference.example"}}</h2>
           <p><a href={{getURL this.api.first.path}}>{{this.firstName}}</a></p>
           {{! Starts afresh when an admin chooses another }}
@@ -142,7 +142,7 @@ export default class ApimReferenceApi extends Component {
         </section>
       {{/if}}
 
-      <section>
+      <section class="apim-section">
         <h2>{{t "reference.endpoints"}}</h2>
         {{#if this.canFilter}}
           <DFilterInput
@@ -156,14 +156,18 @@ export default class ApimReferenceApi extends Component {
         {{#each this.groups key="name" as |group|}}
           <div class="apim-endpoints">
             {{#if group.name}}
-              <h3>{{group.name}}</h3>
+              <h3
+                class="apim-subheading apim-endpoints__group"
+              >{{group.name}}</h3>
             {{/if}}
-            <ul>
+            <ul class="apim-list">
               {{#each group.endpoints key="id" as |endpoint|}}
-                <li>
+                <li class="apim-list__row apim-endpoints__endpoint">
                   <a href={{getURL endpoint.path}}>
                     <span class="apim-method">{{endpoint.http_method}}</span>
-                    <code>{{endpoint.url_path}}</code>
+                    <code
+                      class="apim-endpoints__path"
+                    >{{endpoint.url_path}}</code>
                   </a>
                   {{#if endpoint.deprecated}}
                     <span class="apim-method --deprecated">

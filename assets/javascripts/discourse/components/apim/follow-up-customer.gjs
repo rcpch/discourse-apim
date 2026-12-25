@@ -86,7 +86,10 @@ export default class ApimFollowUpCustomer extends Component {
   }
 
   <template>
-    <li class="apim-follow-up__customer" data-key-id={{@apiKey.id}}>
+    <li
+      class="apim-list__row apim-follow-up__customer"
+      data-key-id={{@apiKey.id}}
+    >
       <div class="apim-follow-up__who">
         <button
           class="apim-link"

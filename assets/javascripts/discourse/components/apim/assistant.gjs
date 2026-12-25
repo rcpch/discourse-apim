@@ -10,7 +10,7 @@ const about = (topic) => t(`assistant.${topic}.about`);
 // How someone can have their AI assistant look up what's on this page
 export default <template>
   <details class="apim-more apim-assistant">
-    <summary>{{title @topic}}</summary>
+    <summary class="apim-more__summary">{{title @topic}}</summary>
     <p>{{about @topic}}</p>
     {{yield}}
     <p>{{t "assistant.connect"}}</p>

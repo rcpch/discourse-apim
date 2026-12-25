@@ -345,6 +345,7 @@ export default class ApimRequest extends Component {
           {{#if this.hasChoice}}
             <DNativeSelect
               aria-label={{t "request.which_key"}}
+              class="apim-select"
               @includeNone={{false}}
               @onChange={{this.chooseKey}}
               @value={{this.keyId}}
@@ -404,6 +405,7 @@ export default class ApimRequest extends Component {
                 {{#if item.allowed}}
                   <field.Control>
                     <DNativeSelect
+                      class="apim-select"
                       id={{field.id}}
                       @onChange={{field.set}}
                       @value={{field.value}}

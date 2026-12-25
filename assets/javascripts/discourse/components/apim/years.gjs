@@ -24,7 +24,7 @@ export default class ApimYears extends Component {
   <template>
     {{#if @years}}
       <details class="apim-more">
-        <summary>{{t "years.title"}}</summary>
+        <summary class="apim-more__summary">{{t "years.title"}}</summary>
         <p class="apim-note">{{t "years.about"}}</p>
         <div class="apim-years">
           <table>
@@ -32,7 +32,7 @@ export default class ApimYears extends Component {
               <tr>
                 <th scope="col">{{t "years.month"}}</th>
                 {{#each @years as |year|}}
-                  <th class="--calls" scope="col">{{year.name}}</th>
+                  <th class="apim-years__number" scope="col">{{year.name}}</th>
                 {{/each}}
               </tr>
             </thead>
@@ -41,7 +41,7 @@ export default class ApimYears extends Component {
                 <tr>
                   <th scope="row">{{month.name}}</th>
                   {{#each month.years as |year|}}
-                    <td class="--calls">
+                    <td class="apim-years__number">
                       {{#if year.known}}
                         {{formatNumber year.calls}}
                         {{#if year.soFar}}
@@ -57,7 +57,9 @@ export default class ApimYears extends Component {
               <tr>
                 <th scope="row">{{t "years.total"}}</th>
                 {{#each @years as |year|}}
-                  <td class="--calls">{{formatNumber year.calls}}</td>
+                  <td class="apim-years__number">{{formatNumber
+                      year.calls
+                    }}</td>
                 {{/each}}
               </tr>
             </tfoot>

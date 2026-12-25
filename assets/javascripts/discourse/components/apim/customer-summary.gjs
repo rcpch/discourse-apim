@@ -86,12 +86,12 @@ export default class ApimCustomerSummary extends Component {
   <template>
     <section class="apim-page apim-customer-summary">
       <div class="apim-customer-summary__header">
-        <h2>{{this.title}}</h2>
+        <h2 class="apim-small-heading">{{this.title}}</h2>
         <p class="apim-note">{{this.about}}</p>
       </div>
-      <ul>
+      <ul class="apim-customer-summary__keys">
         {{#each this.keys key="id" as |key|}}
-          <li>
+          <li class="apim-customer-summary__key">
             <div class="apim-customer-summary__who">
               <button
                 class="apim-link"
@@ -109,9 +109,9 @@ export default class ApimCustomerSummary extends Component {
               {{/let}}
             </div>
             {{#if @customer.usage_known}}
-              <div class="apim-note apim-customer-summary__usage">
+              <div class="apim-note">
                 {{#each (usage key) as |text|}}
-                  <p>{{text}}</p>
+                  <p class="apim-customer-summary__figure">{{text}}</p>
                 {{/each}}
               </div>
             {{/if}}

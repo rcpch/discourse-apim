@@ -26,14 +26,18 @@ export default class ApimUsageMonths extends Component {
       <thead>
         <tr>
           <th scope="col">{{t "usage_report.month"}}</th>
-          <th class="--calls" colspan="2" scope="col">
+          <th class="apim-usage-months__number" colspan="2" scope="col">
             {{t "usage_report.calls"}}
           </th>
-          <th class="--count" scope="col">
+          <th class="apim-usage-months__number" scope="col">
             {{t "usage_report.organisations"}}
           </th>
-          <th class="--count" scope="col">{{t "usage_report.started"}}</th>
-          <th class="--count" scope="col">{{t "usage_report.stopped"}}</th>
+          <th class="apim-usage-months__number" scope="col">{{t
+              "usage_report.started"
+            }}</th>
+          <th class="apim-usage-months__number" scope="col">{{t
+              "usage_report.stopped"
+            }}</th>
         </tr>
       </thead>
       <tbody>
@@ -44,16 +48,24 @@ export default class ApimUsageMonths extends Component {
                 {{~month.name~}}
               </LinkTo>
             </th>
-            <td class="--bar">
+            <td class="apim-usage-months__bar-cell">
               <div
                 class="apim-usage-months__bar"
                 style={{this.barWidth month}}
               ></div>
             </td>
-            <td class="--count">{{formatNumber month.calls}}</td>
-            <td class="--count">{{formatNumber month.organisations}}</td>
-            <td class="--count">{{numberOrDash month.started}}</td>
-            <td class="--count">{{numberOrDash month.stopped}}</td>
+            <td class="apim-usage-months__number">{{formatNumber
+                month.calls
+              }}</td>
+            <td class="apim-usage-months__number">{{formatNumber
+                month.organisations
+              }}</td>
+            <td class="apim-usage-months__number">{{numberOrDash
+                month.started
+              }}</td>
+            <td class="apim-usage-months__number">{{numberOrDash
+                month.stopped
+              }}</td>
           </tr>
         {{/each}}
       </tbody>

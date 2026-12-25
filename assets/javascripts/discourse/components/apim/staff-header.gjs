@@ -11,7 +11,7 @@ const label = (tab, count) =>
 export default <template>
   <header class="apim-staff-header">
     <div class="apim-staff-header__title">
-      <h1>{{t "dashboard.title"}}</h1>
+      <h1 class="apim-staff-header__heading">{{t "dashboard.title"}}</h1>
       {{yield}}
     </div>
     <DHorizontalOverflowNav @ariaLabel={{t "dashboard.title"}}>

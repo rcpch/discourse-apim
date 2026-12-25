@@ -55,9 +55,9 @@ export default class ApimProblems extends Component {
     {{#if @problems}}
       <div class="apim-problems">
         {{yield}}
-        <ul id={{@id}}>
+        <ul class="apim-list apim-problems__list" id={{@id}}>
           {{#each this.shown as |problem|}}
-            <li tabindex="-1">
+            <li class="apim-list__row apim-problems__problem" tabindex="-1">
               <span class="apim-problems__title">
                 {{problem.title}}
                 {{#if problem.code}}
@@ -83,7 +83,7 @@ export default class ApimProblems extends Component {
                 {{joinList (if @forStaff (keys problem)) (last problem)}}
               </span>
               {{#unless @forStaff}}
-                <p>{{problem.advice}}</p>
+                <p class="apim-problems__advice">{{problem.advice}}</p>
               {{/unless}}
             </li>
           {{/each}}

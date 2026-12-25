@@ -126,7 +126,7 @@ export default class ApimApiHealth extends Component {
       </ApimStaffHeader>
 
       {{#if @data.apis}}
-        <section>
+        <section class="apim-section">
           <div>
             <h2>{{t "api_health.heading"}}</h2>
             <p class="apim-note">
@@ -237,7 +237,7 @@ export default class ApimApiHealth extends Component {
           </table>
         </section>
 
-        <section>
+        <section class="apim-section">
           <div>
             <h2>{{t "api_health.problems"}}</h2>
             <p class="apim-note">{{t "api_health.problems_about"}}</p>

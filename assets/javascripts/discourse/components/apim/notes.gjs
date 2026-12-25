@@ -64,7 +64,7 @@ export default class ApimNotes extends Component {
 
   <template>
     <div class="apim-notes">
-      <h2>{{t "notes.title"}}</h2>
+      <h2 class="apim-small-heading">{{t "notes.title"}}</h2>
       <p class="apim-note">{{t "notes.about"}}</p>
 
       {{#if this.writing}}
@@ -85,9 +85,9 @@ export default class ApimNotes extends Component {
       {{/if}}
 
       {{#if this.notes}}
-        <ul>
+        <ul class="apim-notes__list">
           {{#each this.notes key="id" as |note|}}
-            <li>
+            <li class="apim-notes__note">
               <ApimNote @note={{note}} />
               {{#if note.can_remove}}
                 <DButton

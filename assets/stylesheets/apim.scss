@@ -6,36 +6,22 @@
   flex-direction: column;
   gap: var(--space-8);
 
-  h2,
-  h3,
-  h4,
-  p,
-  dl,
-  dd,
-  ul,
-  ol,
-  fieldset {
+  // Any class is enough to replace these
+  :where(h2, h3, h4, p, dl, dd, ul, ol, fieldset) {
     margin: 0;
   }
 
-  h2,
-  h3 {
+  :where(h2, h3) {
     font-size: var(--font-up-2);
   }
 
-  h4 {
+  :where(h4) {
     font-size: var(--font-0);
   }
 
-  // FormKit's own, which the ones above would otherwise replace
-  .form-kit__errors-summary {
-    h2 {
-      font-size: var(--font-0);
-    }
-
-    ul {
-      margin-inline-start: var(--space-5);
-    }
+  // Discourse's own, which the first one above would otherwise replace
+  .form-kit__errors-summary ul {
+    margin-inline-start: var(--space-5);
   }
 
   // We move people to some headings, which the site's header would otherwise cover
@@ -46,6 +32,35 @@
   code {
     overflow-wrap: anywhere;
   }
+}
+
+.apim-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.apim-subheading {
+  font-size: var(--font-up-1);
+}
+
+.apim-small-heading {
+  font-size: var(--font-0);
+}
+
+.apim-list {
+  list-style: none;
+
+  &__row {
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--content-border-color);
+  }
+}
+
+.apim-select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
 }
 
 .apim-note {
@@ -248,7 +263,7 @@
   padding: var(--space-4);
   background: var(--tertiary-very-low);
 
-  ol {
+  &__steps {
     padding-inline-start: 1.5em;
   }
 
@@ -263,7 +278,7 @@
 }
 
 .apim-more {
-  summary {
+  &__summary {
     width: fit-content;
     padding: var(--space-1) 0;
     color: var(--d-link-color);
@@ -282,9 +297,7 @@
 }
 
 .apim-assistant {
-  p {
-    max-width: 48em;
-  }
+  max-width: 48em;
 
   &__address {
     display: flex;
@@ -318,14 +331,14 @@
   flex-direction: column;
   gap: var(--space-3);
 
-  ol {
+  &__steps {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
     list-style: none;
   }
 
-  li {
+  &__step {
     display: grid;
     grid-template-columns: auto 1fr;
     gap: var(--space-2);
@@ -338,13 +351,13 @@
     &.--done > .d-icon {
       color: var(--success);
     }
+  }
 
-    > div {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-2);
-      min-width: 0;
-    }
+  &__about {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
   }
 }
 
@@ -369,12 +382,6 @@
     max-height: none;
     padding: 0;
     background: none;
-  }
-
-  select {
-    width: auto;
-    max-width: 100%;
-    margin: 0;
   }
 
   &__form {
@@ -419,7 +426,7 @@
 }
 
 // Descriptions from Azure, which can have anything in them
-.apim-page .apim-prose {
+.apim-prose {
   max-width: 46em;
   overflow-wrap: anywhere;
 
@@ -457,25 +464,10 @@
 
 .apim-reference {
   margin-bottom: var(--space-8);
+  overflow-wrap: anywhere;
 
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  h1,
-  h2,
-  h3 {
-    overflow-wrap: anywhere;
-  }
-
-  h1 {
+  &__title {
     margin: 0;
-  }
-
-  h3 {
-    font-size: var(--font-up-1);
   }
 
   &__header {
@@ -492,33 +484,26 @@
   }
 }
 
-.apim-apis,
-.apim-endpoints ul,
-.apim-fields,
-.apim-topics {
-  list-style: none;
-}
-
 .apim-apis {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  list-style: none;
 }
 
 .apim-endpoints {
-  li {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-2) 0;
-    border-top: 1px solid var(--content-border-color);
-  }
-
-  h3 {
+  &__group {
     margin-bottom: var(--space-2);
   }
 
-  code {
+  &__endpoint {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+
+  &__path {
     padding: 0;
     background: none;
     color: inherit;
@@ -526,11 +511,6 @@
 }
 
 .apim-fields {
-  li {
-    padding: var(--space-3) 0;
-    border-top: 1px solid var(--content-border-color);
-  }
-
   &__name {
     padding: 0;
     background: none;
@@ -571,13 +551,12 @@
   }
 }
 
-.apim-topics li {
+.apim-topic {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 var(--space-6);
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--content-border-color);
+  padding-block: var(--space-2);
 }
 
 .apim-figures {
@@ -613,10 +592,6 @@
   padding-top: var(--space-5);
   border-top: 1px solid var(--content-border-color);
 
-  h2 {
-    font-size: var(--font-0);
-  }
-
   &__header {
     display: flex;
     flex-wrap: wrap;
@@ -643,20 +618,17 @@
   align-items: flex-start;
   gap: var(--space-3);
 
-  ul {
+  &__list {
     width: 100%;
-    list-style: none;
   }
 
-  li {
+  &__problem {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: var(--space-1) var(--space-6);
-    padding: var(--space-3) 0;
-    border-top: 1px solid var(--content-border-color);
   }
 
-  p {
+  &__advice {
     grid-column: 1 / -1;
     max-width: 46em;
   }
@@ -699,10 +671,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-
-  ul {
-    list-style: none;
-  }
 }
 
 .apim-plan {
@@ -711,8 +679,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3) var(--space-6);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--content-border-color);
+  padding-block: var(--space-4);
 
   &__about {
     flex: 1 1 18em;
@@ -725,7 +692,7 @@
 }
 
 .apim-reports {
-  legend {
+  &__question {
     margin-bottom: var(--space-1);
     font-weight: bold;
   }
@@ -756,20 +723,17 @@
     align-items: center;
     gap: var(--space-2);
     padding-top: var(--space-4);
+  }
 
-    h4,
-    p,
-    ul {
-      flex-basis: 100%;
-    }
+  &__line {
+    flex-basis: 100%;
+  }
 
-    > ul > li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: var(--space-2) 0;
-      border-top: 1px solid var(--content-border-color);
-    }
+  &__address {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--space-2);
   }
 
   &__mailbox {
@@ -789,10 +753,6 @@
     align-items: center;
     gap: var(--space-2) var(--space-4);
 
-    h1 {
-      margin: 0;
-    }
-
     .apim-actions {
       margin-inline-start: auto;
 
@@ -802,70 +762,43 @@
     }
   }
 
+  &__heading {
+    margin: 0;
+  }
+
   .horizontal-overflow-nav {
     border-bottom: 1px solid var(--content-border-color);
   }
 }
 
-.apim-dashboard {
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .alert {
-    margin: 0;
-
-    // Azure's error messages have long IDs in them
-    overflow-wrap: anywhere;
-  }
+// Azure's error messages have long IDs in them
+.apim-dashboard .alert {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .apim-attention {
   container: apim-attention / inline-size;
 
-  ul {
-    list-style: none;
-  }
-
-  li {
+  &__key {
     display: grid;
     grid-template-columns: minmax(10em, 1fr) 12em 2fr;
     gap: var(--space-1) var(--space-6);
-    padding: var(--space-3) 0;
-    border-top: 1px solid var(--content-border-color);
-  }
-}
 
-@include container.until(md, apim-attention) {
-  .apim-attention li {
-    grid-template-columns: 1fr auto;
+    @include container.until(md, apim-attention) {
+      grid-template-columns: 1fr auto;
+    }
   }
 
-  .apim-attention__reason {
-    grid-column: 1 / -1;
+  &__reason {
+    @include container.until(md, apim-attention) {
+      grid-column: 1 / -1;
+    }
   }
 }
 
 .apim-follow-up {
   container: apim-follow-up / inline-size;
-
-  h3 {
-    font-size: var(--font-up-1);
-  }
-
-  section ul {
-    list-style: none;
-  }
-
-  section li {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
-    gap: var(--space-3) var(--space-6);
-    padding: var(--space-4) 0;
-    border-top: 1px solid var(--content-border-color);
-  }
 
   &__group {
     display: flex;
@@ -874,10 +807,10 @@
     &:not(:last-child) {
       margin-bottom: var(--space-4);
     }
+  }
 
-    ul {
-      margin-top: var(--space-3);
-    }
+  &__list {
+    margin-top: var(--space-3);
   }
 
   &__who,
@@ -888,19 +821,26 @@
     gap: var(--space-2);
   }
 
-  &__why p {
+  &__why {
     max-width: 46em;
-  }
-
-  section .apim-who-pays__list li {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 16em;
   }
 }
 
-@include container.until(md, apim-follow-up) {
-  .apim-follow-up section li,
-  .apim-follow-up section .apim-who-pays__list li {
+.apim-follow-up__customer,
+.apim-who-pays__customer {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  gap: var(--space-3) var(--space-6);
+  padding-block: var(--space-4);
+
+  @include container.until(md, apim-follow-up) {
     grid-template-columns: 1fr;
+  }
+}
+
+.apim-who-pays__customer {
+  @include container.from(md, apim-follow-up) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 16em;
   }
 }
 
@@ -916,12 +856,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-
-  select {
-    width: auto;
-    max-width: 100%;
-    margin: 0;
-  }
 }
 
 .apim-quote,
@@ -1104,6 +1038,11 @@
     box-sizing: border-box;
   }
 
+  // User cards add their own
+  p {
+    margin: 0;
+  }
+
   &__header {
     display: flex;
     flex-wrap: wrap;
@@ -1112,18 +1051,14 @@
     gap: 0 var(--space-4);
   }
 
-  h2 {
-    font-size: var(--font-0);
-  }
-
-  ul {
+  &__keys {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     list-style: none;
   }
 
-  li {
+  &__key {
     display: grid;
     grid-template-columns: 3fr 3fr 4fr;
     gap: 0 var(--space-6);
@@ -1131,7 +1066,7 @@
 
   // Shorter, so there's room for what they've written
   @include container.until(sm, apim-customer-summary) {
-    li {
+    &__key {
       grid-template-columns: 1fr;
     }
 
@@ -1142,7 +1077,7 @@
       gap: 0 var(--space-2);
     }
 
-    &__usage p {
+    &__figure {
       display: inline;
     }
   }
@@ -1164,18 +1099,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
+  }
 
-    label {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      margin: 0;
-    }
-
-    select {
-      width: auto;
-      margin: 0;
-    }
+  &__choice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
   }
 
   &__bars {
@@ -1210,14 +1140,13 @@
     border-top: 1px solid var(--content-border-color);
   }
 
-  th,
-  td {
+  :where(th, td) {
     padding: var(--space-2);
     font-weight: normal;
     text-align: start;
   }
 
-  thead th {
+  :where(thead th) {
     color: var(--primary-high);
     vertical-align: bottom;
   }
@@ -1229,13 +1158,12 @@
     }
   }
 
-  .--calls,
-  .--count {
+  &__number {
     text-align: end;
     font-variant-numeric: tabular-nums;
   }
 
-  .--bar {
+  &__bar-cell {
     width: 30%;
   }
 
@@ -1247,12 +1175,11 @@
   @include viewport.until(sm) {
     font-size: var(--font-down-1);
 
-    th,
-    td {
+    :where(th, td) {
       padding-inline: var(--space-1);
     }
 
-    .--bar {
+    &__bar-cell {
       width: 0;
       padding: 0;
     }
@@ -1267,8 +1194,7 @@
     border-collapse: collapse;
   }
 
-  th,
-  td {
+  :where(th, td) {
     padding: var(--space-1) var(--space-6) var(--space-1) 0;
     color: var(--primary);
     font-weight: normal;
@@ -1276,7 +1202,7 @@
     vertical-align: top;
   }
 
-  thead th {
+  :where(thead th) {
     color: var(--primary-high);
     vertical-align: bottom;
   }
@@ -1291,7 +1217,7 @@
     font-weight: bold;
   }
 
-  .--calls {
+  &__number {
     text-align: end;
     font-variant-numeric: tabular-nums;
   }
@@ -1299,8 +1225,7 @@
   @include viewport.until(sm) {
     font-size: var(--font-down-1);
 
-    th,
-    td {
+    :where(th, td) {
       padding-inline-end: var(--space-3);
     }
   }
@@ -1581,15 +1506,11 @@
 }
 
 .apim-contact-customers-modal {
-  * + section {
+  &__section:not(:first-child) {
     margin-top: var(--space-6);
   }
 
-  h2 {
-    font-size: var(--font-up-1);
-  }
-
-  ul {
+  &__list {
     columns: 16em;
     margin: var(--space-2) 0 0;
     list-style: none;
@@ -1602,18 +1523,14 @@
   flex-direction: column;
   gap: var(--space-3);
 
-  h2 {
-    font-size: var(--font-0);
-  }
-
-  > ul {
+  &__list {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     list-style: none;
   }
 
-  > ul > li {
+  &__note {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;

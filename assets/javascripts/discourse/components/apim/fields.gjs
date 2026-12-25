@@ -23,9 +23,9 @@ function describe(field) {
 
 // Parameters, or what's in a request or response
 export default <template>
-  <ul class="apim-fields">
+  <ul class="apim-list apim-fields">
     {{#each @fields as |field|}}
-      <li>
+      <li class="apim-list__row">
         <code class="apim-fields__name">{{#if field.within}}<span
               class="apim-fields__within"
             >{{field.within}}.</span>{{/if}}{{field.name}}</code>

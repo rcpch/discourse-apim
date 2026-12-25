@@ -134,9 +134,9 @@ export default class ApimPlans extends Component {
         <p>{{this.intro}}</p>
       {{/if}}
 
-      <ul>
+      <ul class="apim-list">
         {{#each @plans as |plan|}}
-          <li class="apim-plan" data-plan={{plan.id}}>
+          <li class="apim-list__row apim-plan" data-plan={{plan.id}}>
             <div class="apim-plan__about">
               <h4>{{plan.name}}</h4>
               {{#if plan.description}}

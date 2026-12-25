@@ -172,8 +172,8 @@ export default class ApimReportSettings extends Component {
 
         {{#if this.sendsReports}}
           <div class="apim-reports__launch">
-            <h4>{{t "reports.launch"}}</h4>
-            <p>{{this.launchText}}</p>
+            <h4 class="apim-reports__line">{{t "reports.launch"}}</h4>
+            <p class="apim-reports__line">{{this.launchText}}</p>
             <DButton
               class="btn-default"
               @action={{this.toggleLaunch}}
@@ -191,12 +191,12 @@ export default class ApimReportSettings extends Component {
 
       {{#if @owner.is_group}}
         <div class="apim-reports__mailboxes">
-          <h4>{{t "reports.mailboxes"}}</h4>
-          <p>{{t "reports.mailboxes_about"}}</p>
+          <h4 class="apim-reports__line">{{t "reports.mailboxes"}}</h4>
+          <p class="apim-reports__line">{{t "reports.mailboxes_about"}}</p>
           {{#if @reports.mailboxes}}
-            <ul>
+            <ul class="apim-list apim-reports__line">
               {{#each @reports.mailboxes as |mailbox|}}
-                <li>
+                <li class="apim-list__row apim-reports__address">
                   <span class="apim-reports__mailbox">
                     {{mailbox.email}}
                     <span class="apim-note">

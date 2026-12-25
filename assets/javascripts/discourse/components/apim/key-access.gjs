@@ -72,7 +72,7 @@ export default class ApimKeyAccess extends Component {
 
       {{#if @apiKey.apis}}
         <details class="apim-more">
-          <summary>{{t "connect.title"}}</summary>
+          <summary class="apim-more__summary">{{t "connect.title"}}</summary>
           {{#each @apiKey.apis as |api|}}
             <h4><a href={{getURL api.path}}>{{api.name}}</a></h4>
             <ApimConnection @api={{api}} />

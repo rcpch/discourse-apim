@@ -216,7 +216,7 @@ export default class ApimCustomerHealth extends Component {
         {{/if}}
       </ApimStaffHeader>
 
-      <section>
+      <section class="apim-section">
         <div>
           <h2>{{t "health.title"}}</h2>
           {{#if this.data.organisations}}

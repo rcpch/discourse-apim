@@ -217,8 +217,8 @@ export default class ApimContactCustomers extends Component {
           {{/if}}
 
           {{#if this.contacts.emails}}
-            <section>
-              <h2>{{t "contact_customers.email"}}</h2>
+            <section class="apim-contact-customers-modal__section">
+              <h2 class="apim-subheading">{{t "contact_customers.email"}}</h2>
               <p>{{t "contact_customers.email_about"}}</p>
               <DCopyButton
                 @copyClass="btn-default"
@@ -227,8 +227,10 @@ export default class ApimContactCustomers extends Component {
                 @value={{this.addresses}}
               />
               <details class="apim-more">
-                <summary>{{t "contact_customers.show_addresses"}}</summary>
-                <ul>
+                <summary class="apim-more__summary">{{t
+                    "contact_customers.show_addresses"
+                  }}</summary>
+                <ul class="apim-contact-customers-modal__list">
                   {{#each this.contacts.emails as |email|}}
                     <li>{{email}}</li>
                   {{/each}}
@@ -238,10 +240,10 @@ export default class ApimContactCustomers extends Component {
           {{/if}}
 
           {{#if this.contacts.unreachable}}
-            <section>
-              <h2>{{this.unreachable}}</h2>
+            <section class="apim-contact-customers-modal__section">
+              <h2 class="apim-subheading">{{this.unreachable}}</h2>
               <p>{{t "contact_customers.unreachable_about"}}</p>
-              <ul>
+              <ul class="apim-contact-customers-modal__list">
                 {{#each this.contacts.unreachable as |customer|}}
                   <li>{{customer}}</li>
                 {{/each}}

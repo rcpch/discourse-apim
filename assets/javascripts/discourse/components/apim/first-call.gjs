@@ -7,9 +7,9 @@ import { ago, t } from "../../lib/apim.js";
 import ApimRequest from "./request.gjs";
 
 const Step = <template>
-  <li class={{if @done "--done"}}>
+  <li class="apim-first-call__step {{if @done '--done'}}">
     {{dIcon (if @done "circle-check" "far-circle")}}
-    <div>
+    <div class="apim-first-call__about">
       <p>
         {{@title}}
         {{#if @done}}
@@ -60,7 +60,7 @@ export default class ApimFirstCall extends Component {
   <template>
     <div class="apim-first-call">
       <h4>{{t "first_call.title"}}</h4>
-      <ol>
+      <ol class="apim-first-call__steps">
         <Step @done={{true}} @title={{t "first_call.get_key"}} />
         <Step
           @done={{or this.sentHere this.arrived}}

@@ -126,7 +126,7 @@ export default class ApimKeySecret extends Component {
     {{#if this.replacing}}
       <div class="apim-replacing">
         <h4 id={{this.replacingId}} tabindex="-1">{{t "replace.title"}}</h4>
-        <ol>
+        <ol class="apim-replacing__steps">
           <li>{{t "replace.step_1"}}</li>
           <li>{{t "replace.step_2"}}</li>
           <li>{{t "replace.step_3"}} {{t "replace.both_work"}}</li>
