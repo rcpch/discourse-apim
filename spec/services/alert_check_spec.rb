@@ -182,7 +182,7 @@ RSpec.describe DiscourseApim::AlertCheck do
         "b" => "errors",
         "c" => "errors",
       )
-      expect(DiscourseApim::Alert.first.details).to include("api" => "Growth API")
+      expect(keys.first.alerts.sole.details).to include("api" => "Growth API")
 
       DiscourseApim::Alert.delete_all
       SiteSetting.discourse_apim_show_api_problems = false
