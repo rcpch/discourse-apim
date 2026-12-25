@@ -15,6 +15,7 @@ const removeLabel = (mailbox) =>
   t("reports.mailbox_remove", { email: mailbox.email });
 
 export default class ApimReportSettings extends Component {
+  @service a11y;
   @service siteSettings;
 
   @tracked saved = false;
@@ -92,6 +93,7 @@ export default class ApimReportSettings extends Component {
     if (reports) {
       this.args.onUpdate(reports);
       this.saved = true;
+      this.a11y.announce(t("reports.saved"));
     }
 
     return reports;
@@ -116,6 +118,10 @@ export default class ApimReportSettings extends Component {
       this.exampleStatus = (await this.request("/example", "POST"))
         ? t("reports.example_sent", { email: this.args.reports.email })
         : null;
+
+      if (this.exampleStatus) {
+        this.a11y.announce(this.exampleStatus);
+      }
     });
   }
 
@@ -147,7 +153,7 @@ export default class ApimReportSettings extends Component {
     <section class="apim-reports">
       <div class="apim-reports__header">
         <h3>{{t "reports.title"}}</h3>
-        <span class="apim-saved" role="status">
+        <span class="apim-saved">
           {{#if this.saved}}{{dIcon "check"}} {{t "reports.saved"}}{{/if}}
         </span>
       </div>
@@ -178,7 +184,7 @@ export default class ApimReportSettings extends Component {
               @action={{this.sendExample}}
               @label="discourse_apim.reports.example"
             />
-            <span role="status">{{this.exampleStatus}}</span>
+            <span>{{this.exampleStatus}}</span>
           </div>
         {{/if}}
       {{/if}}

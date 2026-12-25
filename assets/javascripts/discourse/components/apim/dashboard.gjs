@@ -37,6 +37,7 @@ import ApimUsageChart from "./usage-chart.gjs";
 const CHANNEL = "/apim/dashboard";
 
 export default class ApimDashboard extends Component {
+  @service a11y;
   @service messageBus;
   @service modal;
   @service siteSettings;
@@ -146,7 +147,16 @@ export default class ApimDashboard extends Component {
   @action
   async reload() {
     try {
+      const { error, widespreadNote } = this;
       this.newData = await ajax("/apim/dashboard.json");
+
+      if (this.error && this.error !== error) {
+        this.a11y.announce(this.error, "assertive");
+      }
+
+      if (this.widespreadNote && this.widespreadNote !== widespreadNote) {
+        this.a11y.announce(this.widespreadNote);
+      }
     } catch {
       // There'll be another update in a few minutes
     } finally {
@@ -274,12 +284,8 @@ export default class ApimDashboard extends Component {
         {{/if}}
       </ApimStaffHeader>
 
-      <DFlashMessage role="alert" @flash={{this.error}} @type="error" />
-      <DFlashMessage
-        role="status"
-        @flash={{this.widespreadNote}}
-        @type="warning"
-      />
+      <DFlashMessage @flash={{this.error}} @type="error" />
+      <DFlashMessage @flash={{this.widespreadNote}} @type="warning" />
       {{#if this.reportsNote}}
         <p class="apim-note">{{this.reportsNote}}</p>
       {{/if}}

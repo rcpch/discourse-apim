@@ -1,6 +1,7 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
 import { action } from "@ember/object";
+import { service } from "@ember/service";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import dIcon from "discourse/ui-kit/helpers/d-icon";
 import { describeUnset, t } from "../../lib/apim.js";
@@ -8,6 +9,8 @@ import ApimAgreedSelect from "./agreed-select.gjs";
 
 // What one customer has agreed to, saved as soon as it's chosen
 export default class ApimAgreement extends Component {
+  @service a11y;
+
   @tracked choice = null;
   @tracked saving = false;
   @tracked saved = false;
@@ -29,6 +32,7 @@ export default class ApimAgreement extends Component {
     try {
       await this.args.onChoose(this.args.apiKey, choice);
       this.saved = true;
+      this.a11y.announce(t("reports.saved"));
     } catch (error) {
       popupAjaxError(error);
     } finally {
@@ -44,7 +48,7 @@ export default class ApimAgreement extends Component {
         @unset={{describeUnset @apiKey.plan_agreed}}
         @value={{this.value}}
       />
-      <span class="apim-saved" role="status">
+      <span class="apim-saved">
         {{#if this.saved}}{{dIcon "check"}} {{t "reports.saved"}}{{/if}}
       </span>
     </div>

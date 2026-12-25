@@ -75,8 +75,8 @@ export default class ApimOwnerPage extends Component {
 
   <template>
     <div class="apim-page">
-      <DFlashMessage role="status" @flash={{this.notReady}} @type="info" />
-      <DFlashMessage role="status" @flash={{this.outOfDate}} @type="warning" />
+      <DFlashMessage @flash={{this.notReady}} @type="info" />
+      <DFlashMessage @flash={{this.outOfDate}} @type="warning" />
 
       {{#each this.data.keys key="id" as |apiKey|}}
         <ApimKeyCard
