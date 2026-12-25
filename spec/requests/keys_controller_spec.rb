@@ -105,7 +105,7 @@ RSpec.describe DiscourseApim::KeysController do
 
       expect(references(newcomer)).to be_empty
       expect(references(jane)).to eq(["free-#{old_id}"])
-      expect(AzureUserId.find(newcomer)).to be_nil
+      expect(DiscourseApim::AzureUserId.find(newcomer)).to be_nil
     end
 
     it "doesn't match an address that hasn't been verified" do

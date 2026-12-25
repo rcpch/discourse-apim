@@ -103,7 +103,7 @@ module DiscourseApim
         render json: try_it.run
       rescue TryIt::Invalid => e
         render_json_error(e.message)
-      rescue AzureAPIMError => e
+      rescue AzureApim::Error => e
         Rails.logger.error("discourse-apim: #{e.message}")
         render_json_error(I18n.t("discourse_apim.errors.azure"), status: 502)
       end
@@ -129,7 +129,7 @@ module DiscourseApim
       raise Discourse::InvalidParameters.new(:id) if !@key.replacing_since
 
       old = @key.active_slot
-      AzureAPIM.instance.replace_key(sid: @key.azure_id, slot: old)
+      AzureApim.instance.replace_key(sid: @key.azure_id, slot: old)
       @key.finish_replacing
       audit("key_replaced", @key, turned_off: old)
       TeamNotice.tell("replaced_by", @key, by: current_user)
@@ -199,7 +199,7 @@ module DiscourseApim
     end
 
     def show_secrets(action)
-      secrets = AzureAPIM.instance.show_api_keys(sid: @key.azure_id)
+      secrets = AzureApim.instance.show_api_keys(sid: @key.azure_id)
       @key.remember(secrets)
       audit(action, @key)
 

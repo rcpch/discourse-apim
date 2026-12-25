@@ -23,7 +23,7 @@ module DiscourseApim
     end
 
     def refresh
-      ::Jobs.enqueue(::Jobs::DiscourseApimSync)
+      ::Jobs.enqueue(::Jobs::DiscourseApim::Sync)
 
       head :no_content
     end

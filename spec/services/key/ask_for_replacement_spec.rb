@@ -100,8 +100,8 @@ RSpec.describe DiscourseApim::Key::AskForReplacement do
       end
 
       it "asks its owner" do
-        expect { result }.to change { Jobs::DiscourseApimMessageOwner.jobs.size }.by(1)
-        expect(Jobs::DiscourseApimMessageOwner.jobs.last["args"].first).to include(
+        expect { result }.to change { Jobs::DiscourseApim::MessageOwner.jobs.size }.by(1)
+        expect(Jobs::DiscourseApim::MessageOwner.jobs.last["args"].first).to include(
           "about" => "replacement_due",
           "key_id" => clinic_key.id,
           "notice_id" => notice.id,
@@ -129,7 +129,7 @@ RSpec.describe DiscourseApim::Key::AskForReplacement do
       end
 
       it "asks them again, with the new date and reason" do
-        expect { result }.to change { Jobs::DiscourseApimMessageOwner.jobs.size }.by(1)
+        expect { result }.to change { Jobs::DiscourseApim::MessageOwner.jobs.size }.by(1)
         expect(notice).to have_attributes(due_on: Date.new(2027, 1, 22), reason:)
       end
     end

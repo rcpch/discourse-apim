@@ -7,7 +7,7 @@ module DiscourseApim
     before_action :ensure_logged_in
     before_action :ensure_configured
 
-    rescue_from AzureAPIMError do |error|
+    rescue_from AzureApim::Error do |error|
       Rails.logger.error("discourse-apim: #{error.message}")
       render_json_error(I18n.t("discourse_apim.errors.azure"), status: 502)
     end

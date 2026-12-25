@@ -69,7 +69,7 @@ module DiscourseApim
         PluginStore.remove(STORE, "last_error")
       end
       true
-    rescue AzureAPIMError => e
+    rescue AzureApim::Error => e
       Rails.logger.warn("discourse-apim: could not update from Azure: #{e.message}")
       PluginStore.set(STORE, "last_error", e.message.truncate(500))
       false
@@ -103,7 +103,7 @@ module DiscourseApim
     end
     private_class_method :calls_and_seconds
 
-    def initialize(azure: AzureAPIM.instance, now: Time.now.utc)
+    def initialize(azure: AzureApim.instance, now: Time.now.utc)
       @azure = azure
       @now = now.utc
     end
@@ -133,7 +133,7 @@ module DiscourseApim
       subscriptions = @azure.list_subscriptions
       # More likely a fault than everyone leaving at once, and we'd forget who owns each key
       if subscriptions.empty? && Key.exists?
-        raise AzureAPIMError.new("Azure says there are no subscriptions")
+        raise AzureApim::Error.new("Azure says there are no subscriptions")
       end
 
       # Or move one to another plan or turn one off, and the answer would have how it was before
@@ -183,7 +183,7 @@ module DiscourseApim
 
       begin
         usage_from_logs
-      rescue AzureLogsError => e
+      rescue AzureApim::LogsError => e
         usage_from_reports(e)
       end
 
@@ -236,7 +236,7 @@ module DiscourseApim
       PluginStore.set(STORE, "logs_problem", problem.message)
 
       fetch_api_reports
-    rescue AzureAPIMError => e
+    rescue AzureApim::Error => e
       Rails.logger.warn("discourse-apim: could not read Azure's reports: #{e.message}")
       # They won't be there for ever, so say what to do about the logs
       raise problem
@@ -424,7 +424,7 @@ module DiscourseApim
         next if (api["properties"]["type"] || "http") != "http"
 
         store_definition(api["name"], @azure.api_definition(api: api["name"]))
-      rescue AzureAPIMError => e
+      rescue AzureApim::Error => e
         Rails.logger.warn("discourse-apim: no definition for #{api["name"]}: #{e.message}")
       end
 

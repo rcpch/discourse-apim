@@ -68,9 +68,11 @@ RSpec.describe DiscourseApim::Key::MoveToPlan do
     end
 
     context "when Azure won't move it" do
-      before { azure.stubs(:move_subscription).raises(AzureAPIMError.new("Not now")) }
+      before do
+        azure.stubs(:move_subscription).raises(DiscourseApim::AzureApim::Error.new("Not now"))
+      end
 
-      it { is_expected.to fail_with_exception(AzureAPIMError) }
+      it { is_expected.to fail_with_exception(DiscourseApim::AzureApim::Error) }
 
       it "leaves it as it is" do
         expect { result }.not_to change { clinic_key.reload.attributes }

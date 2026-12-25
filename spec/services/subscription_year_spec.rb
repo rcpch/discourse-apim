@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
-require_relative "../../services/subscription_year"
-
-RSpec.describe SubscriptionYear do
+RSpec.describe DiscourseApim::SubscriptionYear do
   def period(created, now)
-    SubscriptionYear.current_period(created_at: Time.utc(*created), now: Time.utc(*now))
+    DiscourseApim::SubscriptionYear.current_period(
+      created_at: Time.utc(*created),
+      now: Time.utc(*now),
+    )
   end
 
   it "starts at creation during the first year" do

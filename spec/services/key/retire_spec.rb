@@ -74,16 +74,20 @@ RSpec.describe DiscourseApim::Key::Retire do
     end
 
     context "when Azure won't turn it off" do
-      before { azure.stubs(:change_subscription_state).raises(AzureAPIMError.new("Not now")) }
+      before do
+        azure.stubs(:change_subscription_state).raises(
+          DiscourseApim::AzureApim::Error.new("Not now"),
+        )
+      end
 
-      it { is_expected.to fail_with_exception(AzureAPIMError) }
+      it { is_expected.to fail_with_exception(DiscourseApim::AzureApim::Error) }
 
       it "changes nothing, and tells nobody" do
         expect { result }.not_to change {
           [clinic_key.reload.attributes, idle_check.reload.attributes]
         }
         expect(DiscourseApim::OwnerNotice.count).to eq(0)
-        expect(Jobs::DiscourseApimMessageOwner.jobs).to be_empty
+        expect(Jobs::DiscourseApim::MessageOwner.jobs).to be_empty
         expect(colleague.notifications).to be_empty
       end
     end
@@ -117,7 +121,7 @@ RSpec.describe DiscourseApim::Key::Retire do
       it "tells them how to turn it back on, as somebody else in a group might need it" do
         result
 
-        expect(Jobs::DiscourseApimMessageOwner.jobs.sole["args"].first).to include(
+        expect(Jobs::DiscourseApim::MessageOwner.jobs.sole["args"].first).to include(
           "about" => "retired",
           "key_id" => clinic_key.id,
           "notice_id" => notice.id,
@@ -161,8 +165,8 @@ RSpec.describe DiscourseApim::Key::Retire do
       it "tells them by email" do
         result
 
-        expect(Jobs::DiscourseApimMessageOwner.jobs).to be_empty
-        expect(Jobs::DiscourseApimEmailRetired.jobs.sole["args"].first).to include(
+        expect(Jobs::DiscourseApim::MessageOwner.jobs).to be_empty
+        expect(Jobs::DiscourseApim::EmailRetired.jobs.sole["args"].first).to include(
           "idle_check_id" => idle_check.id,
         )
       end
@@ -171,8 +175,8 @@ RSpec.describe DiscourseApim::Key::Retire do
         clinic_key.update!(user: acting_user)
         result
 
-        expect(Jobs::DiscourseApimEmailRetired.jobs.size).to eq(1)
-        expect(Jobs::DiscourseApimMessageOwner.jobs.sole["args"].first).to include(
+        expect(Jobs::DiscourseApim::EmailRetired.jobs.size).to eq(1)
+        expect(Jobs::DiscourseApim::MessageOwner.jobs.sole["args"].first).to include(
           "about" => "retired",
         )
       end
@@ -203,7 +207,7 @@ RSpec.describe DiscourseApim::Key::Retire do
         it "tells its owner, but not your team, who are told about all of them together" do
           result
 
-          expect(Jobs::DiscourseApimMessageOwner.jobs.sole["args"].first).to include(
+          expect(Jobs::DiscourseApim::MessageOwner.jobs.sole["args"].first).to include(
             "about" => "retired",
           )
           expect(colleague.notifications).to be_empty

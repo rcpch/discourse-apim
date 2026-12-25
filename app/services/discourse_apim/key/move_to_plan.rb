@@ -24,7 +24,7 @@ module DiscourseApim
       policy :can_still_call_everything
       model :old_name
 
-      try(AzureAPIMError) { step :move_in_azure }
+      try(AzureApim::Error) { step :move_in_azure }
 
       step :move_here
       step :log
@@ -63,7 +63,7 @@ module DiscourseApim
     end
 
     def move_in_azure(key:, plan:)
-      AzureAPIM.instance.move_subscription(sid: key.azure_id, product: plan.azure_id)
+      AzureApim.instance.move_subscription(sid: key.azure_id, product: plan.azure_id)
     end
 
     # Its own guide was for the plan it was on. So was what's been agreed about paying, if your

@@ -33,8 +33,8 @@ module DiscourseApim
 
     # It could have been replaced in Azure since we last looked, or deleted
     def read_again(key:)
-      key.remember(AzureAPIM.instance.show_api_keys(sid: key.azure_id))
-    rescue AzureAPIMError => e
+      key.remember(AzureApim.instance.show_api_keys(sid: key.azure_id))
+    rescue AzureApim::Error => e
       raise if e.code != "ResourceNotFound"
       key.update!(fingerprints: [])
     end
@@ -56,7 +56,7 @@ module DiscourseApim
     end
 
     def check_every_key
-      Jobs.enqueue(Jobs::DiscourseApimCheckKeys)
+      Jobs.enqueue(Jobs::DiscourseApim::CheckKeys)
     end
   end
 end

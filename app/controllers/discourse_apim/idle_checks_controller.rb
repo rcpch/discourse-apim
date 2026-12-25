@@ -29,7 +29,7 @@ module DiscourseApim
         on_failed_policy(:can_answer) { raise Discourse::NotFound }
         on_failed_policy(:can_still_answer) { render_problem(:nothing_to_answer) }
         on_failed_policy(:still_waiting) { render_problem(:nothing_to_answer) }
-        on_exceptions(AzureAPIMError) { |error| raise error }
+        on_exceptions(AzureApim::Error) { |error| raise error }
         on_failure { render json: failed_json, status: :unprocessable_entity }
       end
     end

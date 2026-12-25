@@ -67,7 +67,7 @@ class ReviewableApimPlanRequest < Reviewable
       on_failed_policy(:can_still_call_everything) do
         result.errors.add(:base, problem("plan_covers_less", plan:))
       end
-      on_exceptions(AzureAPIMError) do |error|
+      on_exceptions(DiscourseApim::AzureApim::Error) do |error|
         result.errors.add(:base, problem("not_moved", error: error.message))
       end
       on_failure { raise Discourse::InvalidAccess }

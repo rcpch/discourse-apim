@@ -6,7 +6,7 @@ module DiscourseApim
     # message is anything your team wants to add
     def self.enqueue(idle_checks, message)
       idle_check = idle_checks.first
-      job = Jobs::DiscourseApimAskIfNeeded
+      job = Jobs::DiscourseApim::AskIfNeeded
       args = { token: idle_check.token, message: }
       return Jobs.enqueue(job, **args) if idle_check.email
 

@@ -108,7 +108,7 @@ RSpec.describe "API dashboard" do
   it "shows customers without figures when it can't get any" do
     DiscourseApim::Sync.start_afresh
     hide_logs("Turn on the logs")
-    azure.stubs(:reported_history).raises(AzureAPIMError.new("Retired"))
+    azure.stubs(:reported_history).raises(DiscourseApim::AzureApim::Error.new("Retired"))
     DiscourseApim::Sync.run
     sign_in(admin)
 

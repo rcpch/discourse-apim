@@ -11,7 +11,7 @@ module DiscourseApim
 
       enqueue_for(
         key.owner,
-        Jobs::DiscourseApimMessageOwner,
+        Jobs::DiscourseApim::MessageOwner,
         about:,
         key_id: key.id,
         notice_id: notice&.id,

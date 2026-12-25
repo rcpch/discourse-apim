@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
-RSpec.describe AzureAPIM do
-  let(:apim) { AzureAPIM.new(service_name: "s", subscription_id: "1", resource_group_name: "g") }
+RSpec.describe DiscourseApim::AzureApim do
+  let(:apim) do
+    DiscourseApim::AzureApim.new(service_name: "s", subscription_id: "1", resource_group_name: "g")
+  end
 
   before { apim.stubs(:get_access_token).returns("token") }
 

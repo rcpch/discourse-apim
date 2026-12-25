@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../support/fake_azure"
+require_relative "../../support/fake_azure"
 
-RSpec.describe Jobs::DiscourseApimCheckKeys do
+RSpec.describe Jobs::DiscourseApim::CheckKeys do
   subject(:job) { described_class.new }
 
   fab!(:team, :group)
@@ -26,7 +26,7 @@ RSpec.describe Jobs::DiscourseApimCheckKeys do
   end
 
   it "says if Azure isn't working" do
-    azure.stubs(:show_api_keys).raises(AzureAPIMError.new("Azure is down"))
+    azure.stubs(:show_api_keys).raises(DiscourseApim::AzureApim::Error.new("Azure is down"))
 
     expect(message.data).to eq(worked: false)
   end

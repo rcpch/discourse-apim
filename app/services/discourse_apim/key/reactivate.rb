@@ -14,7 +14,7 @@ module DiscourseApim
     model :key
     policy :key_is_suspended
 
-    try(AzureAPIMError) { step :reactivate_in_azure }
+    try(AzureApim::Error) { step :reactivate_in_azure }
 
     transaction do
       only_if(:turned_off_as_unused) { step :keep }
@@ -42,7 +42,7 @@ module DiscourseApim
     end
 
     def reactivate_in_azure(key:)
-      AzureAPIM.instance.change_subscription_state(sid: key.azure_id, state: "active")
+      AzureApim.instance.change_subscription_state(sid: key.azure_id, state: "active")
     end
 
     def turned_off_as_unused(key:)

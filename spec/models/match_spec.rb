@@ -35,7 +35,7 @@ RSpec.describe DiscourseApim::Match do
   it "keeps what it has if Azure can't, and leaves it until tomorrow" do
     described_class.update_from_azure
     freeze_time 1.day.from_now
-    azure.expects(:matching_keys).once.raises(AzureAPIMError.new("Too busy"))
+    azure.expects(:matching_keys).once.raises(DiscourseApim::AzureApim::Error.new("Too busy"))
 
     2.times { expect(described_class.update_from_azure).to eq(false) }
     expect(matches.size).to eq(1)
@@ -43,20 +43,20 @@ RSpec.describe DiscourseApim::Match do
 
   it "is only part of the regular update while a site has it turned on" do
     azure.expects(:matching_keys).never
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
     expect(matches).to be_empty
 
     azure.unstub(:matching_keys)
     SiteSetting.discourse_apim_compare_callers = true
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
     expect(matches.size).to eq(1)
 
     SiteSetting.discourse_apim_compare_callers = false
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
     expect(matches).to be_empty
 
     SiteSetting.discourse_apim_compare_callers = true
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
     expect(matches.size).to eq(1)
   end
 end

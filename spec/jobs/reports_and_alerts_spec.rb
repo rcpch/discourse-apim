@@ -29,7 +29,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
 
   def run_reports
     ActionMailer::Base.deliveries.clear
-    Jobs::DiscourseApimScheduleReports.new.execute({})
+    Jobs::DiscourseApim::ScheduleReports.new.execute({})
     ActionMailer::Base.deliveries.dup
   end
 
@@ -239,7 +239,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
 
   it "sends alerts by email and notification" do
     azure.record(sid, 1.minute.ago, success: 240)
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
 
     notification = jane.notifications.sole
     expect(notification.notification_type).to eq(DiscourseApim::NOTIFICATION_TYPE)
@@ -248,7 +248,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
     expect(email.subject).to match(/API limit reached|% of your API limit used/)
 
     ActionMailer::Base.deliveries.clear
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
     expect(ActionMailer::Base.deliveries).to be_empty
   end
 
@@ -278,7 +278,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
     SiteSetting.discourse_apim_team_group = team.id
     SiteSetting.discourse_apim_dashboard_groups = team.id.to_s
     30.times { azure.record(sid, 1.minute.ago, failed: 1) }
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
 
     expect(team.users.sole.notifications.map(&:data_hash)).to eq(
       [{ "kind" => "team.api_failing", "api" => "Growth API", "path" => "/apim/api-health" }],
@@ -292,7 +292,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
     )
     DiscourseApim::Sync.any_instance.stubs(:catalogue_stale?).returns(false)
     azure.record(sid, 1.minute.ago, success: 240)
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
 
     email = ActionMailer::Base.deliveries.sole
     expect(email.subject).to include("You've passed your plan's guide of 200 API calls")
@@ -303,7 +303,7 @@ RSpec.describe "Sending reports and alerts", type: :job do
   it "doesn't send alerts to people who asked for nothing" do
     choose("never")
     azure.record(sid, 1.minute.ago, success: 240)
-    Jobs::DiscourseApimSync.new.execute({})
+    Jobs::DiscourseApim::Sync.new.execute({})
 
     expect(ActionMailer::Base.deliveries).to be_empty
     expect(jane.notifications).to be_empty

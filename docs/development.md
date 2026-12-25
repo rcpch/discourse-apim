@@ -57,9 +57,9 @@ Sites on the newest Discourse get whatever's on `live`. When a version such as 2
 
 | Path | What's there |
 | --- | --- |
-| `services/azure_apim.rb` | Every call to Azure |
+| `app/services/discourse_apim/azure_apim.rb` | Every call to Azure |
 | `app/services/discourse_apim/outside_request.rb` | Checks where a request is going before it's sent, for the calls above and `try_it.rb` |
-| `services/azure_user_id.rb` | Which Azure user belongs to which person or group |
+| `app/services/discourse_apim/azure_user_id.rb` | Which Azure user belongs to which person or group |
 | `app/services/discourse_apim/sync.rb` | Copies plans, API definitions, keys and usage into our tables, every 10 minutes |
 | `app/services/discourse_apim/owners.rb` | Works out who each key belongs to |
 | `app/services/discourse_apim/key/` | Invites people to have a key, gives it to them once they've joined, moves it to another plan if they ask, suspends or replaces it, asks if it's still needed, messages lots of customers at once, and works out whose key one is |
@@ -94,6 +94,7 @@ Sites on the newest Discourse get whatever's on `live`. When a version such as 2
 | `lib/discourse_apim/guardian_extension.rb` | Who can do what |
 | `lib/discourse_apim/mcp_tools.rb`, `mcp_tools/` | What people can have an AI assistant look up |
 | `assets/javascripts/discourse/` | The pages, with the code samples in `lib/samples.js` |
+| `app/jobs/` | What happens in the background, such as updating from Azure every 10 minutes and sending emails |
 | `config/locales/` | All the wording |
 
 [How it works](how-it-works.md) explains the rules behind them, and [roadmap.md](../roadmap.md) says what's planned.
@@ -104,7 +105,7 @@ Sites on the newest Discourse get whatever's on `live`. When a version such as 2
 - Never show raw request addresses. They can contain personal data, such as postcodes.
 - Never copy a caller's IP address from Azure's logs. If something depends on them, work it out in the query.
 - Never store or log what people send from a reference page, or what comes back, as that could be personal data too. Rails logs parameters, so the page sends it as plain text instead.
-- Keep calls to Azure in `services/azure_apim.rb`, so another gateway could be supported one day.
+- Keep calls to Azure in `app/services/discourse_apim/azure_apim.rb`, so another gateway could be supported one day.
 - Work out who owns a key by exact match. Azure is picky about characters in names, but replacing the ones it doesn't like can give two people the same name, and so the same keys. New Azure users are called `discourse-user-<ID>-<random>` for that reason.
 - Say what isn't known. If the logs don't go back far enough, leave a figure blank rather than showing zero.
 - Put wording in the locale files, and use Discourse's own components and colours, so pages suit any theme. If something's made of several translated pieces, put them together with `Joining`, or `joinSentences` and `joinList` in `lib/apim.js`, as not every language uses the same spaces and commas.

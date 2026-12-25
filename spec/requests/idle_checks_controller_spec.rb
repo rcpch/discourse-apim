@@ -152,7 +152,7 @@ RSpec.describe DiscourseApim::IdleChecksController do
 
     it "says what's wrong if it can't" do
       sign_in(jo)
-      azure.stubs(:change_subscription_state).raises(AzureAPIMError.new("Not now"))
+      azure.stubs(:change_subscription_state).raises(DiscourseApim::AzureApim::Error.new("Not now"))
       put path, params: { needed: false }
       expect_error(502)
 
@@ -187,7 +187,7 @@ RSpec.describe DiscourseApim::IdleChecksController do
     it "turns off the ones that nobody's answered about, and says how many" do
       sign_in(admin)
       expect_enqueued_with(
-        job: :discourse_apim_retire_keys,
+        job: Jobs::DiscourseApim::RetireKeys,
         args: {
           user_id: admin.id,
           key_ids: [clinic_key.id],

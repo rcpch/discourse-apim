@@ -53,7 +53,7 @@ module DiscourseApim
         on_failed_policy(:still_waiting) { render_problem(:nothing_to_answer) }
         on_failed_policy(:usage_is_up_to_date) { |policy| render_problem(policy.reason) }
         on_model_not_found(:replacement_request) { render_problem(:not_asked) }
-        on_exceptions(AzureAPIMError) { |error| raise error }
+        on_exceptions(AzureApim::Error) { |error| raise error }
         on_failure { render json: failed_json, status: :unprocessable_entity }
       end
     end

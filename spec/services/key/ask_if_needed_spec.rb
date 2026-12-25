@@ -45,7 +45,7 @@ RSpec.describe DiscourseApim::Key::AskIfNeeded do
     let(:key_ids) { [*clinic_keys, council_key].map(&:id) }
     let(:message) { "We're having a tidy-up." }
     let(:dependencies) { { guardian: acting_user.guardian } }
-    let(:jobs) { Jobs::DiscourseApimAskIfNeeded.jobs }
+    let(:jobs) { Jobs::DiscourseApim::AskIfNeeded.jobs }
 
     before do
       freeze_time Time.utc(2026, 12, 25, 14, 30)

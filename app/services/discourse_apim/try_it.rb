@@ -89,7 +89,7 @@ module DiscourseApim
     end
 
     def secret
-      @secret ||= AzureAPIM.instance.show_api_keys(sid: @key.azure_id)["#{@key.active_slot}Key"]
+      @secret ||= AzureApim.instance.show_api_keys(sid: @key.azure_id)["#{@key.active_slot}Key"]
     end
 
     def send_request(uri, request)

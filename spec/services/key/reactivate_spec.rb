@@ -62,9 +62,13 @@ RSpec.describe DiscourseApim::Key::Reactivate do
     end
 
     context "when Azure won't turn it back on" do
-      before { azure.stubs(:change_subscription_state).raises(AzureAPIMError.new("Not now")) }
+      before do
+        azure.stubs(:change_subscription_state).raises(
+          DiscourseApim::AzureApim::Error.new("Not now"),
+        )
+      end
 
-      it { is_expected.to fail_with_exception(AzureAPIMError) }
+      it { is_expected.to fail_with_exception(DiscourseApim::AzureApim::Error) }
 
       it "changes nothing" do
         expect { result }.not_to change { clinic_key.reload.attributes }
@@ -89,8 +93,8 @@ RSpec.describe DiscourseApim::Key::Reactivate do
       end
 
       it "tells its owner" do
-        expect { result }.to change { Jobs::DiscourseApimMessageOwner.jobs.size }.by(1)
-        expect(Jobs::DiscourseApimMessageOwner.jobs.last["args"].first).to include(
+        expect { result }.to change { Jobs::DiscourseApim::MessageOwner.jobs.size }.by(1)
+        expect(Jobs::DiscourseApim::MessageOwner.jobs.last["args"].first).to include(
           "about" => "reactivated",
           "key_id" => clinic_key.id,
         )

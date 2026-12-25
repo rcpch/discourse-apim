@@ -1,8 +1,12 @@
 # frozen_string_literal: true
 
-RSpec.describe AzureAPIM do
+RSpec.describe DiscourseApim::AzureApim do
   let(:apim) do
-    AzureAPIM.new(service_name: "svc", subscription_id: "sub", resource_group_name: "rg")
+    DiscourseApim::AzureApim.new(
+      service_name: "svc",
+      subscription_id: "sub",
+      resource_group_name: "rg",
+    )
   end
   let(:base) do
     "https://management.azure.com/subscriptions/sub/resourceGroups/rg/providers/Microsoft.ApiManagement/service/svc"
@@ -21,7 +25,10 @@ RSpec.describe AzureAPIM do
   it "still raises on an unexpected next page when not following pages" do
     stub_pages({ "value" => [], "nextLink" => "#{base}/products?page=2" })
 
-    expect { apim.request(:get, "products") }.to raise_error(AzureAPIMError, /nextLink/)
+    expect { apim.request(:get, "products") }.to raise_error(
+      DiscourseApim::AzureApim::Error,
+      /nextLink/,
+    )
   end
 
   it "follows every page when asked" do
@@ -37,6 +44,6 @@ RSpec.describe AzureAPIM do
   it "does not follow a nextLink to another host" do
     stub_pages({ "value" => [], "nextLink" => "https://example.com/steal" })
 
-    expect { apim.list_products }.to raise_error(AzureAPIMError, /host/)
+    expect { apim.list_products }.to raise_error(DiscourseApim::AzureApim::Error, /host/)
   end
 end

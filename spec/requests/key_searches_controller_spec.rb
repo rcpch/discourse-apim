@@ -60,13 +60,13 @@ RSpec.describe DiscourseApim::KeySearchesController do
       post path
       expect(response.status).to eq(422)
 
-      azure.stubs(:show_api_keys).raises(AzureAPIMError.new("Azure is down"))
+      azure.stubs(:show_api_keys).raises(DiscourseApim::AzureApim::Error.new("Azure is down"))
       post path, params: { password: secret }
       expect(response.status).to eq(502)
     end
 
     it "never lets a key into Discourse's error log" do
-      azure.stubs(:show_api_keys).raises(AzureAPIMError.new("Azure is down"))
+      azure.stubs(:show_api_keys).raises(DiscourseApim::AzureApim::Error.new("Azure is down"))
       sign_in(analyst)
       post path, params: { password: secret }
 

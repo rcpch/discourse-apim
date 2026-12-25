@@ -57,7 +57,7 @@ module DiscourseApim
       end
 
       if !recipient.confirmed_at
-        ::Jobs.enqueue(:discourse_apim_send_mailbox_confirmation, recipient_id: recipient.id)
+        ::Jobs.enqueue(::Jobs::DiscourseApim::SendMailboxConfirmation, recipient_id: recipient.id)
       end
       status = recipient.previously_new_record? ? :created : :ok
       render json: OwnerPage.new(@owner, guardian).reports, status:

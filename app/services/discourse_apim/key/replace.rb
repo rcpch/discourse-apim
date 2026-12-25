@@ -21,7 +21,7 @@ module DiscourseApim
     policy :key_is_working
     model :slots
 
-    try(AzureAPIMError) { step :replace_in_azure }
+    try(AzureApim::Error) { step :replace_in_azure }
 
     transaction do
       step :switch_to_new_one
@@ -53,7 +53,7 @@ module DiscourseApim
     end
 
     def replace_in_azure(key:, slots:)
-      slots.each { |slot| AzureAPIM.instance.replace_key(sid: key.azure_id, slot:) }
+      slots.each { |slot| AzureApim.instance.replace_key(sid: key.azure_id, slot:) }
     end
 
     def switch_to_new_one(key:, slots:)

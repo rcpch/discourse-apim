@@ -17,7 +17,7 @@ RSpec.describe DiscourseApim::Key::RetireUnanswered do
     let(:params) { { key_ids: } }
     let(:key_ids) { names.map { |name| key("free-#{name}").id } }
     let(:dependencies) { { guardian: acting_user.guardian } }
-    let(:jobs) { Jobs::DiscourseApimRetireKeys.jobs }
+    let(:jobs) { Jobs::DiscourseApim::RetireKeys.jobs }
 
     before do
       freeze_time Time.utc(2026, 12, 25, 14, 30)

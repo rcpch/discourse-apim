@@ -24,7 +24,7 @@ module DiscourseApim
       service = params.require(:needed) == "false" ? Key::Retire : Key::Keep
       service.call(params: params.permit(:key_id, :token).to_h, guardian: Guardian.new) do
         on_success { show_keys(saved: true) }
-        on_exceptions(AzureAPIMError) do |error|
+        on_exceptions(AzureApim::Error) do |error|
           Rails.logger.error("discourse-apim: #{error.message}")
           show_keys(status: :bad_gateway)
         end

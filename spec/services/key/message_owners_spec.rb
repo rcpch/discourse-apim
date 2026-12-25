@@ -28,7 +28,7 @@ RSpec.describe DiscourseApim::Key::MessageOwners do
     let(:title) { "Planned maintenance" }
     let(:message) { "Our API will be off on Sunday morning." }
     let(:dependencies) { { guardian: acting_user.guardian } }
-    let(:jobs) { Jobs::DiscourseApimMessageCustomer.jobs }
+    let(:jobs) { Jobs::DiscourseApim::MessageCustomer.jobs }
 
     before do
       set_up_apim

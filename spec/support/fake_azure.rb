@@ -111,7 +111,8 @@ class FakeAzure
   end
 
   def list_apis = @apis
-  def api_definition(api:) = @definitions[api] || raise(AzureAPIMError.new("Can't export #{api}"))
+  def api_definition(api:) =
+    @definitions[api] || raise(DiscourseApim::AzureApim::Error.new("Can't export #{api}"))
   def list_products = @products
   def list_apis_for_product(product:) = list_apis.first(1)
   def product_policy(product:) = @products.find { |p| p["name"] == product }["policy"]
@@ -124,7 +125,7 @@ class FakeAzure
   end
 
   def list_subscriptions_for_user(user:)
-    raise AzureAPIMError.new("User not found", "ResourceNotFound") if !@users[user]
+    raise DiscourseApim::AzureApim::Error.new("User not found", "ResourceNotFound") if !@users[user]
     @subscriptions.values.select { |s| s["properties"]["ownerId"].end_with?("/users/#{user}") }
   end
 
@@ -174,7 +175,7 @@ class FakeAzure
   # Every service has a built-in one called "master"
   def show_api_keys(sid:)
     if sid != "master" && !@subscriptions.key?(sid)
-      raise AzureAPIMError.new("Subscription not found", "ResourceNotFound")
+      raise DiscourseApim::AzureApim::Error.new("Subscription not found", "ResourceNotFound")
     end
 
     { "primaryKey" => secret(sid, "primary"), "secondaryKey" => secret(sid, "secondary") }
@@ -311,7 +312,7 @@ module ApimHelpers
     SiteSetting.discourse_apim_azure_service_name = "example"
     SiteSetting.discourse_apim_azure_subscription_id = "1"
     SiteSetting.discourse_apim_azure_resource_group_name = "group"
-    AzureAPIM.stubs(:instance).returns(azure)
+    DiscourseApim::AzureApim.stubs(:instance).returns(azure)
   end
 
   def sync
@@ -321,7 +322,7 @@ module ApimHelpers
   # So the plugin has to use Azure's reports
   def hide_logs(message = "No logs")
     %i[first_logged_call usage].each do |read|
-      azure.stubs(read).raises(AzureLogsError.new(message))
+      azure.stubs(read).raises(DiscourseApim::AzureApim::LogsError.new(message))
     end
   end
 

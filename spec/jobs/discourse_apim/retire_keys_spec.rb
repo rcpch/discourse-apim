@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../support/fake_azure"
+require_relative "../../support/fake_azure"
 
-RSpec.describe Jobs::DiscourseApimRetireKeys do
+RSpec.describe Jobs::DiscourseApim::RetireKeys do
   describe "#execute" do
     subject(:execute) { described_class.new.execute(args) }
 
@@ -81,10 +81,10 @@ RSpec.describe Jobs::DiscourseApimRetireKeys do
       azure
         .stubs(:change_subscription_state)
         .with(sid: "free-council", state: "suspended")
-        .raises(AzureAPIMError.new("Not now"))
+        .raises(DiscourseApim::AzureApim::Error.new("Not now"))
       azure.stubs(:change_subscription_state).with(sid: "free-clinic", state: "suspended")
 
-      expect { execute }.to raise_error(AzureAPIMError)
+      expect { execute }.to raise_error(DiscourseApim::AzureApim::Error)
       expect(names.map { |name| key("free-#{name}").state }).to eq(%w[suspended active active])
       expect(colleague.notifications.sole.data_hash).to include("count" => 1)
     end

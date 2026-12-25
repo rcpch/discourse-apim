@@ -85,7 +85,7 @@ RSpec.describe "Finding customers" do
     dashboard.open.search_for(azure.secret("paid-school"))
     expect(dashboard).to have_answer("so we're checking all 3 with Azure")
 
-    Jobs::DiscourseApimCheckKeys.new.execute({})
+    Jobs::DiscourseApim::CheckKeys.new.execute({})
     expect(dashboard).to have_answer("This key belongs to it@school.example")
     expect(dashboard).to have_customers("it@school.example")
 
@@ -97,8 +97,8 @@ RSpec.describe "Finding customers" do
     dashboard.open.search_for("b" * 32)
     expect(dashboard).to have_answer("so we're checking all 3 with Azure")
 
-    azure.stubs(:show_api_keys).raises(AzureAPIMError.new("Azure is down"))
-    Jobs::DiscourseApimCheckKeys.new.execute({})
+    azure.stubs(:show_api_keys).raises(DiscourseApim::AzureApim::Error.new("Azure is down"))
+    Jobs::DiscourseApim::CheckKeys.new.execute({})
     expect(dashboard).to have_answer("We couldn't check them all with Azure")
   end
 

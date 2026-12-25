@@ -105,7 +105,7 @@ Moving to another gateway such as Apache APISIX is still likely one day. Keep Az
 Not planned while the service stays on Azure.
 
 - [ ] **R20 - Define a provider-neutral gateway interface** - a Ruby module/base class covering: list products/plans, find or create consumer, list a consumer's credentials, create/show/rotate/revoke credentials, set a consumer's tier, fetch usage for a period, and health check. Write it down in `spec/` with a shared vocabulary (consumer, plan/tier, credential, usage period) mapped to each provider's terms.
-- [ ] **R21 - Wrap the existing Azure code as the Azure adapter** - move `AzureAPIM` behind the interface with no behaviour change; controllers call the interface only.
+- [ ] **R21 - Wrap the existing Azure code as the Azure adapter** - move `AzureApim` behind the interface with no behaviour change; controllers call the interface only.
 - [ ] **R22 - Provider selection via site settings** - a `gateway_provider` enum setting (`azure`, `apisix`) plus provider-scoped settings; validate settings strictly and surface misconfiguration in the admin UI rather than failing at request time.
 - [ ] **R23 - Decide single-provider vs multi-provider per site** - evaluate whether a site can run Azure and APISIX side by side (eg. during migration), with each product/tier bound to one gateway. Record the decision in `spec/`.
 - [ ] **R24 - Shared adapter conformance suite** - one RSpec shared example group that every adapter must pass, using WebMock fixtures for Azure and a disposable APISIX (via `s/apisix`) for integration runs.

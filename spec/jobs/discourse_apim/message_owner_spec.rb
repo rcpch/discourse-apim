@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "../support/fake_azure"
+require_relative "../../support/fake_azure"
 
-RSpec.describe Jobs::DiscourseApimMessageOwner do
+RSpec.describe Jobs::DiscourseApim::MessageOwner do
   describe "#execute" do
     subject(:execute) { described_class.new.execute(args) }
 

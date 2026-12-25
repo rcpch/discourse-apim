@@ -57,7 +57,7 @@ RSpec.describe DiscourseApim::Fingerprints do
   end
 
   it "carries on when one has gone, but gives up if Azure isn't working" do
-    azure.stubs(:show_api_keys).raises(AzureAPIMError.new("gone"))
+    azure.stubs(:show_api_keys).raises(DiscourseApim::AzureApim::Error.new("gone"))
     azure
       .stubs(:show_api_keys)
       .with(sid: "paid-other")
@@ -70,7 +70,7 @@ RSpec.describe DiscourseApim::Fingerprints do
     azure
       .expects(:show_api_keys)
       .times(described_class::MOST_FAILURES)
-      .raises(AzureAPIMError.new("Azure is down"))
+      .raises(DiscourseApim::AzureApim::Error.new("Azure is down"))
     update
   end
 
@@ -104,7 +104,7 @@ RSpec.describe DiscourseApim::Fingerprints do
     end
 
     it "says if it couldn't read one of them" do
-      azure.stubs(:show_api_keys).raises(AzureAPIMError.new("Timed out"))
+      azure.stubs(:show_api_keys).raises(DiscourseApim::AzureApim::Error.new("Timed out"))
 
       expect(update_all).to eq(false)
       expect(described_class).not_to be_all_checked_lately

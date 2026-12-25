@@ -12,14 +12,12 @@
 # CLI login (`az login`), which says nothing about what the forum's own identity can do, so
 # run it on the server too.
 
-require_relative "../services/azure_apim"
-
 def check(description, permission)
   print "#{description.ljust(32)} "
   result = yield
   puts result.is_a?(Array) ? "OK (#{result.length})" : "OK"
   result
-rescue AzureAPIMError => e
+rescue DiscourseApim::AzureApim::Error => e
   puts "FAILED [#{e.code || "no code"}]"
   puts "  #{e.message}"
   puts "  needs: #{permission}"
@@ -39,7 +37,7 @@ end
 
 abort "Fill in the plugin's Azure settings first." if !DiscourseApim.configured?
 
-apim = AzureAPIM.instance
+apim = DiscourseApim::AzureApim.instance
 
 puts "Service:        #{SiteSetting.discourse_apim_azure_service_name}"
 puts "Resource group: #{SiteSetting.discourse_apim_azure_resource_group_name}"

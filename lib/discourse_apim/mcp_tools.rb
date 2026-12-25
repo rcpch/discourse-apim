@@ -1,14 +1,20 @@
 # frozen_string_literal: true
 
-require_relative "mcp_tools/tool"
-require_relative "mcp_tools/keys"
-require_relative "mcp_tools/reference"
-require_relative "mcp_tools/customers"
-
 module DiscourseApim
   # What people can have an AI assistant look up for them, through Discourse's MCP server. None of
   # these change anything, and each is off until an admin turns it on there.
   module McpTools
+    # Someone's own keys, and the API reference
+    KEYS_SCOPE = "mcp:apim:read"
+    # Every customer, for your team
+    CUSTOMERS_SCOPE = "mcp:apim-customers:read"
+
+    Schema = DiscourseMcp::OutputSchema
+    UPDATED_AT = {
+      type: %w[string null],
+      description: "When the figures last came from Azure. Null if they haven't yet.",
+    }
+
     TOOLS = [
       ListKeys,
       GetKeyUsage,

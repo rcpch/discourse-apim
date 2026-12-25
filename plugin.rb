@@ -74,30 +74,8 @@ module ::DiscourseApim
 end
 
 require_relative "lib/discourse_apim/engine"
-require_relative "lib/discourse_apim/client_secret_validator"
-require_relative "lib/discourse_apim/gateway_url_validator"
-require_relative "lib/discourse_apim/timezone_setting_validator"
-# In production, everything in app/ is loaded before the block below runs
-require_relative "services/azure_apim"
 
 after_initialize do
-  require_relative "lib/discourse_apim/time_windows"
-  require_relative "lib/discourse_apim/guardian_extension"
-  require_relative "lib/discourse_apim/mcp_tools"
-  require_relative "services/azure_user_id"
-  require_relative "services/subscription_year"
-  require_relative "jobs/scheduled/discourse_apim_sync"
-  require_relative "jobs/scheduled/discourse_apim_schedule_reports"
-  require_relative "jobs/regular/discourse_apim_ask_if_needed"
-  require_relative "jobs/regular/discourse_apim_check_keys"
-  require_relative "jobs/regular/discourse_apim_email_retired"
-  require_relative "jobs/regular/discourse_apim_message_customer"
-  require_relative "jobs/regular/discourse_apim_message_owner"
-  require_relative "jobs/regular/discourse_apim_retire_keys"
-  require_relative "jobs/regular/discourse_apim_send_report"
-  require_relative "jobs/regular/discourse_apim_send_alert"
-  require_relative "jobs/regular/discourse_apim_send_mailbox_confirmation"
-
   add_admin_route "discourse_apim.admin_title", "discourse-apim", { use_new_show_route: true }
 
   reloadable_patch do

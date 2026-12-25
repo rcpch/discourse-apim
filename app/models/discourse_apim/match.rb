@@ -10,7 +10,7 @@ module DiscourseApim
     LOOK_BACK = 1.year
 
     # Returns whether it checked
-    def self.update_from_azure(azure: AzureAPIM.instance, now: Time.now.utc)
+    def self.update_from_azure(azure: AzureApim.instance, now: Time.now.utc)
       checked_at = Sync.stored_time("matches_checked_at")
       return false if checked_at && checked_at > now - CHECK_EVERY
 
@@ -18,7 +18,7 @@ module DiscourseApim
       PluginStore.set(Sync::STORE, "matches_checked_at", now.iso8601)
       store(azure.matching_keys(from: now - LOOK_BACK))
       true
-    rescue AzureAPIMError => e
+    rescue AzureApim::Error => e
       Rails.logger.warn("discourse-apim: could not compare where calls come from: #{e.message}")
       false
     end

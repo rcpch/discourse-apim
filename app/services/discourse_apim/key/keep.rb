@@ -20,7 +20,7 @@ module DiscourseApim
     model :key
 
     only_if(:turned_off) do
-      try(AzureAPIMError) { step :turn_on_in_azure }
+      try(AzureApim::Error) { step :turn_on_in_azure }
 
       step :turn_on_here
       step :log_turned_on
@@ -53,7 +53,7 @@ module DiscourseApim
     end
 
     def turn_on_in_azure(key:)
-      AzureAPIM.instance.change_subscription_state(sid: key.azure_id, state: "active")
+      AzureApim.instance.change_subscription_state(sid: key.azure_id, state: "active")
     end
 
     def turn_on_here(key:)

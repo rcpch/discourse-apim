@@ -27,7 +27,7 @@ module DiscourseApim
       checked_at.present? && checked_at > LATELY.ago
     end
 
-    def initialize(azure: AzureAPIM.instance)
+    def initialize(azure: AzureApim.instance)
       @azure = azure
     end
 
@@ -38,7 +38,7 @@ module DiscourseApim
 
       stale(fresh_for.ago, at_once).each do |key|
         key.remember(@azure.show_api_keys(sid: key.azure_id))
-      rescue AzureAPIMError => e
+      rescue AzureApim::Error => e
         # It's just been deleted
         next if e.code == "ResourceNotFound"
 

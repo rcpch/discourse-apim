@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-RSpec.describe AzureAPIM do
+RSpec.describe DiscourseApim::AzureApim do
   let(:subscription_id) { "00000000-0000-0000-0000-000000000000" }
   let(:resource_group_name) { "rcpch-rg" }
   let(:service_name) { "rcpch-apim" }
 
   let(:apim) do
-    AzureAPIM.new(
+    DiscourseApim::AzureApim.new(
       service_name: service_name,
       subscription_id: subscription_id,
       resource_group_name: resource_group_name,
@@ -32,11 +32,11 @@ RSpec.describe AzureAPIM do
     end
 
     it "is only replaced when the settings change" do
-      first = AzureAPIM.instance
-      expect(AzureAPIM.instance).to equal(first)
+      first = DiscourseApim::AzureApim.instance
+      expect(DiscourseApim::AzureApim.instance).to equal(first)
 
       SiteSetting.discourse_apim_azure_service_name = "another"
-      expect(AzureAPIM.instance).not_to equal(first)
+      expect(DiscourseApim::AzureApim.instance).not_to equal(first)
     end
   end
 
@@ -108,13 +108,16 @@ RSpec.describe AzureAPIM do
       )
       allow(apim).to receive(:`).with(/az account get-access-token/).and_raise(Errno::ENOENT)
 
-      expect { apim.get_access_token }.to raise_error(AzureAPIMError, /managed identity/)
+      expect { apim.get_access_token }.to raise_error(
+        DiscourseApim::AzureApim::Error,
+        /managed identity/,
+      )
       expect(apim.get_access_token).to eq("imds-token")
     end
 
     describe "with a client secret, for sites outside Azure" do
       let(:apim) do
-        AzureAPIM.new(
+        DiscourseApim::AzureApim.new(
           service_name: service_name,
           subscription_id: subscription_id,
           resource_group_name: resource_group_name,
@@ -147,7 +150,7 @@ RSpec.describe AzureAPIM do
           }.to_json,
         )
 
-        expect { apim.get_access_token }.to raise_error(AzureAPIMError) do |error|
+        expect { apim.get_access_token }.to raise_error(DiscourseApim::AzureApim::Error) do |error|
           expect(error.message).to end_with("AADSTS7000222: The secret has expired.")
           expect(error.message).not_to include("s&cret", "Trace")
         end
@@ -160,7 +163,10 @@ RSpec.describe AzureAPIM do
       # What you get when the Azure CLI isn't installed, or is installed but logged out.
       allow(apim).to receive(:`).with(/az account get-access-token/).and_return("")
 
-      expect { apim.get_access_token }.to raise_error(AzureAPIMError, /managed identity/)
+      expect { apim.get_access_token }.to raise_error(
+        DiscourseApim::AzureApim::Error,
+        /managed identity/,
+      )
     end
   end
 
@@ -193,7 +199,7 @@ RSpec.describe AzureAPIM do
         }.to_json,
       )
 
-      expect { apim.list_products }.to raise_error(AzureAPIMError) do |error|
+      expect { apim.list_products }.to raise_error(DiscourseApim::AzureApim::Error) do |error|
         expect(error.code).to eq("AuthorizationFailed")
         expect(error.message).to match(/does not have authorization/)
       end
@@ -208,11 +214,14 @@ RSpec.describe AzureAPIM do
         { status: 200, body: "" },
       ].each do |response|
         products.to_return(response)
-        expect { apim.list_products }.to raise_error(AzureAPIMError)
+        expect { apim.list_products }.to raise_error(DiscourseApim::AzureApim::Error)
       end
 
       products.to_timeout
-      expect { apim.list_products }.to raise_error(AzureAPIMError, /Could not connect/)
+      expect { apim.list_products }.to raise_error(
+        DiscourseApim::AzureApim::Error,
+        /Could not connect/,
+      )
     end
 
     # Azure returns bare XML for a policy unless we ask for JSON
@@ -303,7 +312,7 @@ RSpec.describe AzureAPIM do
       )
 
       expect { apim.list_subscriptions_for_user(user: "jane") }.to raise_error(
-        AzureAPIMError,
+        DiscourseApim::AzureApim::Error,
         /nextLink/,
       )
     end
@@ -437,7 +446,10 @@ RSpec.describe AzureAPIM do
         { status: 400, body: { error: missing_table }.to_json },
       ].each do |response|
         stub_logs(**response)
-        expect { apim.first_logged_call }.to raise_error(AzureLogsError, /diagnostic setting/)
+        expect { apim.first_logged_call }.to raise_error(
+          DiscourseApim::AzureApim::LogsError,
+          /diagnostic setting/,
+        )
       end
     end
 
@@ -445,14 +457,17 @@ RSpec.describe AzureAPIM do
       error = { code: "InsufficientAccessError", message: "Insufficient access" }
       stub_logs(status: 403, body: { error: error }.to_json)
 
-      expect { apim.first_logged_call }.to raise_error(AzureLogsError, /Monitoring Reader/)
+      expect { apim.first_logged_call }.to raise_error(
+        DiscourseApim::AzureApim::LogsError,
+        /Monitoring Reader/,
+      )
     end
 
     it "can tell that apart from anything else going wrong" do
       stub_logs(status: 503, body: "")
 
-      expect { apim.first_logged_call }.to raise_error(AzureAPIMError) do |error|
-        expect(error).not_to be_a(AzureLogsError)
+      expect { apim.first_logged_call }.to raise_error(DiscourseApim::AzureApim::Error) do |error|
+        expect(error).not_to be_a(DiscourseApim::AzureApim::LogsError)
       end
     end
 
@@ -468,7 +483,7 @@ RSpec.describe AzureAPIM do
       stub_logs(status: 400, body: { error: error }.to_json)
 
       expect { apim.query_logs("nonsense") }.to raise_error(
-        AzureAPIMError,
+        DiscourseApim::AzureApim::Error,
         "The request had some invalid properties (Unexpected token)",
       )
     end
@@ -611,7 +626,10 @@ RSpec.describe AzureAPIM do
 
       requests.to_return(throttled)
       apim.expects(:sleep).with(7).times(5)
-      expect { apim.reported_usage(**period) }.to raise_error(AzureAPIMError, "Slow down")
+      expect { apim.reported_usage(**period) }.to raise_error(
+        DiscourseApim::AzureApim::Error,
+        "Slow down",
+      )
     end
   end
 end

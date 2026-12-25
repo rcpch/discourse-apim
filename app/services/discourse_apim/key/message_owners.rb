@@ -33,7 +33,7 @@ module DiscourseApim
     def send_messages(addressees:, params:, guardian:)
       addressees.each do |addressee|
         Jobs.enqueue(
-          Jobs::DiscourseApimMessageCustomer,
+          Jobs::DiscourseApim::MessageCustomer,
           user_id: guardian.user.id,
           key_ids: addressee.keys.map(&:id),
           title: params.title,

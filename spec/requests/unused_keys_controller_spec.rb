@@ -106,7 +106,7 @@ RSpec.describe DiscourseApim::UnusedKeysController do
     end
 
     it "asks them to try again if Azure doesn't answer" do
-      azure.stubs(:change_subscription_state).raises(AzureAPIMError.new("Not now"))
+      azure.stubs(:change_subscription_state).raises(DiscourseApim::AzureApim::Error.new("Not now"))
       answer(false)
 
       expect(response.status).to eq(502)

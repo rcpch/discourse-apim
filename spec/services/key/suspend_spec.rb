@@ -65,14 +65,18 @@ RSpec.describe DiscourseApim::Key::Suspend do
     end
 
     context "when Azure won't turn it off" do
-      before { azure.stubs(:change_subscription_state).raises(AzureAPIMError.new("Not now")) }
+      before do
+        azure.stubs(:change_subscription_state).raises(
+          DiscourseApim::AzureApim::Error.new("Not now"),
+        )
+      end
 
-      it { is_expected.to fail_with_exception(AzureAPIMError) }
+      it { is_expected.to fail_with_exception(DiscourseApim::AzureApim::Error) }
 
       it "changes nothing, and tells nobody" do
         expect { result }.not_to change { clinic_key.reload.attributes }
         expect(DiscourseApim::OwnerNotice.count).to eq(0)
-        expect(Jobs::DiscourseApimMessageOwner.jobs).to be_empty
+        expect(Jobs::DiscourseApim::MessageOwner.jobs).to be_empty
       end
     end
 
@@ -106,8 +110,8 @@ RSpec.describe DiscourseApim::Key::Suspend do
       end
 
       it "tells its owner" do
-        expect { result }.to change { Jobs::DiscourseApimMessageOwner.jobs.size }.by(1)
-        expect(Jobs::DiscourseApimMessageOwner.jobs.last["args"].first).to include(
+        expect { result }.to change { Jobs::DiscourseApim::MessageOwner.jobs.size }.by(1)
+        expect(Jobs::DiscourseApim::MessageOwner.jobs.last["args"].first).to include(
           "about" => "suspended",
           "key_id" => clinic_key.id,
           "notice_id" => notice.id,

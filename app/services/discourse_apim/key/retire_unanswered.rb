@@ -29,7 +29,7 @@ module DiscourseApim
 
     def retire_keys(keys:, guardian:)
       Jobs.enqueue(
-        Jobs::DiscourseApimRetireKeys,
+        Jobs::DiscourseApim::RetireKeys,
         user_id: guardian.user.id,
         key_ids: keys.map(&:id),
       )

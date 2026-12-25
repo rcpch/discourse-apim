@@ -351,7 +351,7 @@ RSpec.describe DiscourseApim::Sync do
       hide_logs
       read = azure.method(:reported_api_history)
       azure.define_singleton_method(:reported_api_history) do |api:, **range|
-        raise AzureAPIMError.new("Timed out") if api == "maps"
+        raise DiscourseApim::AzureApim::Error.new("Timed out") if api == "maps"
         read.call(api:, **range)
       end
       expect(described_class.run).to eq(false)
@@ -382,7 +382,7 @@ RSpec.describe DiscourseApim::Sync do
     azure.record(sid, Time.utc(2026, 12, 20), success: 2)
     fetch = azure.method(:usage)
     azure.define_singleton_method(:usage) do |from:, **options|
-      raise AzureAPIMError.new("Timed out") if from > Time.utc(2026, 6, 1)
+      raise DiscourseApim::AzureApim::Error.new("Timed out") if from > Time.utc(2026, 6, 1)
       fetch.call(from: from, **options)
     end
     expect(described_class.run).to eq(false)
@@ -509,7 +509,7 @@ RSpec.describe DiscourseApim::Sync do
     end
 
     it "still copies keys if there are no reports either, and says how to fix the logs" do
-      azure.stubs(:reported_history).raises(AzureAPIMError.new("Retired"))
+      azure.stubs(:reported_history).raises(DiscourseApim::AzureApim::Error.new("Retired"))
 
       expect(described_class.run).to eq(false)
       expect(described_class.last_error).to eq("No logs")
@@ -521,7 +521,7 @@ RSpec.describe DiscourseApim::Sync do
     end
 
     it "doesn't use them for anything else that goes wrong" do
-      azure.stubs(:first_logged_call).raises(AzureAPIMError.new("Timed out"))
+      azure.stubs(:first_logged_call).raises(DiscourseApim::AzureApim::Error.new("Timed out"))
       azure.expects(:reported_history).never
 
       expect(described_class.run).to eq(false)
@@ -703,7 +703,9 @@ RSpec.describe DiscourseApim::Sync do
 
   it "keeps what it has when Azure fails, and says so" do
     sync
-    azure.stubs(:list_subscriptions).raises(AzureAPIMError.new("Forbidden", "AuthorizationFailed"))
+    azure.stubs(:list_subscriptions).raises(
+      DiscourseApim::AzureApim::Error.new("Forbidden", "AuthorizationFailed"),
+    )
 
     expect(described_class.run).to eq(false)
     expect(described_class.last_error).to eq("Forbidden")

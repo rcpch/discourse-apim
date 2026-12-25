@@ -13,7 +13,7 @@ module DiscourseApim
       @owner = owner
       @plan = plan
       @details = details
-      @azure = AzureAPIM.instance
+      @azure = AzureApim.instance
     end
 
     def run
@@ -47,7 +47,7 @@ module DiscourseApim
       @azure
         .list_subscriptions_for_user(user: azure_user)
         .select { |s| s["properties"]["scope"].to_s.end_with?("/products/#{@plan.azure_id}") }
-    rescue AzureAPIMError => e
+    rescue AzureApim::Error => e
       raise if e.code != "ResourceNotFound"
       []
     end

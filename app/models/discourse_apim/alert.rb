@@ -28,7 +28,7 @@ module DiscourseApim
     # To whoever the key belongs to, if this site sends alerts
     def deliver
       return if !SiteSetting.discourse_apim_alerts_enabled || !key.owner
-      ::Jobs.enqueue(:discourse_apim_send_alert, alert_id: id)
+      ::Jobs.enqueue(::Jobs::DiscourseApim::SendAlert, alert_id: id)
     end
 
     # nil if this alert has already been raised for the same period

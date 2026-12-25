@@ -23,7 +23,7 @@ module DiscourseApim
     model :key
     model :outcome
 
-    try(AzureAPIMError) { step :turn_off_in_azure }
+    try(AzureApim::Error) { step :turn_off_in_azure }
 
     transaction do
       step :turn_off_here
@@ -62,7 +62,7 @@ module DiscourseApim
     end
 
     def turn_off_in_azure(key:)
-      AzureAPIM.instance.change_subscription_state(sid: key.azure_id, state: "suspended")
+      AzureApim.instance.change_subscription_state(sid: key.azure_id, state: "suspended")
     end
 
     def turn_off_here(key:)
@@ -95,7 +95,7 @@ module DiscourseApim
       OwnerMessage.enqueue("retired", key, notice:)
       return if !idle_check.email
 
-      Jobs.enqueue(Jobs::DiscourseApimEmailRetired, idle_check_id: idle_check.id)
+      Jobs.enqueue(Jobs::DiscourseApim::EmailRetired, idle_check_id: idle_check.id)
     end
 
     def declined(outcome:)

@@ -171,9 +171,13 @@ RSpec.describe DiscourseApim::Key::Keep do
       end
 
       context "when Azure won't turn it back on" do
-        before { azure.stubs(:change_subscription_state).raises(AzureAPIMError.new("Not now")) }
+        before do
+          azure.stubs(:change_subscription_state).raises(
+            DiscourseApim::AzureApim::Error.new("Not now"),
+          )
+        end
 
-        it { is_expected.to fail_with_exception(AzureAPIMError) }
+        it { is_expected.to fail_with_exception(DiscourseApim::AzureApim::Error) }
 
         it "changes nothing, so that they can try again" do
           expect { result }.not_to change {

@@ -55,14 +55,14 @@ RSpec.describe DiscourseApim::Key::Replace do
     end
 
     context "when Azure won't replace it" do
-      before { azure.stubs(:replace_key).raises(AzureAPIMError.new("Not now")) }
+      before { azure.stubs(:replace_key).raises(DiscourseApim::AzureApim::Error.new("Not now")) }
 
-      it { is_expected.to fail_with_exception(AzureAPIMError) }
+      it { is_expected.to fail_with_exception(DiscourseApim::AzureApim::Error) }
 
       it "changes nothing, and tells nobody" do
         expect { result }.not_to change { clinic_key.reload.attributes }
         expect(DiscourseApim::OwnerNotice.count).to eq(0)
-        expect(Jobs::DiscourseApimMessageOwner.jobs).to be_empty
+        expect(Jobs::DiscourseApim::MessageOwner.jobs).to be_empty
       end
     end
 
@@ -99,8 +99,8 @@ RSpec.describe DiscourseApim::Key::Replace do
       end
 
       it "tells its owner" do
-        expect { result }.to change { Jobs::DiscourseApimMessageOwner.jobs.size }.by(1)
-        expect(Jobs::DiscourseApimMessageOwner.jobs.last["args"].first).to include(
+        expect { result }.to change { Jobs::DiscourseApim::MessageOwner.jobs.size }.by(1)
+        expect(Jobs::DiscourseApim::MessageOwner.jobs.last["args"].first).to include(
           "about" => "replaced",
           "key_id" => clinic_key.id,
           "notice_id" => notice.id,

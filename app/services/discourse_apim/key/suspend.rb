@@ -20,7 +20,7 @@ module DiscourseApim
     model :key
     policy :key_is_working
 
-    try(AzureAPIMError) { step :suspend_in_azure }
+    try(AzureApim::Error) { step :suspend_in_azure }
 
     transaction do
       step :suspend_here
@@ -46,7 +46,7 @@ module DiscourseApim
     end
 
     def suspend_in_azure(key:)
-      AzureAPIM.instance.change_subscription_state(sid: key.azure_id, state: "suspended")
+      AzureApim.instance.change_subscription_state(sid: key.azure_id, state: "suspended")
     end
 
     def suspend_here(key:)

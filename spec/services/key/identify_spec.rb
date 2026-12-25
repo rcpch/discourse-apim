@@ -50,7 +50,7 @@ RSpec.describe DiscourseApim::Key::Identify do
       end
 
       it "doesn't read everyone else's again" do
-        expect_not_enqueued_with(job: :discourse_apim_check_keys) { result }
+        expect_not_enqueued_with(job: Jobs::DiscourseApim::CheckKeys) { result }
       end
     end
 
@@ -114,7 +114,7 @@ RSpec.describe DiscourseApim::Key::Identify do
       let(:api_key) { "b" * 32 }
 
       it "reads every key again before saying that it isn't anyone's" do
-        expect_enqueued_with(job: :discourse_apim_check_keys) do
+        expect_enqueued_with(job: Jobs::DiscourseApim::CheckKeys) do
           expect(result).to have_attributes(key: nil, status: "checking")
         end
       end
@@ -122,17 +122,19 @@ RSpec.describe DiscourseApim::Key::Identify do
       it "says that it isn't anyone's if they've just been read" do
         DiscourseApim::Fingerprints.new.update_all
 
-        expect_not_enqueued_with(job: :discourse_apim_check_keys) do
+        expect_not_enqueued_with(job: Jobs::DiscourseApim::CheckKeys) do
           expect(result).to have_attributes(key: nil, status: "unknown")
         end
       end
     end
 
     context "when Azure isn't working" do
-      before { azure.stubs(:show_api_keys).raises(AzureAPIMError.new("Azure is down")) }
+      before do
+        azure.stubs(:show_api_keys).raises(DiscourseApim::AzureApim::Error.new("Azure is down"))
+      end
 
       it "doesn't guess" do
-        expect { result }.to raise_error(AzureAPIMError)
+        expect { result }.to raise_error(DiscourseApim::AzureApim::Error)
       end
     end
   end

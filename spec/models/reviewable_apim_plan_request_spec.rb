@@ -181,7 +181,7 @@ RSpec.describe ReviewableApimPlanRequest do
       end
 
       it "doesn't if Azure won't move it" do
-        azure.stubs(:move_subscription).raises(AzureAPIMError.new("Not now"))
+        azure.stubs(:move_subscription).raises(DiscourseApim::AzureApim::Error.new("Not now"))
 
         expect_problem("Azure didn't move the key: Not now")
         expect(clinic_key.reload.name).to eq("Free")

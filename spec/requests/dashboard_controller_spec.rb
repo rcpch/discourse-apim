@@ -525,7 +525,9 @@ RSpec.describe DiscourseApim::DashboardController do
 
   it "says when Azure can't be reached, keeping the last figures" do
     Jobs.run_immediately!
-    azure.stubs(:list_users).raises(AzureAPIMError.new("Forbidden", "AuthorizationFailed"))
+    azure.stubs(:list_users).raises(
+      DiscourseApim::AzureApim::Error.new("Forbidden", "AuthorizationFailed"),
+    )
     sign_in(staff)
     messages =
       MessageBus.track_publish(DiscourseApim::Dashboard::CHANNEL) do

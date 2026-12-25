@@ -92,13 +92,13 @@ RSpec.describe DiscourseApim::MessagesController do
         expect(response.status).to eq(status)
       end
 
-      expect(Jobs::DiscourseApimMessageCustomer.jobs).to be_empty
+      expect(Jobs::DiscourseApim::MessageCustomer.jobs).to be_empty
     end
 
     it "sends the messages, and says how many" do
       sign_in(admin)
       expect_enqueued_with(
-        job: :discourse_apim_message_customer,
+        job: Jobs::DiscourseApim::MessageCustomer,
         args: params.slice(:title, :message),
       ) { post path, params: params }
 

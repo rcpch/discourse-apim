@@ -69,8 +69,8 @@ RSpec.describe DiscourseApim::Key::StopAskingForReplacement do
       end
 
       it "tells its owner, as they've already been asked" do
-        expect { result }.to change { Jobs::DiscourseApimMessageOwner.jobs.size }.by(1)
-        expect(Jobs::DiscourseApimMessageOwner.jobs.last["args"].first).to include(
+        expect { result }.to change { Jobs::DiscourseApim::MessageOwner.jobs.size }.by(1)
+        expect(Jobs::DiscourseApim::MessageOwner.jobs.last["args"].first).to include(
           "about" => "replacement_withdrawn",
           "key_id" => clinic_key.id,
         )

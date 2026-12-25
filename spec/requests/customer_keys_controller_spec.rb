@@ -67,7 +67,7 @@ RSpec.describe DiscourseApim::CustomerKeysController do
       put "/apim/dashboard/keys/0/suspend.json", params: params
       expect_error(404)
 
-      azure.stubs(:change_subscription_state).raises(AzureAPIMError.new("Not now"))
+      azure.stubs(:change_subscription_state).raises(DiscourseApim::AzureApim::Error.new("Not now"))
       put "#{path}/suspend.json", params: params
       expect_error(502)
 
