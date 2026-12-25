@@ -73,10 +73,16 @@ module DiscourseApim
       "DiscourseApimKey"
     end
 
-    # Working keys that someone can use, whether they're their own or a group's
+    # Someone's own keys and their groups'
+    def self.held_by(user)
+      where(user_id: user.id).or(
+        where(group_id: GroupUser.where(user_id: user.id).select(:group_id)),
+      )
+    end
+
+    # The ones of those that work
     def self.usable_by(user)
-      groups = GroupUser.where(user_id: user.id).select(:group_id)
-      where(state: "active").where(user_id: user.id).or(where(state: "active", group_id: groups))
+      held_by(user).where(state: "active")
     end
 
     def owner

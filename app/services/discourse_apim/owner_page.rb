@@ -147,11 +147,8 @@ module DiscourseApim
 
     # So they can tell that it isn't something they've done
     def api_problems(key)
-      return [] if !SiteSetting.discourse_apim_show_api_problems || !key.active?
-
-      @api_health ||= ApiHealth.for(Api.where(azure_id: owned.flat_map(&:api_ids)))
-      problems = @api_health.values_at(*key.api_ids).compact.filter_map(&:problem)
-      serialize(problems, ApiProblemSerializer, key: key)
+      @api_problems ||= ApiHealth.problems_by_key(owned)
+      serialize(@api_problems[key.id] || [], ApiProblemSerializer, key: key)
     end
 
     # nil unless your team has done something about it, or asked them to

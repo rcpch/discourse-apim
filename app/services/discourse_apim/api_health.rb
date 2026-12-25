@@ -40,6 +40,16 @@ module DiscourseApim
       self.for(Api.all).values.count(&:problem)
     end
 
+    # What to tell customers about the APIs that each of these keys can call now, by its ID.
+    # Empty if your site doesn't tell them.
+    def self.problems_by_key(keys)
+      return {} if !SiteSetting.discourse_apim_show_api_problems
+
+      keys = keys.select(&:active?)
+      health = self.for(Api.where(azure_id: keys.flat_map(&:api_ids)))
+      keys.to_h { |key| [key.id, health.values_at(*key.api_ids).compact.filter_map(&:problem)] }
+    end
+
     def initialize(api, days, today)
       @api = api
       @days = days
