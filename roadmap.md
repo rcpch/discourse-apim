@@ -108,23 +108,23 @@ What's already good: agent instructions with thin pointers to them, small script
 
 ### P1 - Security and safe maintenance
 
-- [ ] **HS-1 - Protect the `live` branch** - forums install whatever's on it, but GitHub has no rules for it, so it can be force-pushed or deleted. `ci.md` asks for both to be blocked and for checks to pass. The first push needs to go through before the checks can be required. Done when a ruleset covers `live`, and "Automatically delete head branches" is on.
-- [ ] **HS-2 - Say how to report a security problem** - this plugin handles API keys and its repository is public, but there's no `SECURITY.md` and GitHub's private reporting is off. `new-repos.md` and `security.md` ask for a policy. Done when both are in place, and say which versions get fixes.
-- [ ] **HS-3 - Have GitHub look for secrets** - secret scanning and push protection are off, and both are free for public repositories. Done when they're on and any old alerts have been dealt with.
-- [ ] **HS-4 - Limit what the checks can do** - `.github/workflows/discourse-plugin.yml` doesn't set `permissions`, so it gets the repository's default. `ci.md` asks for `contents: read`. Done when that's set, the checks still pass, and Zizmor only reports the version tags we've chosen to keep.
+- [x] **HS-1 - Protect the `live` branch** - it can't be force-pushed or deleted, by anyone. Changes need Discourse's checks to pass first, though admins can skip that in an emergency. Branches are deleted once they're merged.
+- [x] **HS-2 - Say how to report a security problem** - [SECURITY.md](SECURITY.md) says how and which versions get fixes, and GitHub's private reporting is on.
+- [x] **HS-3 - Have GitHub look for secrets** - secret scanning and push protection are on.
+- [x] **HS-4 - Limit what the checks can do** - `.github/workflows/discourse-plugin.yml` can only read the repository.
 
 ### P2 - Fix soon
 
-- [ ] **HS-5 - Close off the APISIX trial** - while `s/apisix` is running, `apisix-docker-compose.yml` lets anyone on the same network read and change its database without a password, as etcd listens on `0.0.0.0:2379`. The admin API in `apisix.conf` listens everywhere too. The etcd image is from `bitnamilegacy`, which no longer gets updates. Done when only the gateway can be reached from other machines and etcd comes from a maintained image, or when the trial is taken out until R27.
-- [ ] **HS-6 - Add a `SAFETY.md`** - suspending, replacing or moving a key can stop a clinical system's calls. The safeguards are in `agent-instructions.md` and `docs/how-it-works.md`, but nobody looking for hazards would find them there. `clinical-safety.md` asks for one page in the root, with a decision on whether medical device rules apply. Done when it lists the hazards and their safeguards, and somebody responsible has agreed it.
-- [ ] **HS-7 - Ignore `.private/` everywhere** - it's only ignored in one copy of the repository, through `.git/info/exclude`, so in a fresh clone it could be committed by mistake. `private-workspace.md` asks for `/.private` in `.gitignore`. Done when it's there.
-- [ ] **HS-8 - Get to the quick start sooner** - in `README.md` it comes after 37 bullet points and seven pictures. `repo-presentation.md` asks for it near the top, with three to five main features. Done when the README has a short list and the full one is in `docs/`.
-- [ ] **HS-9 - Update what GitHub says about the repository** - its description is "RCPCH API key management within Discourse", which no longer fits, and it has no topics or preview picture. Done when the description matches the README's first line and there are three to eight topics.
+- [x] **HS-5 - Close off the APISIX trial** - only your own machine can reach it, its database can't be reached at all, and etcd comes from its own project.
+- [~] **HS-6 - Add a `SAFETY.md`** - [SAFETY.md](SAFETY.md) lists the hazards and what makes each less likely. Still to do: somebody responsible for clinical safety needs to agree it, score the hazards, and decide whether medical device rules apply.
+- [x] **HS-7 - Ignore `.private/` everywhere** - it's in `.gitignore`.
+- [x] **HS-8 - Get to the quick start sooner** - the README has five main features, and [docs/features.md](docs/features.md) has the full list and pictures.
+- [~] **HS-9 - Update what GitHub says about the repository** - the description and topics are up to date. Still to do: a preview picture, which can only be added in GitHub's settings.
 
 ### P3 - Polish
 
-- [ ] **HS-10 - Add a few small files and sections** - an `.editorconfig`, a "Contributing" line in `README.md`, badges for the checks and licence, and a "Publicity" section in `agent-instructions.md`.
-- [ ] **HS-11 - Decide how to update the linters** - there's no `.github/dependabot.yml`. Nothing in `package.json` or the `Gemfile` reaches a forum, and the versions follow Discourse's. Done when `agent-instructions.md` says to use `pnpm update-skeleton`, or Dependabot is set up.
+- [x] **HS-10 - Add a few small files and sections** - an `.editorconfig`, "Contributing" and badges in the README, and "Publicity" in `agent-instructions.md`.
+- [x] **HS-11 - Decide how to update the linters** - `agent-instructions.md` says how. Their versions follow Discourse's, so there's no Dependabot.
 
 ### Deliberately different
 
