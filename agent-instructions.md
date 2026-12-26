@@ -21,6 +21,7 @@ Then read what's particular to this plugin:
 - [README.md](README.md): what it does, and its settings.
 - [docs/how-it-works.md](docs/how-it-works.md): the rules it follows, such as who can see what. If you change a rule, change it there too.
 - [docs/development.md](docs/development.md): setting up, where things are, and [things to keep to](docs/development.md#things-to-keep-to).
+- [SAFETY.md](SAFETY.md): how a mistake here could affect patients. If you change something it mentions, change it there too.
 - [roadmap.md](roadmap.md): what's planned. Codes such as `R12` [never change](https://github.com/pacharanero/house-style/blob/main/specs.md#stable-roadmap-item-codes).
 
 ## What must stay true
@@ -37,6 +38,7 @@ Then read what's particular to this plugin:
 - It's a plugin, not a theme component, because it keeps Azure credentials on the server, stores usage, runs jobs and checks who can see each key.
 - The dashboard is at `/apim`, not under `/admin/plugins`, because sites can open it to groups who aren't admins.
 - The GitHub workflows are the ones in Discourse's plugin skeleton, which call its shared ones by version tag, not by commit SHA as house-style asks. They follow changes to Discourse that way. They run on `live` instead of `main`.
+- The linters' versions follow Discourse's plugin skeleton, so there's no Dependabot. To update them, run `pnpm update-skeleton`, look through what it changed, then run the checks below. Nothing in `package.json` or the `Gemfile` reaches a forum.
 
 ## Before every commit
 
@@ -66,3 +68,10 @@ Get the maintainer's approval before you:
 - push, open a pull request or deploy
 - change anything on a live forum or in Azure, including settings
 - do anything that sends an email, message or notification to someone
+
+## Publicity
+
+- Owner: Royal College of Paediatrics and Child Health
+- Channels: [forum.rcpch.tech](https://forum.rcpch.tech), and others as RCPCH decides
+
+When something worth sharing lands, [suggest a post](https://github.com/pacharanero/house-style/blob/main/publicity.md). Never publish one without approval.
