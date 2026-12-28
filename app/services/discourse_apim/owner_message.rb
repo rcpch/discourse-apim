@@ -84,7 +84,8 @@ module DiscourseApim
     end
 
     def what_to_do
-      wording("action")
+      check = wording("check") if @notice&.replacement_due? && @notice.new_spare
+      Joining.sentences(wording("action"), check)
     end
 
     # Opens their API keys page
@@ -122,6 +123,7 @@ module DiscourseApim
       {
         key: @owner ? @key.name : @key.name_with_apis,
         date: (TimeWindows.describe(@notice.due_on) if @notice&.due_on),
+        count: 1,
       }
     end
 

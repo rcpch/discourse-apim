@@ -16,6 +16,9 @@ export default class ApimKeySecret extends Component {
   @tracked loading = false;
   @tracked replacing = Boolean(this.args.apiKey.replacing_since);
 
+  // Until they've been given a new one
+  checkFirst = Boolean(this.args.apiKey.notice?.new_spare);
+
   get path() {
     return `/apim/keys/${this.args.apiKey.id}`;
   }
@@ -45,14 +48,15 @@ export default class ApimKeySecret extends Component {
     return `discourse_apim.${wording}.${this.secrets ? "hide" : "show"}`;
   }
 
-  async request(endpoint, type) {
+  async request(endpoint, type, data) {
     this.loading = true;
 
     try {
       return await confirmedRequest(
         this.dialog,
         `${this.path}/${endpoint}.json`,
-        type
+        type,
+        data
       );
     } catch (error) {
       popupAjaxError(error);
@@ -70,21 +74,48 @@ export default class ApimKeySecret extends Component {
   }
 
   @action
-  startReplacing() {
+  async startReplacing() {
+    if (this.checkFirst) {
+      return this.checkThenReplace();
+    }
+
     this.dialog.confirm({
       title: t("replace.confirm_title"),
       message: t("replace.confirm_message"),
       confirmButtonLabel: "discourse_apim.replace.confirm_button",
-      didConfirm: async () => {
-        const secrets = await this.request("replacement", "POST");
-
-        if (secrets) {
-          this.secrets = secrets;
-          this.replacing = true;
-          focusAfterRender(`#${this.replacingId}`);
-        }
-      },
+      didConfirm: () => this.getNewKey(),
     });
+  }
+
+  // Their spare is about to stop working. They could be using that one, and Azure can't tell us,
+  // so show them which one we think it is.
+  async checkThenReplace() {
+    const secrets = await this.request("reveal", "POST");
+
+    if (!secrets) {
+      return;
+    }
+
+    this.secrets = secrets;
+    this.dialog.deleteConfirm({
+      title: t("replace.check_title"),
+      message: t("replace.check_message", {
+        ending: secrets.current.slice(-4),
+      }),
+      confirmButtonLabel: "discourse_apim.replace.check_button",
+      didConfirm: () => this.getNewKey({ checked: true }),
+    });
+  }
+
+  async getNewKey(data) {
+    const secrets = await this.request("replacement", "POST", data);
+
+    if (secrets) {
+      this.secrets = secrets;
+      this.checkFirst = false;
+      this.replacing = true;
+      focusAfterRender(`#${this.replacingId}`);
+    }
   }
 
   stopReplacing() {

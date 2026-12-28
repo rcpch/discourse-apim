@@ -17,6 +17,8 @@ DiscourseApim::Engine.routes.draw do
   put "/dashboard/keys/:key_id/retire" => "customer_keys#retire"
   post "/dashboard/idle-checks" => "idle_checks#create"
   post "/dashboard/idle-checks/retire" => "idle_checks#retire_unanswered"
+  post "/dashboard/replacement-requests" => "replacements#ask"
+  post "/dashboard/replacements" => "replacements#replace_unused"
   get "/dashboard/messages/new" => "messages#new", :defaults => { format: :json }
   post "/dashboard/messages" => "messages#create"
   post "/dashboard/invites" => "owner_invites#bulk_create"

@@ -99,6 +99,18 @@ module PageObjects
         self
       end
 
+      # Everyone who's listed
+      def ask_to_replace
+        find(".apim-customers__ask-to-replace").click
+        self
+      end
+
+      # Every key that's listed
+      def replace_unused_keys
+        find(".apim-customers__replace-unused").click
+        self
+      end
+
       # Every key that's listed
       def turn_off_keys
         find(".apim-customers__retire").click

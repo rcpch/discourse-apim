@@ -49,6 +49,7 @@ end
 #  id          :bigint           not null, primary key
 #  due_on      :date
 #  kind        :string           not null
+#  new_spare   :boolean          default(FALSE), not null
 #  reason      :text             not null
 #  resolved_at :datetime
 #  created_at  :datetime         not null

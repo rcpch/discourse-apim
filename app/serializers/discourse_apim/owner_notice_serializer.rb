@@ -3,7 +3,7 @@
 module DiscourseApim
   # Why your team has turned a key off, replaced it or asked for it to be replaced
   class OwnerNoticeSerializer < ApplicationSerializer
-    attributes :kind, :reason, :due_on, :overdue, :created_at, :username
+    attributes :kind, :reason, :due_on, :overdue, :new_spare, :created_at, :username
 
     def overdue
       object.overdue?

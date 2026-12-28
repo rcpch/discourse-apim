@@ -30,6 +30,17 @@ module DiscourseApim
       )
     end
 
+    # Ones that nobody had used for a year, which are replaced together
+    def self.replaced(key_ids, by:)
+      send_to_team(
+        by,
+        kind: "team.replaced_unused",
+        count: key_ids.size,
+        username: by.username,
+        path: "/apim?show=replaced",
+      )
+    end
+
     # What's different since the last update, as { Azure's ID => key }. Azure doesn't tell us
     # who made these changes.
     def self.changed_in_azure(before, after)

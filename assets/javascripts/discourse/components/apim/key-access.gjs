@@ -30,6 +30,14 @@ export default class ApimKeyAccess extends Component {
     return apiKey.notice.kind === "replacement_due" && !owner.can_manage;
   }
 
+  // Their spare stops working when they start, and some people use that one
+  get checkFirst() {
+    const { apiKey, owner } = this.args;
+    return (
+      apiKey.notice.new_spare && owner.can_manage && !apiKey.replacing_since
+    );
+  }
+
   get private() {
     return t("key.private", { name: this.args.owner.title });
   }
@@ -56,6 +64,9 @@ export default class ApimKeyAccess extends Component {
           <p class="apim-quote">{{@apiKey.notice.reason}}</p>
           {{#if this.ownersOnly}}
             <p>{{t "notice.owners_only"}}</p>
+          {{/if}}
+          {{#if this.checkFirst}}
+            <p>{{t "notice.check_first"}}</p>
           {{/if}}
         </div>
       {{/if}}

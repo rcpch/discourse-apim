@@ -86,6 +86,7 @@ en:
         replacement_due: "Please replace this key by %{date}. This is why:"
         overdue: "This key should have been replaced by %{date}, so please do it as soon as you can. This is why:"
         owners_only: "Only an owner of this group can replace it."
+        check_first: "Before you start, check that your systems use the key shown here. If they use a different one, ask us first."
       still_needed:
         waiting: "Do you still need this key? Nobody seems to be using it. Please tell us by %{date}."
         overdue: "Do you still need this key? Nobody seems to be using it, and we asked you to tell us by %{date}."
@@ -120,6 +121,9 @@ en:
         confirm_title: "Replace this key without downtime?"
         confirm_message: "You'll get a new key, and both keys work until you turn the old one off. That gives you time to update every system that uses it."
         confirm_button: "Get the new key"
+        check_title: "Do your systems use this key?"
+        check_message: "This key ends in %{ending}. Check that it's the one in your systems. If you have another key for this plan, it stops working as soon as you carry on. If you use that one, or aren't sure, cancel this and ask us."
+        check_button: "Yes, get the new key"
         title: "You're replacing this key"
         step_1: "Put the new key in every system that uses this API."
         step_2: "Check that each system is working."
@@ -394,6 +398,9 @@ en:
           retired:
             one: "%{count} unused key turned off by %{username}"
             other: "%{count} unused keys turned off by %{username}"
+          replaced_unused:
+            one: "%{count} unused key replaced by %{username}"
+            other: "%{count} unused keys replaced by %{username}"
           suspended: "%{key_name} key suspended in Azure"
           suspended_by: "%{key_name} key suspended by %{username}"
           cancelled: "%{key_name} key cancelled in Azure"
@@ -479,6 +486,8 @@ en:
         to_next_owner: "If you choose an owner later, they'll see this too."
         tell_customer: "The customer can't see this key here, so please tell them yourself."
         tell_whoever: "Nobody has this key here, so please tell whoever uses it yourself."
+        new_spare: "Replace their spare key first"
+        new_spare_about: "Choose this if somebody else could have seen both of their keys, such as in Azure. Their spare stops working when they start, and Azure can't say which of the two they use. So we ask them to check first."
         send: "Send request"
         asked: "Request sent"
         asked_by: "%{username} asked on %{date} for this key to be replaced by %{due}."
@@ -489,6 +498,36 @@ en:
         someone: "Someone on your team"
         replaced: "Key replaced"
         replaced_by: "%{username} replaced this key on %{date}. No calls have worked since then, so they might not be using the new one yet."
+      bulk_replace:
+        ask: "Ask to replace"
+        ask_title: "Ask customers to replace their keys"
+        ask_about: "Each customer gets one message about all of their keys. They get a new key, and both work until they turn the old one off. Nothing is turned off when the date passes."
+        reason_about: "We'll put this in the message."
+        no_account:
+          one: "The customer can't see %{number} more key on this list, so can't replace it here. They need to join first."
+          other: "Customers can't see %{number} more keys on this list, so can't replace them here. They need to join first."
+        started:
+          one: "%{number} more key on this list is left out, because the customer has started replacing it. If somebody else could have seen their new key too, ask them to replace that once they've finished."
+          other: "%{number} more keys on this list are left out, because the customers have started replacing them. If somebody else could have seen their new keys too, ask them to replace those once they've finished."
+        left_out:
+          one: "%{number} more key on this list is left out, because it's off, it's your own or you've already asked."
+          other: "%{number} more keys on this list are left out, because they're off, they're your own or you've already asked."
+        unused: "Replace these keys"
+        unused_title: "Replace unused keys"
+        unused_about: "Nobody has used these keys for at least a year. Each one and its spare will be replaced, so the old ones stop working for good. Any customer who can see their key here gets a message, and can use the new one."
+        cannot_tell:
+          one: "The customer can't see %{number} of these keys here, so we can't tell them. If they try to use it again, it won't work until you've given them the new one."
+          other: "Customers can't see %{number} of these keys here, so we can't tell them. If they try to use one again, it won't work until you've given them the new one."
+        too_recent:
+          one: "%{number} more key on this list is left out, because it's been used, made or replaced in the last year, it's your own, or you've asked the customer about it."
+          other: "%{number} more keys on this list are left out, because they've been used, made or replaced in the last year, they're your own, or you've asked the customers about them."
+        which: "Which keys to replace"
+        replace_chosen:
+          one: "Replace %{number} key"
+          other: "Replace %{number} keys"
+        replacing:
+          one: "The key is being replaced"
+          other: "%{number} keys are being replaced"
       idle_check:
         ask: "Ask if still needed"
         to_one: "This goes to %{contact}, and says when the key was last used."
@@ -824,6 +863,9 @@ en:
           needs_owner: "Customer can't see it"
           invited: "Invited"
           asked_to_replace: "Asked to replace"
+          replacing: "Started replacing"
+          not_replaced: "Late replacing"
+          replaced: "Replaced"
           asked_if_needed: "Asked if still needed"
           unanswered: "No answer"
           no_purpose: "Purpose not known"
@@ -846,6 +888,7 @@ en:
         no_owner: "No owner"
         replace_by: "Replace by %{date}"
         not_replaced: "Not replaced by %{date}"
+        replaced_on: "Replaced on %{date}"
         no_answer: "No answer by %{date}"
         not_since: "Not since %{date}"
         reasons:

@@ -239,6 +239,7 @@ module DiscourseApim
       update!(
         active_slot: spare_slot,
         replacing_since: nil,
+        replaced_at: Time.now,
         fingerprints: fingerprints - old,
         # So that the next update looks at its replacement
         fingerprinted_at: nil,
@@ -303,6 +304,7 @@ end
 #  organisation          :string
 #  plan_changed_at       :datetime
 #  purpose               :text
+#  replaced_at           :datetime
 #  replacing_since       :datetime
 #  state                 :string           not null
 #  state_changed_at      :datetime

@@ -106,7 +106,7 @@ export default class ApimKeyControl extends Component {
   @action
   start(what) {
     const { notice, owner } = this.args.apiKey;
-    const { due_on, reason } = this.isAsked ? notice : {};
+    const { due_on, new_spare, reason } = this.isAsked ? notice : {};
 
     this.draft =
       what === SUSPEND
@@ -118,6 +118,7 @@ export default class ApimKeyControl extends Component {
                 ? due_on
                 : moment().add(4, "weeks").format(DATE),
             reason: reason ?? "",
+            new_spare: new_spare ?? false,
           };
     focusAfterRender(".apim-key-control :is(input, textarea)");
   }
@@ -129,14 +130,14 @@ export default class ApimKeyControl extends Component {
   }
 
   @action
-  async send({ what, due_on, reason }) {
+  async send({ what, due_on, new_spare, reason }) {
     try {
       if (what === SUSPEND) {
         await this.change("suspend", "PUT", "suspended", { reason });
       } else if (what === NOW) {
         await this.change("replace", "PUT", "replaced", { reason });
       } else {
-        const data = { due_on, reason };
+        const data = { due_on, new_spare, reason };
         await this.change("replacement-request", "POST", "asked", data);
       }
     } catch (error) {
@@ -247,6 +248,19 @@ export default class ApimKeyControl extends Component {
               >
                 <field.Control min={{this.tomorrow}} />
               </form.Field>
+              {{#unless @apiKey.replacing_since}}
+                <form.Field
+                  @format="full"
+                  @name="new_spare"
+                  @title={{t "key_control.new_spare"}}
+                  @type="checkbox"
+                  as |field|
+                >
+                  <field.Control>
+                    {{t "key_control.new_spare_about"}}
+                  </field.Control>
+                </form.Field>
+              {{/unless}}
             {{/if}}
 
             <form.Field

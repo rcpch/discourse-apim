@@ -120,6 +120,15 @@ module PageObjects
         self
       end
 
+      # When their spare is about to stop working
+      def check_and_replace_key(ending)
+        click_button("Replace key")
+        dialog = PageObjects::Components::Dialog.new
+        dialog.has_content?("This key ends in #{ending}")
+        dialog.click_danger
+        self
+      end
+
       def turn_off_old_key
         click_button("Turn off old key")
         PageObjects::Components::Dialog.new.click_danger

@@ -86,6 +86,67 @@ RSpec.describe DiscourseApim::Key::StartReplacement do
       end
     end
 
+    context "when your team wants the spare replaced first" do
+      let(:params) { { key_id:, checked: } }
+      let(:checked) { true }
+      let(:notice) do
+        clinic_key.notices.replacement_due.create!(
+          reason: "Somebody could have seen both.",
+          due_on: 1.week.from_now,
+          new_spare: true,
+          user: Fabricate(:admin),
+        )
+      end
+
+      before { notice }
+
+      it "gives them one that nobody's seen, and leaves theirs working" do
+        expect(result).to run_successfully
+        expect(azure.replaced).to eq([%w[free-clinic secondary]])
+        expect(result.secrets).to eq(
+          "primaryKey" => azure.secret("free-clinic", "primary", 0),
+          "secondaryKey" => azure.secret("free-clinic", "secondary", 1),
+        )
+      end
+
+      it "only does that once, as they might be using it by the next time" do
+        result
+        clinic_key.reload.update!(replacing_since: nil)
+        described_class.call(params:, **dependencies)
+
+        expect(azure.replaced.size).to eq(1)
+        expect(notice.reload).to have_attributes(new_spare: false, resolved_at: nil)
+      end
+
+      it "leaves it if they've already been given it" do
+        clinic_key.update!(replacing_since: 1.day.ago)
+        result
+
+        expect(azure.replaced).to be_empty
+      end
+
+      context "when they haven't checked which one they use" do
+        let(:checked) { false }
+
+        it "changes nothing, as it could be the spare" do
+          expect(result).to fail_a_policy(:has_checked)
+          expect(azure.replaced).to be_empty
+          expect(clinic_key.reload.replacing_since).to be_nil
+        end
+      end
+
+      context "when Azure won't replace it" do
+        before { azure.stubs(:replace_key).raises(DiscourseApim::AzureApim::Error.new("Not now")) }
+
+        it "doesn't give them the old one" do
+          expect(result).to fail_with_exception(DiscourseApim::AzureApim::Error)
+          expect(result.secrets).to be_nil
+          expect(clinic_key.reload.replacing_since).to be_nil
+          expect(notice.reload.new_spare).to eq(true)
+        end
+      end
+    end
+
     context "when everything's ok" do
       it { is_expected.to run_successfully }
 

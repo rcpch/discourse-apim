@@ -16,9 +16,15 @@ module DiscourseApim
       validates :reason, presence: true, length: { maximum: OwnerNotice::MAX_LENGTH }
     end
 
+    options { attribute :only_if_unused, :boolean, default: false }
+
     policy :can_manage_keys
     model :key
     policy :key_is_working
+    only_if(:only_if_unused) do
+      policy :usage_is_up_to_date, class_name: Key::Policy::UsageIsUpToDate
+      policy :still_unused
+    end
     model :slots
 
     try(AzureApim::Error) { step :replace_in_azure }
@@ -30,7 +36,8 @@ module DiscourseApim
 
     step :log
     step :tell_owner
-    step :tell_team
+    # They hear about lots of unused ones together
+    only_if(:chosen_by_itself) { step :tell_team }
 
     private
 
@@ -44,6 +51,18 @@ module DiscourseApim
 
     def key_is_working(key:)
       key.active?
+    end
+
+    def only_if_unused(options:)
+      options.only_if_unused
+    end
+
+    def chosen_by_itself(options:)
+      !options.only_if_unused
+    end
+
+    def still_unused(key:)
+      IdleKeys.new([key]).unused_for_a_year?(key)
     end
 
     # The spare is about to be the one they use, and somebody could have seen it in Azure. If

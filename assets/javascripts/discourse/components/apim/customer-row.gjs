@@ -25,6 +25,12 @@ const replaceTag = ({ notice }) =>
         date: formatDate(notice.due_on),
       })
     : null;
+const replacedTag = ({ notice, replaced_at }) =>
+  replaced_at && notice?.kind !== "replacement_due"
+    ? t("dashboard.replaced_on", {
+        date: formatDate(replaced_at, { year: "numeric" }),
+      })
+    : null;
 const neededTag = ({ idle_check }) =>
   idle_check?.state === "overdue"
     ? t("dashboard.no_answer", { date: formatDate(idle_check.due_on) })
@@ -57,7 +63,12 @@ export default <template>
       <span class="apim-table__about">
         {{whoAndWhat @apiKey}}
         {{#each
-          (array (agreedTag @apiKey) (replaceTag @apiKey) (neededTag @apiKey))
+          (array
+            (agreedTag @apiKey)
+            (replaceTag @apiKey)
+            (replacedTag @apiKey)
+            (neededTag @apiKey)
+          )
           as |tag|
         }}
           {{#if tag}}

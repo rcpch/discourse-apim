@@ -168,6 +168,8 @@ module DiscourseApim
         on_failed_policy(:can_see_key) { raise Discourse::NotFound }
         on_failed_policy(:can_manage_key) { raise Discourse::InvalidAccess }
         on_failed_policy(:key_is_working) { raise Discourse::InvalidAccess }
+        on_failed_policy(:has_checked) { render_problem(:check_key_first) }
+        on_exceptions(AzureApim::Error) { |error| raise error }
         on_model_not_found(:secrets) { |model| raise model.exception }
         on_failure { render json: failed_json, status: :unprocessable_entity }
       end

@@ -25,6 +25,7 @@ module DiscourseApim
              :idle_check,
              :plan_request,
              :replacing_since,
+             :replaced_at,
              :contact,
              :organisation,
              :purpose,
@@ -63,12 +64,24 @@ module DiscourseApim
 
       # nil unless this person could ask whether it's still needed
       since = idle_keys&.unused_since(key)
-      @unused = { since:, contact: idle_keys.contact_for(key) } if since
+      @unused = {
+        since:,
+        contact: idle_keys.contact_for(key),
+        for_a_year: idle_keys.unused_for_a_year?(key),
+      } if since
     end
 
     # Whether nobody else can see it here
     def only_team?
       @only_team
+    end
+
+    # Whether whoever has it could be asked to replace it. If they already have been, that's once
+    # the date they were given has gone. Anybody who's already started has to finish first, as
+    # their new one is the spare, which could've been seen too.
+    def can_ask_to_replace?
+      key.active? && !key.replacing_since && key.owner.present? && !only_team? &&
+        key.agreed != "ours" && (!notice&.replacement_due? || notice.overdue?)
     end
 
     # Whether somebody will own it once they've joined

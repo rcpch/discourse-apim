@@ -19,10 +19,12 @@ import {
   t,
 } from "../../lib/apim.js";
 import ApimAskIfNeeded from "../modal/apim-ask-if-needed.gjs";
+import ApimAskToReplace from "../modal/apim-ask-to-replace.gjs";
 import ApimBulkInvite from "../modal/apim-bulk-invite.gjs";
 import ApimContactCustomers from "../modal/apim-contact-customers.gjs";
 import ApimCustomer from "../modal/apim-customer.gjs";
 import ApimPlan from "../modal/apim-plan.gjs";
+import ApimReplaceUnused from "../modal/apim-replace-unused.gjs";
 import ApimRetireKeys from "../modal/apim-retire-keys.gjs";
 import ApimAssistant from "./assistant.gjs";
 import ApimAttentionList from "./attention-list.gjs";
@@ -222,6 +224,22 @@ export default class ApimDashboard extends Component {
   }
 
   @action
+  askToReplace(keys) {
+    this.modal.show(ApimAskToReplace, {
+      model: {
+        keys,
+        usageKnown: Boolean(this.data.synced_at),
+        onUpdate: this.updateKeys,
+      },
+    });
+  }
+
+  @action
+  replaceUnused(keys) {
+    this.modal.show(ApimReplaceUnused, { model: { keys } });
+  }
+
+  @action
   retireKeys(keys) {
     this.modal.show(ApimRetireKeys, { model: { keys } });
   }
@@ -344,9 +362,11 @@ export default class ApimDashboard extends Component {
           @apis={{this.data.apis}}
           @keys={{this.data.keys}}
           @onAskIfNeeded={{this.askIfNeeded}}
+          @onAskToReplace={{this.askToReplace}}
           @onContact={{this.contactCustomers}}
           @onInvite={{if this.data.bulk_invitation this.inviteCustomers}}
           @onOpen={{this.openCustomer}}
+          @onReplaceUnused={{this.replaceUnused}}
           @onRetire={{if this.data.can_manage this.retireKeys}}
           @plans={{this.data.plans}}
           @usageKnown={{this.data.synced_at}}

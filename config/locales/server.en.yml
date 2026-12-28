@@ -96,9 +96,18 @@ en:
         text: "We've replaced your API key (%{key}), and the old one has stopped working. This is why:"
         action: "Your new key is on your API keys page. Put it in every system that uses this API, as they won't work until you do."
       replacement_due:
-        title: "Please replace your API key by %{date}"
-        text: "Please replace your API key (%{key}) by %{date}. This is why:"
-        action: "Nothing has to stop working. Choose 'Replace key' on your API keys page to get a new one. Both keys work until you turn the old one off, so you can update your systems first."
+        title:
+          one: "Please replace your API key by %{date}"
+          other: "Please replace your API keys by %{date}"
+        text:
+          one: "Please replace your API key (%{key}) by %{date}. This is why:"
+          other: "Please replace your %{count} API keys (%{key}) by %{date}. This is why:"
+        action:
+          one: "Nothing has to stop working. Choose 'Replace key' on your API keys page to get a new one. Both keys work until you turn the old one off, so you can update your systems first."
+          other: "Nothing has to stop working. Choose 'Replace key' beside each one on your API keys page to get a new one. The old and new keys both work until you turn the old one off, so you can update your systems first."
+        check:
+          one: "Before you start, check that your systems use the key on that page. If they use a different one, ask us first."
+          other: "Before you start, check that your systems use the keys on that page. If they use different ones, ask us first."
       replacement_withdrawn:
         title: "You don't need to replace your API key"
         text: "We asked you to replace your API key (%{key}), but you don't need to any more."
@@ -164,6 +173,9 @@ en:
       not_asked: "This key has been replaced, or somebody else has withdrawn the request."
       usage_out_of_date: "We can't tell which keys are being used at the moment. Either the figures from Azure are out of date, or nobody has made any calls for three days. Please try again later."
       nobody_to_ask_about_unused: "Somebody has used these keys, or been asked about them, since you opened this page."
+      nobody_to_ask_to_replace: "These keys have been turned off or are already being replaced. Reload this page to see the latest."
+      all_used_or_replaced: "Somebody has used or replaced these keys since you opened this page."
+      check_key_first: "This page is out of date. Reload it, then check which key your systems use before you replace it."
       nothing_to_answer: "Somebody has already answered this, or used the key since we asked."
       all_answered: "All of these customers have answered since you opened this page."
       plan_deleted: "This plan has been deleted in Azure."
@@ -363,6 +375,7 @@ en:
       limit: "Limit"
       last_call: "Last call"
       created: "Created"
+      replaced: "Last replaced"
       reference: "Azure subscription ID"
       year: "Successful calls, last 12 months"
       year_before: "Successful calls, the 12 months before"

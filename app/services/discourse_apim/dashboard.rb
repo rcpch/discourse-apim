@@ -108,6 +108,7 @@ module DiscourseApim
         limit
         last_call
         created
+        replaced
         reference
       ]
       (ids ? CustomerKey.for(ids, @guardian) : keys)
@@ -130,6 +131,7 @@ module DiscourseApim
             key.allowance&.limit,
             key.last_called_at&.iso8601,
             key.key.azure_created_at&.iso8601,
+            key.replaced_at&.iso8601,
             key.key.azure_id,
           ]
         end

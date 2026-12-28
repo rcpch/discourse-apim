@@ -10,6 +10,7 @@ module DiscourseApim
       attribute :key_id, :integer
       attribute :due_on, :date
       attribute :reason, :string
+      attribute :new_spare, :boolean, default: false
 
       before_validation { self.reason = reason.to_s.strip }
 
@@ -57,6 +58,7 @@ module DiscourseApim
       key.notices.replacement_due.create(
         due_on: params.due_on,
         reason: params.reason,
+        new_spare: params.new_spare,
         user: guardian.user,
       )
     end

@@ -48,6 +48,10 @@ const SHOW = {
   needs_owner: needsOwner,
   invited: (key) => key.invited,
   asked_to_replace: (key) => key.notice?.kind === "replacement_due",
+  replacing: (key) => key.replacing_since,
+  not_replaced: (key) =>
+    key.notice?.kind === "replacement_due" && key.notice.overdue,
+  replaced: (key) => key.replaced_at,
   asked_if_needed: (key) => key.idle_check?.state === "waiting",
   unanswered: (key) => key.idle_check?.state === "overdue",
   no_purpose: (key) => !key.purpose,
@@ -274,6 +278,17 @@ export default class ApimCustomerTable extends Component {
     );
   }
 
+  get canAskToReplace() {
+    return this.matches.some(({ can_ask_to_replace }) => can_ask_to_replace);
+  }
+
+  get canReplaceUnused() {
+    return (
+      ["idle", "never_used"].includes(this.filters.show) &&
+      this.matches.some(({ unused }) => unused?.for_a_year)
+    );
+  }
+
   get canRetire() {
     return this.args.onRetire && this.filters.show === "unanswered";
   }
@@ -472,6 +487,21 @@ export default class ApimCustomerTable extends Component {
                       @action={{fn @onAskIfNeeded this.matches}}
                       @icon="circle-question"
                       @label="discourse_apim.idle_check.ask"
+                    />
+                  {{/if}}
+                  {{#if this.canReplaceUnused}}
+                    <DButton
+                      class="btn-default apim-customers__replace-unused"
+                      @action={{fn @onReplaceUnused this.matches}}
+                      @icon="rotate"
+                      @label="discourse_apim.bulk_replace.unused"
+                    />
+                  {{else if this.canAskToReplace}}
+                    <DButton
+                      class="btn-default apim-customers__ask-to-replace"
+                      @action={{fn @onAskToReplace this.matches}}
+                      @icon="rotate"
+                      @label="discourse_apim.bulk_replace.ask"
                     />
                   {{/if}}
                   {{#if this.canRetire}}

@@ -13,6 +13,8 @@ module DiscourseApim
                :unused,
                :state,
                :replacing_since,
+               :replaced_at,
+               :can_ask_to_replace,
                :azure_name,
                :azure_email,
                :contact,
@@ -65,6 +67,14 @@ module DiscourseApim
     # Whoever will own it once they've joined
     def invited
       { email: key.invited_email, at: key.invited_at } if object.invited?
+    end
+
+    def can_ask_to_replace
+      object.can_ask_to_replace?
+    end
+
+    def include_can_ask_to_replace?
+      scope.can_message_apim_customers?
     end
 
     def azure_name
