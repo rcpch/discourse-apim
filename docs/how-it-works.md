@@ -13,6 +13,7 @@ Every 10 minutes the plugin copies your keys and usage figures from Azure into D
 - [Reports](#reports)
 - [Replacing a key](#replacing-a-key)
 - [Suspending or replacing a customer's key](#suspending-or-replacing-a-customers-key)
+- [Replacing lots of keys](#replacing-lots-of-keys)
 - [Keys nobody's using](#keys-nobodys-using)
 - [Asking for a different plan](#asking-for-a-different-plan)
 - [Keys people post](#keys-people-post)
@@ -122,7 +123,7 @@ Your team sees the answers on the dashboard, which can also list the keys that n
 | See [who to contact](#who-to-contact), [customer health](#customer-health), [everyone's usage by month and year](#usage-by-month-and-year) and [API health](#api-health), and keep notes | No | No | No | Yes | Yes | Yes |
 | Choose who a key belongs to, say who's paying, set guides, hide plans, choose which ones customers can ask for | No | No | No | No | Yes | Yes |
 | [Suspend a key, replace it straight away, or ask its owner to](#suspending-or-replacing-a-customers-key) | No | No | No | No | Yes | Yes |
-| [Ask customers if they still need a key](#keys-nobodys-using) | No | No | No | No | Only if they're moderators | Yes |
+| [Ask customers if they still need a key](#keys-nobodys-using), or [get lots of keys replaced at once](#replacing-lots-of-keys) | No | No | No | No | Only if they're moderators | Yes |
 | Answer customers who've asked for a different plan | No | No | No | No | [Only if they're moderators](#answering-a-request) | Yes |
 | [Contact lots of customers at once](#contacting-lots-of-customers-at-once) | No | No | No | By email | By email, or by message if they're moderators | Yes |
 | Give a group a key, change the API reference and settings | No | No | No | No | No | Yes |
@@ -274,9 +275,57 @@ If nobody has the key here, or only your team does, you'll have to tell the cust
 
 Everyone you've asked is listed on the dashboard under **Asked to replace**, and each one's details say whether they've started. If the date passes and they haven't finished, they're also listed under [who to contact](#who-to-contact). Nothing happens to the key by itself, so you can give them longer, replace it or suspend it. If it turns out that it doesn't need replacing, **Withdraw request** lets them know.
 
-**Replace it now** changes the spare too, as someone could have seen that in Azure. If the customer had already started replacing the key, it only turns off the old one, as they have the new one.
+**Replace it now** changes the spare too, as someone could have seen that in Azure. If the customer had already started replacing the key, it only turns off the old one, as they have the new one. When you ask them to replace it, you can have [the spare replaced first](#if-somebody-could-have-seen-the-spares).
 
 You can also turn on a key that was suspended in Azure. One that's been cancelled there, or is waiting for approval, can only be changed in Azure.
+
+## Replacing lots of keys
+
+This is for when somebody could have seen many of your keys, such as after a security problem. How you do it depends on whether they're being used.
+
+### Keys that are being used
+
+Ask the customers to replace them, so that nothing has to stop working:
+
+1. On the dashboard, [narrow down the list](#finding-customers) if you don't want to ask everyone.
+2. Choose **Ask to replace** above the list.
+3. Choose a date, say why, and leave out anybody you don't want to ask. Nothing is sent until you choose **Send messages**.
+
+Each person or group gets one message about all of their keys. Nothing is turned off when the date passes. These are left out, and the window says how many there are:
+
+- Keys that [customers can't see here](#keys-your-customers-cant-see). They need to join first, so invite them or contact them yourself.
+- Keys that customers have already started replacing. Their new key was the spare, so if somebody could have seen that too, ask them to replace it once they've finished.
+- Keys that are off, that are your own, or that you've already asked about. Once the date has gone, you can ask again.
+
+Above the list, these show how it's going:
+
+| Filter | Keys |
+| --- | --- |
+| **Asked to replace** | You've asked, and they haven't finished |
+| **Started replacing** | They have the new key, but haven't turned off the old one |
+| **Late replacing** | The date has gone, and they haven't finished |
+| **Replaced** | They've been replaced here, with the date of the last time |
+| **Customer can't see it** | There's nobody here to ask |
+
+### If somebody could have seen the spares
+
+[Replacing a key](#replacing-a-key) gives the customer its spare. If somebody could have seen that as well, tick **Replace their spare key first**. The spare is then changed in Azure when the customer chooses **Replace key**, just before they get it.
+
+Some customers might be using the spare without us knowing, as Azure used to show people both and doesn't record which one a call used. Changing it would stop their systems working. So before anything changes, they're shown the last four characters of the key we think they use, and have to say that it's the right one.
+
+### Keys nobody's used for a year
+
+You can replace these without waiting for the customer:
+
+1. On the dashboard, choose **Not used lately** or **Not used yet**.
+2. Choose **Replace these keys** above the list.
+3. Say why, and leave out any you don't want to replace.
+
+Each key and its spare are changed in Azure, and **the old ones can't be brought back**. Anybody who can see their key here gets a message, and can use the new one. The window says how many can't, as you'd have to tell them yourself.
+
+A key is only replaced if there have been no calls, and it hasn't been made or replaced, for a year. If your figures don't go back that far, none are. It's checked again just before each one is changed. Your own keys, ones that customers have started replacing, and ones you've asked customers about lately are left out. If your usage figures are out of date, or nobody at all has made a call for three days, you can't replace any this way.
+
+It takes a while if there are lots. If Azure stops answering, the plugin tries the rest again later. Your team is told how many were replaced.
 
 ## Keys nobody's using
 
@@ -431,7 +480,7 @@ Members of `discourse_apim_team_group` who can see the dashboard get a notificat
 - [posted here](#keys-people-post), and who by
 - turned off because the customer [doesn't need it any more](#keys-nobodys-using), or back on because they do after all
 
-They also get one when someone [asks for a different plan](#asking-for-a-different-plan). Each of these opens that customer on the dashboard, if the key still exists. Turning off lots of unused keys together only sends one. Nobody is told about what they did themselves.
+They also get one when someone [asks for a different plan](#asking-for-a-different-plan). Each of these opens that customer on the dashboard, if the key still exists. Turning off or replacing lots of unused keys together only sends one. Nobody is told about what they did themselves.
 
 When an [API starts failing, or gets much slower than usual](#api-health), they're told once, however long it lasts. If it stops and starts again, they're only told again once it's been all right for a day.
 
@@ -669,7 +718,7 @@ It never holds the keys themselves. They're fetched from Azure when they're need
 The plugin only changes things in Azure when:
 
 - someone gets a key, which creates a subscription, and a user if they don't have one
-- someone replaces a key, which changes the old one, and the spare too if [your team does it for them](#suspending-or-replacing-a-customers-key)
+- someone replaces a key, which changes the old one, and the spare too if [your team does it for them](#suspending-or-replacing-a-customers-key) or [asked for that](#if-somebody-could-have-seen-the-spares)
 - your team suspends a key or turns it back on
 - a customer says they don't need a key, which suspends it, or turns it back on after that
 - your team approves a request for a different plan, which moves the subscription to another product.

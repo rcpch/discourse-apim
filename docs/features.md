@@ -50,6 +50,7 @@ On a dashboard you can open to any group, they can:
 - Record who's paying, which Azure doesn't, and keep notes about each customer.
 - Approve or turn down requests for a different plan in Discourse's review queue. Approving one moves the key in Azure.
 - Suspend a key, or replace one that isn't safe any more. If there's no hurry, ask its owner to replace it by a date, and see who has. They're told why each time.
+- Replace lots of keys after a security problem. Ask everyone to do it by a date and see who's finished, and replace the ones that nobody's used for a year yourself.
 - Ask customers if they still need keys that nobody's using, and turn off the ones they don't, so there are fewer to leak. They can answer without an account, and turn a key back on themselves if they need it after all.
 - See what each customer uses their key for, and which endpoints they call.
 - See which endpoints and causes are behind rejected calls.
